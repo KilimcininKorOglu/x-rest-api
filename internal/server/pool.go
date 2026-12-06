@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -74,7 +75,7 @@ func (p *Pool) Fail(id int64, op string, status int) {
 	default:
 		return
 	}
-	_ = p.st.LockAccountOp(id, op, time.Now().Add(d))
+	p.lock(id, op, time.Now().Add(d))
 }
 
 // Observe applies the upstream rate-limit headers: when an account is out of
@@ -85,7 +86,16 @@ func (p *Pool) Observe(id int64, op string, rl *xapi.RateLimit) {
 	}
 	reset := time.Unix(rl.Reset, 0)
 	if reset.After(time.Now()) {
-		_ = p.st.LockAccountOp(id, op, reset)
+		p.lock(id, op, reset)
+	}
+}
+
+// lock records a per-op cooldown. The upstream call has already run when this is
+// called, so a failed write must not fail the response (a client retry could
+// repeat a write); it is logged so a broken store cannot hide behind rotation.
+func (p *Pool) lock(id int64, op string, until time.Time) {
+	if err := p.st.LockAccountOp(id, op, until); err != nil {
+		log.Printf("pool: lock account %d for %s: %v", id, op, err)
 	}
 }
 
