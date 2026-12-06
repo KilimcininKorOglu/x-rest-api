@@ -90,6 +90,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/following`               | following                                                                         |
 | `/v1/users/{handle}/verified-followers`      | verified (blue) followers                                                         |
 | `/v1/users/{handle}/subscriptions`           | creators the user subscribes to                                                   |
+| `/v1/users/{handle}/lists`                   | lists a user owns                                                                 |
 | `/v1/users/{handle}/about`                   | account origin, username history, identity verification                           |
 | `/v1/users/{handle}/rss`                     | a user's posts as an RSS 2.0 feed                                                 |
 | `/v1/users/by?ids=` / `?handles=`            | batch profile lookup by numeric id or handle (max 100)                            |
@@ -114,6 +115,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/lists/{id}/tweets`                      | list timeline                                                                     |
 | `/v1/lists/{id}/rss`                         | list timeline as an RSS 2.0 feed                                                  |
 | `/v1/lists/{id}/members`                     | list members                                                                      |
+| `/v1/lists/{id}/subscribers`                 | list subscribers                                                                  |
 | `/v1/spaces/live`                            | live Spaces from your network (account-scoped)                                    |
 | `/v1/spaces/{id}`                            | Space info by id (raw GQL)                                                        |
 | `/v1/spaces/{id}/stream`                     | a Space's live stream status (playback source, share url)                         |
@@ -123,6 +125,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/notifications`                          | notifications timeline (raw GQL, account-scoped)                                  |
 | `/v1/bookmarks/folders`                      | bookmark folders (raw GQL, account-scoped)                                        |
 | `/v1/bookmarks/folders/{id}`                 | tweets in a bookmark folder (account-scoped)                                      |
+| `/v1/communities/search?q=`                  | search communities by keyword (raw GQL)                                           |
 | `/v1/communities/{id}`                       | community info (raw GQL)                                                          |
 | `/v1/communities/{id}/tweets`                | community timeline                                                                |
 | `/v1/communities/{id}/media`                 | community media-only timeline                                                     |
@@ -139,6 +142,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/blocks`                                 | blocked accounts (account-scoped)                                                 |
 | `/v1/account/me`                             | your own profile (account-scoped)                                                 |
 | `/v1/lists`                                  | your own lists (account-scoped)                                                   |
+| `/v1/drafts`                                 | your saved draft tweets (raw GQL, account-scoped)                                 |
 | `/v1/analytics?from_time=&to_time=&metrics=` | account analytics overview (raw, account-scoped)                                  |
 | `/v1/analytics/overview`                     | typed account analytics (followers, engagements, follows; account-scoped)        |
 | `/v1/jobs/search?keyword=&location=`         | search X Jobs                                                                     |
@@ -194,6 +198,8 @@ specific account):
 | `DELETE /v1/tweets/{id}/retweet`          | none                                                                             | remove a repost                                                   |
 | `POST /v1/tweets/{id}/bookmark`           | none                                                                             | bookmark a tweet                                                  |
 | `DELETE /v1/tweets/{id}/bookmark`         | none                                                                             | remove a bookmark                                                 |
+| `POST /v1/tweets/{id}/pin`                | none                                                                             | pin one of your tweets to your profile                            |
+| `DELETE /v1/tweets/{id}/pin`              | none                                                                             | unpin a tweet from your profile                                   |
 | `POST /v1/tweets/{id}/hide`               | none                                                                             | hide a reply (you must be the conversation author)               |
 | `DELETE /v1/tweets/{id}/hide`             | none                                                                             | unhide a reply                                                   |
 | `POST /v1/users/{handle}/follow`          | none                                                                             | follow a user                                                     |
