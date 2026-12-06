@@ -244,7 +244,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/lists/{id}/mute", "Unmute a list", writeOK, nil), nil, 200, s.unmuteList),
 		with(route("GET", "/v1/communities/search", "Search communities by keyword (raw)", map[string]any{}, []openapi.Param{
 			{Name: "q", In: "query", Type: "string", Desc: "Keyword (required)."},
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor from communities_search_slice.slice_info."},
+			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor, passed to x.com unchanged."},
 		}), s.searchCommunities),
 		list("/v1/communities/{id}/tweets", "Community timeline", s.communityTweets),
 		list("/v1/communities/{id}/media", "Community media-only timeline", s.communityMedia),
