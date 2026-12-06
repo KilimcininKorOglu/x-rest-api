@@ -233,6 +233,8 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/lists/{id}/tweets", "List timeline", s.listTweets),
 		with(route("GET", "/v1/lists/{id}/rss", "List timeline as an RSS 2.0 feed", tweets, rssParams), s.rssTweets("id", "ListLatestTweetsTimeline", (*xapi.XClient).ListTweets)),
 		usersList("/v1/lists/{id}/members", "List members", s.readUsersID("id", "ListMembers", "listId", (*xapi.XClient).ListMembers)),
+		usersList("/v1/lists/{id}/subscribers", "List subscribers", s.readUsersID("id", "ListSubscribers", "listId", (*xapi.XClient).ListSubscribers)),
+		with(route("GET", "/v1/users/{handle}/lists", "Lists a user owns", []xapi.List{}, countParams), s.userLists),
 		writeRoute(route("POST", "/v1/lists", "Create a list", map[string]any{}, nil), createListBody{}, 201, s.createList),
 		writeRoute(route("PATCH", "/v1/lists/{id}", "Update a list's name/description/visibility", writeOK, nil), updateListBody{}, 200, s.updateList),
 		writeRoute(route("DELETE", "/v1/lists/{id}", "Delete a list", writeOK, nil), nil, 200, s.deleteList),

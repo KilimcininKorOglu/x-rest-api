@@ -240,6 +240,10 @@ func TestLiveReadsIDScoped(t *testing.T) {
 		func(id string) ([]Tweet, string, error) { return s.c.ListTweets(id, 3, "") })
 	s.firstUsers("ListMembers", liveListIDs,
 		func(id string) ([]XUser, string, error) { return s.c.ListMembers(id, 3, "") })
+	s.firstUsers("ListSubscribers", liveListIDs,
+		func(id string) ([]XUser, string, error) { return s.c.ListSubscribers(id, 3, "") })
+	reportFirstNonEmpty(s, "UserLists", []string{"XDevelopers", "NASA", "github"},
+		func(h string) ([]List, string, error) { return s.c.UserLists(h, 3, "") })
 	s.firstTweets("CommunityTweets", liveCommunityIDs,
 		func(id string) ([]Tweet, string, error) { return s.c.CommunityTweets(id, 3, "") })
 	s.firstUsers("CommunityMembers", liveCommunityIDs,

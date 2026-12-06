@@ -1168,6 +1168,14 @@ func (s *Server) ownLists(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// userLists serves the lists a user owns.
+func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
+	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
+	s.serveRead(w, r, false, "ListOwnerships", func(c *xapi.XClient) (any, string, error) {
+		return asRead(c.UserLists(handle, count, cursor))
+	})
+}
+
 // analytics serves the account's analytics overview (account-scoped). The time
 // window, granularity and metric set come from query params; the response shape
 // varies per metric set, so it is returned raw.

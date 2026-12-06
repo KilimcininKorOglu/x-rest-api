@@ -720,6 +720,22 @@ func (c *XClient) ListMembers(listID string, count int, cursor string) ([]XUser,
 	return paginate(c, "ListMembers", map[string]any{"listId": listID}, parseTimelineUsers, userKey, count, cursor)
 }
 
+// ListSubscribers returns the users subscribed to a list.
+func (c *XClient) ListSubscribers(listID string, count int, cursor string) ([]XUser, string, error) {
+	return paginate(c, "ListSubscribers", map[string]any{"listId": listID}, parseTimelineUsers, userKey, count, cursor)
+}
+
+// UserLists returns the lists a user owns. x.com asks with the owner as both
+// the user and the membership target.
+func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, string, error) {
+	uid, err := c.resolveUID(handle)
+	if err != nil {
+		return nil, "", err
+	}
+	vars := map[string]any{"userId": uid, "isListMemberTargetUserId": uid}
+	return paginate(c, "ListOwnerships", vars, parseListsTimeline, listKey, count, cursor)
+}
+
 // CommunityMembers returns a community's members.
 func (c *XClient) CommunityMembers(communityID string, count int, cursor string) ([]XUser, string, error) {
 	return paginate(c, "membersSliceTimeline_Query", map[string]any{"communityId": communityID},
