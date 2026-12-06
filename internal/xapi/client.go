@@ -704,13 +704,30 @@ func (c *XClient) ListMembers(listID string, count int, cursor string) ([]XUser,
 // CommunityMembers returns a community's members.
 func (c *XClient) CommunityMembers(communityID string, count int, cursor string) ([]XUser, string, error) {
 	return paginate(c, "membersSliceTimeline_Query", map[string]any{"communityId": communityID},
-		parseTimelineUsers, userKey, count, cursor)
+		communitySliceUsers("members_slice"), userKey, count, cursor)
 }
 
 // CommunityModerators returns a community's moderators.
 func (c *XClient) CommunityModerators(communityID string, count int, cursor string) ([]XUser, string, error) {
 	return paginate(c, "moderatorsSliceTimeline_Query", map[string]any{"communityId": communityID},
-		parseTimelineUsers, userKey, count, cursor)
+		communitySliceUsers("moderators_slice"), userKey, count, cursor)
+}
+
+// communitySliceUsers returns the parser for one community user slice
+// (members_slice, moderators_slice). These ops answer with items_results and
+// slice_info.next_cursor, not timeline instructions, so parseTimelineUsers finds
+// nothing in them.
+func communitySliceUsers(slice string) func(map[string]any) ([]XUser, string) {
+	return func(payload map[string]any) ([]XUser, string) {
+		s := asMap(dig(payload, "data", "communityResults", "result", slice))
+		var users []XUser
+		for _, it := range asSlice(s["items_results"]) {
+			if u := parseUserResult(asMap(asMap(it)["result"])); u != nil && u.RestID != "" {
+				users = append(users, *u)
+			}
+		}
+		return users, asString(dig(s, "slice_info", "next_cursor"))
+	}
 }
 
 // ResolveUID exposes handle/id resolution for the raw request path.
