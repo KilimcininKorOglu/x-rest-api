@@ -173,10 +173,10 @@ func (s *Server) v1Routes() []apiRoute {
 	tweets := []xapi.Tweet{}
 	writeOK := map[string]string{}
 	route := func(m, p, sum string, resp any, params []openapi.Param) apiRoute {
-		return apiRoute{Route: openapi.Route{
+		return apiRoute{
 			Method: m, Path: p, Summary: sum, Tag: "x", Response: resp,
 			Params: params, Secured: true,
-		}}
+		}
 	}
 	list := func(p, sum string, h http.HandlerFunc) apiRoute {
 		r := route("GET", p, sum, tweets, countParams)
@@ -371,10 +371,10 @@ func with(r apiRoute, h http.HandlerFunc) apiRoute {
 
 // usersList builds a GET route whose response is a user list with ?count=.
 func usersList(p, sum string, h http.HandlerFunc) apiRoute {
-	return apiRoute{Route: openapi.Route{
+	return apiRoute{
 		Method: "GET", Path: p, Summary: sum, Tag: "x", Response: []xapi.XUser{},
-		Params: countParams, Secured: true,
-	}, Handler: h}
+		Params: countParams, Secured: true, Handler: h,
+	}
 }
 
 // writeRoute sets a write route's request body and success status.
