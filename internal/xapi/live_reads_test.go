@@ -77,32 +77,30 @@ func (s *liveSmoke) users(name string, f func() ([]XUser, string, error)) {
 	s.report(name, len(got), err)
 }
 
-// firstTweets reports the first id whose read succeeds, else the last error.
+// firstTweets reports the first id whose read returns tweets. An empty result
+// moves on like an error does, because a deleted list answers with an empty
+// timeline and would otherwise pass as a working read. With no id returning
+// tweets, the last id's result is reported.
 func (s *liveSmoke) firstTweets(name string, ids []string, f func(string) ([]Tweet, string, error)) {
-	var lastErr error
-	for _, id := range ids {
-		got, _, err := f(id)
-		if err == nil {
-			s.report(name+"("+id+")", len(got), nil)
-			return
-		}
-		lastErr = err
-	}
-	s.report(name, 0, lastErr)
+	reportFirstNonEmpty(s, name, ids, f)
 }
 
 // firstUsers is firstTweets for the user-returning reads.
 func (s *liveSmoke) firstUsers(name string, ids []string, f func(string) ([]XUser, string, error)) {
+	reportFirstNonEmpty(s, name, ids, f)
+}
+
+func reportFirstNonEmpty[T any](s *liveSmoke, name string, ids []string, f func(string) ([]T, string, error)) {
+	n, last := 0, name
 	var lastErr error
 	for _, id := range ids {
 		got, _, err := f(id)
-		if err == nil {
-			s.report(name+"("+id+")", len(got), nil)
-			return
+		n, last, lastErr = len(got), name+"("+id+")", err
+		if err == nil && len(got) > 0 {
+			break
 		}
-		lastErr = err
 	}
-	s.report(name, 0, lastErr)
+	s.report(last, n, lastErr)
 }
 
 // firstRaw is firstTweets for raw-passthrough reads keyed by one id.
