@@ -1,3 +1,5 @@
+name: x-rest-api
+
 services:
   # The API (/v1, /2) and the admin panel (/admin) share this one port.
   # Published on loopback: the service terminates no TLS and its SQLite holds
