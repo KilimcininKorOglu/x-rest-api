@@ -40,6 +40,34 @@ func TestParseUserMovedFields(t *testing.T) {
 	})
 }
 
+// TestParseUserWebsite checks the profile link is read in its expanded form
+// from legacy or profile_bio entities, and as the bare t.co link from
+// website.url when no entity carries it. The shapes follow x.com responses;
+// the values are synthetic.
+func TestParseUserWebsite(t *testing.T) {
+	urlEntity := map[string]any{"url": map[string]any{"urls": []any{map[string]any{
+		"url": "https://t.co/abc", "expanded_url": "https://example.com", "display_url": "example.com",
+	}}}}
+	want := TextLink{URL: "https://example.com", Text: "example.com", TCoURL: "https://t.co/abc"}
+	cases := map[string]struct {
+		result map[string]any
+		want   *TextLink
+	}{
+		"legacy entities": {map[string]any{"legacy": map[string]any{"entities": urlEntity}}, &want},
+		"profile_bio entities": {map[string]any{"legacy": map[string]any{},
+			"profile_bio": map[string]any{"entities": urlEntity}}, &want},
+		"website.url only": {map[string]any{"legacy": map[string]any{},
+			"website": map[string]any{"url": "https://t.co/xyz"}}, &TextLink{URL: "https://t.co/xyz", TCoURL: "https://t.co/xyz"}},
+		"no link": {map[string]any{"legacy": map[string]any{}, "website": map[string]any{"url": ""}}, nil},
+	}
+	for name, c := range cases {
+		got := parseUserResult(c.result).Website
+		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
+			t.Errorf("%s: Website = %+v, want %+v", name, got, c.want)
+		}
+	}
+}
+
 // TestParseUserLegacyZeroLikesWins checks a real zero in legacy is kept and not
 // replaced by the newer node, because zero likes is a real state.
 func TestParseUserLegacyZeroLikesWins(t *testing.T) {

@@ -408,7 +408,25 @@ func parseUserResult(result map[string]any) *XUser {
 		ProfileBannerURL: banner,
 		PinnedTweetIDs:   pinnedTweetIDs(legacy, result),
 		DescriptionLinks: entityLinks(descEntities),
+		Website:          userWebsite(legacy, bio, result),
 	}
+}
+
+// userWebsite reads the profile link. The expanded form sits in entities.url
+// of legacy or, on the newer schema, of profile_bio; website.url only carries
+// the t.co form, so it is the last resort.
+func userWebsite(legacy, bio, result map[string]any) *TextLink {
+	links := entityLinks(asMap(dig(legacy, "entities", "url")))
+	if len(links) == 0 {
+		links = entityLinks(asMap(dig(bio, "entities", "url")))
+	}
+	if len(links) > 0 {
+		return &links[0]
+	}
+	if tco := asString(dig(result, "website", "url")); tco != "" {
+		return &TextLink{URL: tco, TCoURL: tco}
+	}
+	return nil
 }
 
 // eitherTrue reports whether the flag is true in legacy or in the newer-schema

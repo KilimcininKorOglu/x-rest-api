@@ -33,6 +33,7 @@ type XUser struct {
 	ProfileBannerURL string     `json:"profile_banner_url,omitempty"`
 	PinnedTweetIDs   []string   `json:"pinned_tweet_ids,omitempty"`
 	DescriptionLinks []TextLink `json:"description_links,omitempty"`
+	Website          *TextLink  `json:"website,omitempty"` // the link set in the profile, not the x.com profile URL
 }
 
 // Tweet is a flat post record. Rich fields (media, entities, nested quote/retweet,
