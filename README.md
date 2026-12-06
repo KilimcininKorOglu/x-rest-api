@@ -344,9 +344,9 @@ curl -H "Authorization: Bearer $KEY" \
   (code 336) errors caused by a new flag.
 - **Settings** — toggle writes, the public no-auth fallback, log retention, the
   per-account daily request cap, and transport (proxy / User-Agent / TLS client
-  profile / `x-client-transaction-id` override). The TLS client profile (e.g.
-  `chrome_146`) sets the browser fingerprint; bump it if x.com starts returning
-  Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback,
+  profile / `x-client-transaction-id` override). The TLS client profile (a
+  tls-client `chrome_*` profile name) sets the browser fingerprint; move it to a
+  newer Chrome profile if x.com starts returning Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback,
   daily cap, accounts and keys apply live.
 
 ## Public no-auth fallback (optional)

@@ -19,14 +19,14 @@ const bearer = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs=" +
 
 // defaultUA matches the pinned browser fingerprint below.
 const defaultUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-	"(KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+	"(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
 
 // defaultProfile is the TLS profile used when the client_profile setting is empty.
 // Older profiles (chrome_124) are blocked by Cloudflare on the by-rest-id user
-// lookups, so keep this current.
-const defaultProfile = "chrome_146"
+// lookups, so keep this current and keep defaultUA on the same Chrome version.
+const defaultProfile = "chrome_154"
 
-// clientProfile resolves a tls-client profile by name (e.g. "chrome_146"), so the
+// clientProfile resolves a tls-client profile by name (e.g. "chrome_154"), so the
 // TLS/HTTP2 fingerprint stays browser-like. An empty name uses defaultProfile; an
 // unknown name falls back to the library default.
 func clientProfile(name string) profiles.ClientProfile {
