@@ -147,6 +147,12 @@ func (c *XClient) UnpinTweet(tweetID string) error {
 	return err
 }
 
+// DraftTweets returns the account's saved drafts, newest first, as the raw
+// GraphQL response (viewer.draft_list).
+func (c *XClient) DraftTweets() (map[string]any, error) {
+	return c.call("FetchDraftTweets", map[string]any{"ascending": false})
+}
+
 // ScheduledTweets returns the account's scheduled (unsent) tweets as the raw
 // GraphQL response, because the shape is not the standard timeline envelope.
 func (c *XClient) ScheduledTweets() (map[string]any, error) {

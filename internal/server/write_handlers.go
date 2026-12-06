@@ -624,6 +624,14 @@ func (s *Server) getScheduled(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// getDrafts serves the account's saved drafts (raw, account-scoped).
+func (s *Server) getDrafts(w http.ResponseWriter, r *http.Request) {
+	s.serveRead(w, r, true, "FetchDraftTweets", func(c *xapi.XClient) (any, string, error) {
+		m, err := c.DraftTweets()
+		return m, "", err
+	})
+}
+
 // scheduleTweet schedules a tweet for a future unix time.
 func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 	var body scheduleTweetBody

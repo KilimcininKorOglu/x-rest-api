@@ -242,6 +242,10 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/lists/{id}/members/{userId}", "Remove a member from a list", writeOK, nil), nil, 200, s.listRemoveMember),
 		writeRoute(route("POST", "/v1/lists/{id}/mute", "Mute a list", writeOK, nil), nil, 200, s.muteList),
 		writeRoute(route("DELETE", "/v1/lists/{id}/mute", "Unmute a list", writeOK, nil), nil, 200, s.unmuteList),
+		with(route("GET", "/v1/communities/search", "Search communities by keyword (raw)", map[string]any{}, []openapi.Param{
+			{Name: "q", In: "query", Type: "string", Desc: "Keyword (required)."},
+			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor from communities_search_slice.slice_info."},
+		}), s.searchCommunities),
 		list("/v1/communities/{id}/tweets", "Community timeline", s.communityTweets),
 		list("/v1/communities/{id}/media", "Community media-only timeline", s.communityMedia),
 		list("/v1/communities/{id}/hashtag/{tag}", "Community timeline filtered to one hashtag", s.communityHashtag),
@@ -351,6 +355,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("PUT", "/v1/account/profile/banner", "Set your banner from base64", writeOK, nil), bannerBody{}, 200, s.updateProfileBanner),
 		writeRoute(route("POST", "/v1/account/password", "Change your password (may rotate the session)", writeOK, nil), passwordBody{}, 200, s.changePassword),
 		with(route("GET", "/v1/scheduled", "Your scheduled (unsent) tweets (raw, account-scoped)", map[string]any{}, nil), s.getScheduled),
+		with(route("GET", "/v1/drafts", "Your saved draft tweets (raw, account-scoped)", map[string]any{}, nil), s.getDrafts),
 		writeRoute(route("POST", "/v1/scheduled", "Schedule a tweet for a future time", map[string]any{}, nil), scheduleTweetBody{}, 201, s.scheduleTweet),
 		writeRoute(route("DELETE", "/v1/scheduled/{id}", "Cancel a scheduled tweet", writeOK, nil), nil, 200, s.deleteScheduled),
 		writeRoute(route("POST", "/v1/grok/chat", "Chat with Grok (account-scoped)", xapi.GrokChatResponse{}, nil), grokChatBody{}, 200, s.grokChat),

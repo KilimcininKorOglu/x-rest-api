@@ -736,6 +736,16 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 	return paginate(c, "ListOwnerships", vars, parseListsTimeline, listKey, count, cursor)
 }
 
+// SearchCommunities returns the raw community search page for a keyword; the
+// next page cursor is in communities_search_slice.slice_info.
+func (c *XClient) SearchCommunities(query, cursor string) (map[string]any, error) {
+	vars := map[string]any{"query": query}
+	if cursor != "" {
+		vars["cursor"] = cursor
+	}
+	return c.call("CommunitiesSearchQuery", vars)
+}
+
 // CommunityMembers returns a community's members.
 func (c *XClient) CommunityMembers(communityID string, count int, cursor string) ([]XUser, string, error) {
 	return paginate(c, "membersSliceTimeline_Query", map[string]any{"communityId": communityID},

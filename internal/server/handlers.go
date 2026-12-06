@@ -667,6 +667,21 @@ func (s *Server) communityInfo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// searchCommunities serves the raw community search for ?q. An empty keyword is
+// refused here instead of spending an upstream call.
+func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeError(w, http.StatusBadRequest, "q is required")
+		return
+	}
+	cursor := cursorParam(r)
+	s.serveRead(w, r, false, "CommunitiesSearchQuery", func(c *xapi.XClient) (any, string, error) {
+		m, err := c.SearchCommunities(q, cursor)
+		return m, "", err
+	})
+}
+
 // trendTimelineIDs maps a trend category to x.com's base64 timeline id.
 var trendTimelineIDs = map[string]string{
 	"trending":      "VGltZWxpbmU6DAC2CwABAAAACHRyZW5kaW5nAAA",

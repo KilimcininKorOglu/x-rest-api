@@ -1809,6 +1809,22 @@
 		},
 		"features": {}
 	},
+	"CommunitiesSearchQuery": {
+		"queryId": "HKgnJbw10TZW41Na4ToaSw",
+		"method": "GET",
+		"variables": {
+			"query": ""
+		},
+		"features": {}
+	},
+	"FetchDraftTweets": {
+		"queryId": "L9RqKWmAWxK6vGtR3Qdsxw",
+		"method": "GET",
+		"variables": {
+			"ascending": false
+		},
+		"features": {}
+	},
 	"CreateNoteTweet": {
 		"queryId": "seOZkIS8AysCGfPo6yYPVA",
 		"method": "POST",
