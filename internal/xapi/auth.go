@@ -3,6 +3,7 @@ package xapi
 import (
 	"fmt"
 	"maps"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,17 +27,28 @@ const defaultUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 // lookups, so keep this current and keep defaultUA on the same Chrome version.
 const defaultProfile = "chrome_154"
 
-// clientProfile resolves a tls-client profile by name (e.g. "chrome_154"), so the
-// TLS/HTTP2 fingerprint stays browser-like. An empty name uses defaultProfile; an
-// unknown name falls back to the library default.
-func clientProfile(name string) profiles.ClientProfile {
-	if name == "" {
-		name = defaultProfile
+// resolveProfile returns the tls-client profile name a session uses (e.g.
+// "chrome_154"): name when the library knows it, otherwise defaultProfile, so an
+// empty or mistyped setting still gets a current, browser-like fingerprint.
+func resolveProfile(name string) string {
+	if _, ok := profiles.MappedTLSClients[name]; ok {
+		return name
 	}
-	if p, ok := profiles.MappedTLSClients[name]; ok {
-		return p
+	return defaultProfile
+}
+
+// profileUA returns the User-Agent for a resolved profile name. A chrome_N
+// profile (with or without a suffix such as _PSK) gets the Chrome N User-Agent,
+// so the header and the handshake name the same browser; any other family keeps
+// defaultUA.
+func profileUA(name string) string {
+	rest, ok := strings.CutPrefix(name, "chrome_")
+	if !ok {
+		return defaultUA
 	}
-	return profiles.DefaultClientProfile
+	major, _, _ := strings.Cut(rest, "_")
+	return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+		"(KHTML, like Gecko) Chrome/" + major + ".0.0.0 Safari/537.36"
 }
 
 // Session is the shared upstream transport: one impersonating HTTP client and one
@@ -125,14 +137,15 @@ func (s *Session) featuresFor(op string, base map[string]any) map[string]any {
 // NewSession builds the shared transport. proxy, userAgent and txID may be empty
 // (they come from the settings table).
 func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
+	profile = resolveProfile(profile)
 	if userAgent == "" {
-		userAgent = defaultUA
+		userAgent = profileUA(profile)
 	}
 	opts := []tls_client.HttpClientOption{
 		// 60s (not 30s) so Grok's streamed reasoning replies finish; ordinary ops
 		// return in under two seconds, so the higher ceiling never delays them.
 		tls_client.WithTimeoutSeconds(60),
-		tls_client.WithClientProfile(clientProfile(profile)),
+		tls_client.WithClientProfile(profiles.MappedTLSClients[profile]),
 	}
 	if proxy != "" {
 		opts = append(opts, tls_client.WithProxyUrl(proxy))
