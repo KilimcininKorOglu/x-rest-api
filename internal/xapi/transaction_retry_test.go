@@ -84,6 +84,34 @@ func TestTxGenBuildsOnce(t *testing.T) {
 	}
 }
 
+// TestFetchOndemandHash checks the chunk URL is built from the hash that
+// carries the ondemand.s index, including a non-hex hash, and that a page with
+// two hashes for that index is refused instead of guessed.
+func TestFetchOndemandHash(t *testing.T) {
+	var asked []string
+	g := newTxGen(nil, func(url string) (string, error) {
+		asked = append(asked, url)
+		return synthOndemand, nil
+	})
+	page := `e={,42:"ondemand.s"}; h={,42:"a1B2_c-3"}`
+	if _, err := g.fetchOndemand(page); err != nil {
+		t.Fatalf("fetchOndemand: %v", err)
+	}
+	want := "https://abs.twimg.com/responsive-web/client-web/ondemand.s.a1B2_c-3a.js"
+	if len(asked) != 1 || asked[0] != want {
+		t.Errorf("asset requests = %q, want [%s]", asked, want)
+	}
+
+	asked = nil
+	twoHashes := `e={,42:"ondemand.s"}; h={,42:"abc123"}; c={,42:"def456"}`
+	if _, err := g.fetchOndemand(twoHashes); err == nil {
+		t.Error("two hashes for one chunk: want an error")
+	}
+	if len(asked) != 0 {
+		t.Errorf("two hashes for one chunk: asset requests = %q, want none", asked)
+	}
+}
+
 // TestTxGenNoAccountStartsNoWait checks that a build that failed before any
 // request (no account yet) is retried on the next call, so an account added
 // right after startup is used at once.

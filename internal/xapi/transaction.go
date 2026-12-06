@@ -140,12 +140,14 @@ func (g *txGen) fetchOndemand(home string) (string, error) {
 	if m == nil {
 		return "", fmt.Errorf("tx: ondemand.s index not found")
 	}
-	hashRe := regexp.MustCompile(`,` + m[1] + `:"([0-9a-f]+)"`)
-	hm := hashRe.FindStringSubmatch(home)
-	if hm == nil {
-		return "", fmt.Errorf("tx: ondemand.s hash not found")
+	// The chunk hash is not always hex, so accept the URL-safe set. Exactly one
+	// entry may carry the index: with two, the wrong chunk could be loaded.
+	hashRe := regexp.MustCompile(`,` + m[1] + `:"([a-zA-Z0-9_-]+)"`)
+	hm := hashRe.FindAllStringSubmatch(home, -1)
+	if len(hm) != 1 {
+		return "", fmt.Errorf("tx: want one ondemand.s hash for chunk %s, found %d", m[1], len(hm))
 	}
-	return g.asset(fmt.Sprintf(onDemandFileURL, hm[1]))
+	return g.asset(fmt.Sprintf(onDemandFileURL, hm[0][1]))
 }
 
 // parseIndices extracts the row index and key-byte indices from the ondemand file.
