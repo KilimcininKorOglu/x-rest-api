@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # ---- build stage ----
 FROM golang:1.26.6-alpine AS build
 WORKDIR /src
