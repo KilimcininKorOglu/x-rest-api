@@ -150,6 +150,36 @@ func TestUserObjectSelectedFields(t *testing.T) {
 	}
 }
 
+// TestUserObjectURLIsProfileWebsite checks v2 user.url is the link set in the
+// profile (X API v2: "The URL specified in the user's profile") with its
+// expanded form under entities.url.urls, and never the x.com profile page.
+func TestUserObjectURLIsProfileWebsite(t *testing.T) {
+	u := xapi.XUser{
+		RestID: "44", Name: "Example", ScreenName: "example", URL: "https://x.com/example",
+		Website: &xapi.TextLink{URL: "https://example.com", Text: "example.com", TCoURL: "https://t.co/abc"},
+	}
+	obj := UserObject(u, parseFrom(t, "user.fields=url,entities"))
+	if obj["url"] != "https://t.co/abc" {
+		t.Errorf("url = %v, want the profile website t.co link", obj["url"])
+	}
+	ent, _ := obj["entities"].(map[string]any)
+	urls, _ := asTestMap(ent["url"])["urls"].([]map[string]any)
+	if len(urls) != 1 || urls[0]["expanded_url"] != "https://example.com" {
+		t.Errorf("entities.url.urls = %v, want one entry expanding to https://example.com", ent["url"])
+	}
+
+	u.Website = nil
+	obj = UserObject(u, parseFrom(t, "user.fields=url,entities"))
+	if _, ok := obj["url"]; ok {
+		t.Errorf("url = %v for a profile with no website, want it absent", obj["url"])
+	}
+}
+
+func asTestMap(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	return m
+}
+
 func TestToISO8601(t *testing.T) {
 	cases := map[string]string{
 		"Wed Oct 10 20:19:24 +0000 2018": "2018-10-10T20:19:24.000Z",

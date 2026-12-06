@@ -24,7 +24,10 @@ func UserObject(u xapi.XUser, sel Selection) map[string]any {
 func setUserScalars(out map[string]any, u xapi.XUser, f map[string]bool) {
 	setStr(out, f, "description", u.Description)
 	setStr(out, f, "location", u.Location)
-	setStr(out, f, "url", u.URL)
+	// v2 url is the link set in the profile (its t.co form), not the profile page.
+	if u.Website != nil {
+		setStr(out, f, "url", firstSet(u.Website.TCoURL, u.Website.URL))
+	}
 	setStr(out, f, "profile_image_url", u.ProfileImageURL)
 	setStr(out, f, "verified_type", u.BlueType)
 	set(out, f, "protected", u.Protected)
@@ -50,12 +53,27 @@ func setUserMetrics(out map[string]any, u xapi.XUser, f map[string]bool) {
 }
 
 // setUserEntities fills entities.description.urls from the profile description
-// links.
+// links and entities.url.urls from the profile website.
 func setUserEntities(out map[string]any, u xapi.XUser, f map[string]bool) {
-	if !f["entities"] || len(u.DescriptionLinks) == 0 {
+	if !f["entities"] {
 		return
 	}
-	out["entities"] = map[string]any{
-		"description": map[string]any{"urls": urlEntities(u.DescriptionLinks)},
+	ent := map[string]any{}
+	if len(u.DescriptionLinks) > 0 {
+		ent["description"] = map[string]any{"urls": urlEntities(u.DescriptionLinks)}
 	}
+	if u.Website != nil {
+		ent["url"] = map[string]any{"urls": urlEntities([]xapi.TextLink{*u.Website})}
+	}
+	if len(ent) > 0 {
+		out["entities"] = ent
+	}
+}
+
+// firstSet returns a when it is set, else b.
+func firstSet(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
