@@ -318,7 +318,7 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "from_time", In: "query", Type: "string", Desc: "Window start (ISO or epoch)."},
 			{Name: "to_time", In: "query", Type: "string", Desc: "Window end (ISO or epoch)."},
 			{Name: "granularity", In: "query", Type: "string", Desc: "Daily | Weekly (default Daily)."},
-			{Name: "metrics", In: "query", Type: "string", Desc: "Comma-separated metric names."},
+			{Name: "metrics", In: "query", Type: "string", Desc: "Comma-separated metric names: Engagements, Impressions, ProfileVisits, Follows, Replies, Likes, Retweets, Bookmark, Share, UrlClicks, CreateTweet, CreateQuote, CreateReply, Unfollows (default all)."},
 			{Name: "verified_followers", In: "query", Type: "boolean", Desc: "Include verified-follower breakdown."},
 		}), s.analytics),
 

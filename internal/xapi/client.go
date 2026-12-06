@@ -690,11 +690,21 @@ func (c *XClient) Analytics(fromTime, toTime, granularity string, metrics []stri
 	return c.call("AccountOverviewQuery", analyticsVars(fromTime, toTime, granularity, metrics, verifiedFollowers))
 }
 
-// analyticsVars builds the AccountOverviewQuery variables. x.com rejects a null
-// requested_metrics with 422, so no metrics is sent as an empty list.
+// allAnalyticsMetrics lists every metric AccountOverviewQuery accepts. It is
+// a function so no caller can change a shared default.
+func allAnalyticsMetrics() []string {
+	return []string{
+		"Engagements", "Impressions", "ProfileVisits", "Follows", "Replies",
+		"Likes", "Retweets", "Bookmark", "Share", "UrlClicks",
+		"CreateTweet", "CreateQuote", "CreateReply", "Unfollows",
+	}
+}
+
+// analyticsVars builds the AccountOverviewQuery variables. With no metrics
+// given it asks for all of them; x.com rejects a null requested_metrics with 422.
 func analyticsVars(fromTime, toTime, granularity string, metrics []string, verifiedFollowers bool) map[string]any {
-	if metrics == nil {
-		metrics = []string{}
+	if len(metrics) == 0 {
+		metrics = allAnalyticsMetrics()
 	}
 	return map[string]any{
 		"from_time":               fromTime,
