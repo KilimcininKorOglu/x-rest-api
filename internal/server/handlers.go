@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -1172,18 +1173,27 @@ func (s *Server) ownLists(w http.ResponseWriter, r *http.Request) {
 // varies per metric set, so it is returned raw.
 func (s *Server) analytics(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	granularity := q.Get("granularity")
-	if granularity == "" {
-		granularity = "Day"
-	}
-	var metrics []string
-	if m := q.Get("metrics"); m != "" {
-		metrics = strings.Split(m, ",")
-	}
+	granularity, metrics := analyticsQuery(q)
 	s.serveRead(w, r, true, "AccountOverviewQuery", func(c *xapi.XClient) (any, string, error) {
 		out, err := c.Analytics(q.Get("from_time"), q.Get("to_time"), granularity, metrics, q.Get("verified_followers") == "true")
 		return out, "", err
 	})
+}
+
+// analyticsQuery reads ?granularity and ?metrics. x.com accepts the granularity
+// values Daily and Weekly, so an empty one defaults to Daily; empty names in a
+// comma list (metrics=a,,b) are dropped instead of sent as metric "".
+func analyticsQuery(q url.Values) (granularity string, metrics []string) {
+	granularity = q.Get("granularity")
+	if granularity == "" {
+		granularity = "Daily"
+	}
+	for m := range strings.SplitSeq(q.Get("metrics"), ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			metrics = append(metrics, m)
+		}
+	}
+	return granularity, metrics
 }
 
 // dmInbox serves the account's DM inbox (account-scoped). A cursor pages forward.

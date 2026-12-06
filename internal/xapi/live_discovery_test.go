@@ -28,6 +28,6 @@ func TestLiveDiscovery(t *testing.T) {
 	rep("Affiliates", len(aff), e)
 	own, _, e := c.OwnLists(10, "")
 	rep("OwnLists", len(own), e)
-	an, e := c.Analytics("", "", "Day", nil, false)
+	an, e := c.Analytics("", "", "Daily", nil, false)
 	rep("Analytics", len(an), e)
 }

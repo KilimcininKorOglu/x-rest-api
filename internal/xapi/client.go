@@ -687,13 +687,22 @@ func (c *XClient) OwnLists(count int, cursor string) ([]List, string, error) {
 // Metrics and granularity are caller-supplied; the shape varies per metric set,
 // so this returns the decoded response as-is.
 func (c *XClient) Analytics(fromTime, toTime, granularity string, metrics []string, verifiedFollowers bool) (map[string]any, error) {
-	return c.call("AccountOverviewQuery", map[string]any{
+	return c.call("AccountOverviewQuery", analyticsVars(fromTime, toTime, granularity, metrics, verifiedFollowers))
+}
+
+// analyticsVars builds the AccountOverviewQuery variables. x.com rejects a null
+// requested_metrics with 422, so no metrics is sent as an empty list.
+func analyticsVars(fromTime, toTime, granularity string, metrics []string, verifiedFollowers bool) map[string]any {
+	if metrics == nil {
+		metrics = []string{}
+	}
+	return map[string]any{
 		"from_time":               fromTime,
 		"to_time":                 toTime,
 		"granularity":             granularity,
 		"requested_metrics":       metrics,
 		"show_verified_followers": verifiedFollowers,
-	})
+	}
 }
 
 // ListMembers returns the members of a list (keyed by listId, not a handle).

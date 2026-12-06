@@ -317,7 +317,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/analytics", "Account analytics overview (account-scoped)", map[string]any{}, []openapi.Param{
 			{Name: "from_time", In: "query", Type: "string", Desc: "Window start (ISO or epoch)."},
 			{Name: "to_time", In: "query", Type: "string", Desc: "Window end (ISO or epoch)."},
-			{Name: "granularity", In: "query", Type: "string", Desc: "Day | Hour | Total (default Day)."},
+			{Name: "granularity", In: "query", Type: "string", Desc: "Daily | Weekly (default Daily)."},
 			{Name: "metrics", In: "query", Type: "string", Desc: "Comma-separated metric names."},
 			{Name: "verified_followers", In: "query", Type: "boolean", Desc: "Include verified-follower breakdown."},
 		}), s.analytics),
