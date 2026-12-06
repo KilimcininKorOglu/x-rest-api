@@ -233,6 +233,14 @@ func (s *Server) deleteBookmark(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "DeleteBookmark", "unbookmarked", (*xapi.XClient).DeleteBookmark)
 }
 
+func (s *Server) pinTweet(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "PinTweet", "pinned", (*xapi.XClient).PinTweet)
+}
+
+func (s *Server) unpinTweet(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "UnpinTweet", "unpinned", (*xapi.XClient).UnpinTweet)
+}
+
 // createListBody is the JSON body for POST /v1/lists.
 type createListBody struct {
 	Name        string `json:"name"`

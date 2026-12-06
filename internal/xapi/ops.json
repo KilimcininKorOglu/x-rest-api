@@ -1694,6 +1694,22 @@
 		},
 		"features": {}
 	},
+	"PinTweet": {
+		"queryId": "VIHsNu89pK-kW35JpHq7Xw",
+		"method": "POST",
+		"variables": {
+			"tweet_id": ""
+		},
+		"features": {}
+	},
+	"UnpinTweet": {
+		"queryId": "BhKei844ypCyLYCg0nwigw",
+		"method": "POST",
+		"variables": {
+			"tweet_id": ""
+		},
+		"features": {}
+	},
 	"CreateNoteTweet": {
 		"queryId": "seOZkIS8AysCGfPo6yYPVA",
 		"method": "POST",

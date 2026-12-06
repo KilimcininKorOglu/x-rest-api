@@ -134,6 +134,19 @@ func (c *XClient) DeleteBookmark(tweetID string) error {
 	return err
 }
 
+// PinTweet pins one of the account's own tweets to its profile, replacing any
+// tweet pinned before.
+func (c *XClient) PinTweet(tweetID string) error {
+	_, err := c.call("PinTweet", map[string]any{"tweet_id": tweetID})
+	return err
+}
+
+// UnpinTweet removes the tweet from the account's profile pin.
+func (c *XClient) UnpinTweet(tweetID string) error {
+	_, err := c.call("UnpinTweet", map[string]any{"tweet_id": tweetID})
+	return err
+}
+
 // ScheduledTweets returns the account's scheduled (unsent) tweets as the raw
 // GraphQL response, because the shape is not the standard timeline envelope.
 func (c *XClient) ScheduledTweets() (map[string]any, error) {

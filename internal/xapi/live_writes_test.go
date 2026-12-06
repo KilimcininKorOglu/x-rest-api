@@ -4,6 +4,7 @@ package xapi
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 )
@@ -59,6 +60,64 @@ func TestLiveWriteFavorite(t *testing.T) {
 	t.Log("  ok   FavoriteTweet")
 	if err := c.UnfavoriteTweet("20"); err != nil {
 		t.Errorf("  cleanup UnfavoriteTweet: %v", err)
+	}
+}
+
+// TestLiveWritePin pins one of the account's own tweets that is not pinned
+// yet, checks the profile shows it pinned, then puts back the tweet pinned
+// before (or unpins when there was none), so the profile is left as it was. It
+// pins an existing tweet, because creating one per run trips x.com's automation
+// check (error 226).
+func TestLiveWritePin(t *testing.T) {
+	c, _ := liveWriteClient(t)
+	me, err := c.Me()
+	if err != nil {
+		t.Fatalf("Me: %v", err)
+	}
+	before := me.PinnedTweetIDs
+	target := unpinnedOwnTweet(t, c, me.ScreenName, before)
+	defer restorePin(t, c, before, target)
+	if err := c.PinTweet(target); err != nil {
+		t.Fatalf("PinTweet: %v", err)
+	}
+	after, err := c.Me()
+	if err != nil {
+		t.Fatalf("Me after pin: %v", err)
+	}
+	if len(after.PinnedTweetIDs) == 0 || after.PinnedTweetIDs[0] != target {
+		t.Errorf("pinned = %v after PinTweet, want [%s]", after.PinnedTweetIDs, target)
+	}
+}
+
+// unpinnedOwnTweet returns an own tweet that is not the current pin; it skips
+// the test when the account has none.
+func unpinnedOwnTweet(t *testing.T, c *XClient, handle string, pinned []string) string {
+	t.Helper()
+	tweets, _, err := c.UserTweets(handle, 20, "")
+	if err != nil {
+		t.Fatalf("UserTweets: %v", err)
+	}
+	for _, tw := range tweets {
+		if tw.UserScreenName == handle && !tw.IsRetweet && !slices.Contains(pinned, tw.RestID) {
+			return tw.RestID
+		}
+	}
+	t.Skip("account has no own tweet to pin")
+	return ""
+}
+
+// restorePin puts the profile pin back to before: the old tweet is pinned
+// again, or the test tweet is unpinned when nothing was pinned.
+func restorePin(t *testing.T, c *XClient, before []string, testTweet string) {
+	t.Helper()
+	if len(before) > 0 {
+		if err := c.PinTweet(before[0]); err != nil {
+			t.Errorf("cleanup PinTweet(%s): %v", before[0], err)
+		}
+		return
+	}
+	if err := c.UnpinTweet(testTweet); err != nil {
+		t.Errorf("cleanup UnpinTweet(%s): %v", testTweet, err)
 	}
 }
 

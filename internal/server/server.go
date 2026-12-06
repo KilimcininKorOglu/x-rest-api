@@ -332,6 +332,8 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/tweets/{id}/retweet", "Remove a repost", writeOK, nil), nil, 200, s.unretweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/bookmark", "Bookmark a tweet", writeOK, nil), nil, 201, s.createBookmark),
 		writeRoute(route("DELETE", "/v1/tweets/{id}/bookmark", "Remove a bookmark", writeOK, nil), nil, 200, s.deleteBookmark),
+		writeRoute(route("POST", "/v1/tweets/{id}/pin", "Pin one of your tweets to your profile", writeOK, nil), nil, 201, s.pinTweet),
+		writeRoute(route("DELETE", "/v1/tweets/{id}/pin", "Unpin a tweet from your profile", writeOK, nil), nil, 200, s.unpinTweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/hide", "Hide a reply", writeOK, nil), nil, 200, s.hideReply),
 		writeRoute(route("DELETE", "/v1/tweets/{id}/hide", "Unhide a reply", writeOK, nil), nil, 200, s.unhideReply),
 		writeRoute(route("POST", "/v1/users/{handle}/follow", "Follow a user", writeOK, nil), nil, 200, s.followUser),
