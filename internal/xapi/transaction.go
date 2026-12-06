@@ -10,7 +10,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
-	"io"
 	"math"
 	"math/rand"
 	"regexp"
@@ -18,8 +17,6 @@ import (
 	"sync"
 	"time"
 
-	http "github.com/bogdanfinn/fhttp"
-	tls_client "github.com/bogdanfinn/tls-client"
 	"golang.org/x/net/html"
 )
 
@@ -39,9 +36,8 @@ var (
 
 // txGen builds and caches the animation key, then generates per-request ids.
 type txGen struct {
-	session   tls_client.HttpClient
-	userAgent string
-	cookie    string
+	home  func() (string, error)       // loads the x.com home page
+	asset func(string) (string, error) // loads a client asset (the ondemand chunk)
 
 	once           sync.Once
 	initErr        error
@@ -51,8 +47,8 @@ type txGen struct {
 	keyByteIndices []int
 }
 
-func newTxGen(session tls_client.HttpClient, userAgent, cookie string) *txGen {
-	return &txGen{session: session, userAgent: userAgent, cookie: cookie}
+func newTxGen(home func() (string, error), asset func(string) (string, error)) *txGen {
+	return &txGen{home: home, asset: asset}
 }
 
 // TransactionID returns the header value for method+path, building the animation
@@ -70,7 +66,7 @@ func (g *txGen) TransactionID(method, path string) (string, error) {
 
 // build fetches the home page and ondemand.s file and derives the animation key.
 func (g *txGen) build() {
-	home, err := g.fetch("https://x.com/home")
+	home, err := g.home()
 	if err != nil {
 		g.initErr = fmt.Errorf("tx: fetch home: %w", err)
 		return
@@ -108,31 +104,6 @@ func (g *txGen) build() {
 	g.animationKey = g.animate(frameRow)
 }
 
-// fetch performs a browser-like GET and returns the body as text.
-func (g *txGen) fetch(url string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header = http.Header{
-		"accept":            {"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"},
-		"accept-language":   {"en-US,en;q=0.9"},
-		"user-agent":        {g.userAgent},
-		"cookie":            {g.cookie},
-		http.HeaderOrderKey: {"accept", "accept-language", "user-agent", "cookie"},
-	}
-	resp, err := g.session.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-	return string(b), nil
-}
-
 // fetchOndemand resolves the ondemand.s file URL from the home HTML and fetches it.
 func (g *txGen) fetchOndemand(home string) (string, error) {
 	m := onDemandFileRe.FindStringSubmatch(home)
@@ -144,7 +115,7 @@ func (g *txGen) fetchOndemand(home string) (string, error) {
 	if hm == nil {
 		return "", fmt.Errorf("tx: ondemand.s hash not found")
 	}
-	return g.fetch(fmt.Sprintf(onDemandFileURL, hm[1]))
+	return g.asset(fmt.Sprintf(onDemandFileURL, hm[1]))
 }
 
 // parseIndices extracts the row index and key-byte indices from the ondemand file.

@@ -44,6 +44,7 @@ func clientProfile(name string) profiles.ClientProfile {
 // cookies are supplied at request time.
 type Session struct {
 	client    tls_client.HttpClient
+	do        func(*http.Request) (*http.Response, error) // page GETs; client.Do outside tests
 	userAgent string
 	txID      string // optional global override for x-client-transaction-id
 	gen       *txGen
@@ -123,8 +124,8 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("build tls client: %w", err)
 	}
-	s := &Session{client: client, userAgent: userAgent, txID: txID}
-	s.gen = newTxGen(client, userAgent, "")
+	s := &Session{client: client, do: client.Do, userAgent: userAgent, txID: txID}
+	s.gen = newTxGen(s.fetchHome, s.fetchAsset)
 	return s, nil
 }
 

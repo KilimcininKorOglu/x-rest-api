@@ -7,10 +7,7 @@ package xapi
 
 import (
 	"fmt"
-	"io"
 	"regexp"
-
-	http "github.com/bogdanfinn/fhttp"
 )
 
 var (
@@ -25,7 +22,7 @@ var (
 // fetchBundleJS fetches x.com's home page, finds the client bundle URLs, and
 // returns each bundle's JS text. Shared by the queryId and feature-switch scans.
 func (s *Session) fetchBundleJS() ([]string, error) {
-	home, err := s.fetchText("https://x.com/home")
+	home, err := s.fetchHome()
 	if err != nil {
 		return nil, fmt.Errorf("queryids: fetch home: %w", err)
 	}
@@ -33,7 +30,7 @@ func (s *Session) fetchBundleJS() ([]string, error) {
 	if len(bundles) == 0 {
 		return nil, fmt.Errorf("queryids: no client bundle URL found in home page")
 	}
-	return fetchBundles(bundles, s.fetchText)
+	return fetchBundles(bundles, s.fetchAsset)
 }
 
 // fetchBundles fetches every bundle URL and fails on the first one it cannot read.
@@ -111,30 +108,6 @@ func scanFeatureSwitches(bundles []string) map[string][]string {
 		}
 	}
 	return out
-}
-
-// fetchText performs a browser-like GET and returns the body as text.
-func (s *Session) fetchText(url string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header = http.Header{
-		"accept":            {"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"},
-		"accept-language":   {"en-US,en;q=0.9"},
-		"user-agent":        {s.userAgent},
-		http.HeaderOrderKey: {"accept", "accept-language", "user-agent"},
-	}
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-	return string(b), nil
 }
 
 func dedupeStrings(in []string) []string {
