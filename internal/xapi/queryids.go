@@ -33,16 +33,20 @@ func (s *Session) fetchBundleJS() ([]string, error) {
 	if len(bundles) == 0 {
 		return nil, fmt.Errorf("queryids: no client bundle URL found in home page")
 	}
-	var out []string
-	for _, url := range bundles {
-		js, err := s.fetchText(url)
+	return fetchBundles(bundles, s.fetchText)
+}
+
+// fetchBundles fetches every bundle URL and fails on the first one it cannot read.
+// A refresh built from part of the bundle set would replace the feature-flag map
+// without the missing bundle's ops, so a partial result is never returned.
+func fetchBundles(urls []string, fetch func(string) (string, error)) ([]string, error) {
+	out := make([]string, 0, len(urls))
+	for _, url := range urls {
+		js, err := fetch(url)
 		if err != nil {
-			continue // skip a bundle we cannot fetch; others may still work
+			return nil, fmt.Errorf("queryids: fetch bundle %s: %w", url, err)
 		}
 		out = append(out, js)
-	}
-	if len(out) == 0 {
-		return nil, fmt.Errorf("queryids: could not fetch any of %d client bundle(s)", len(bundles))
 	}
 	return out, nil
 }
