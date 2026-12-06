@@ -44,7 +44,8 @@ func clientProfile(name string) profiles.ClientProfile {
 // cookies are supplied at request time.
 type Session struct {
 	client    tls_client.HttpClient
-	do        func(*http.Request) (*http.Response, error) // page GETs; client.Do outside tests
+	pages     tls_client.HttpClient                       // jar-less client for page GETs
+	do        func(*http.Request) (*http.Response, error) // page GETs; pages.Do outside tests
 	userAgent string
 	txID      string // optional global override for x-client-transaction-id
 	gen       *txGen
@@ -55,6 +56,23 @@ type Session struct {
 
 	guestTok string    // cached guest token for the credential-free read tier
 	guestExp time.Time // when the cached guest token is re-minted
+
+	homeAccount func() (Account, error) // account whose cookies load x.com/home
+}
+
+// SetHomeAccount sets the source of the account whose cookies load x.com/home.
+// x.com serves the web client that the transaction-id and queryId refresh read
+// only to a logged-in browser.
+func (s *Session) SetHomeAccount(fn func() (Account, error)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.homeAccount = fn
+}
+
+func (s *Session) homeAccountSource() func() (Account, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.homeAccount
 }
 
 // SetQueryIDs replaces the queryId override map (from the DB or a bundle refresh).
@@ -115,16 +133,23 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 		// return in under two seconds, so the higher ceiling never delays them.
 		tls_client.WithTimeoutSeconds(60),
 		tls_client.WithClientProfile(clientProfile(profile)),
-		tls_client.WithCookieJar(tls_client.NewCookieJar()),
 	}
 	if proxy != "" {
 		opts = append(opts, tls_client.WithProxyUrl(proxy))
 	}
-	client, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(), opts...)
+	client, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(),
+		append(opts, tls_client.WithCookieJar(tls_client.NewCookieJar()))...)
 	if err != nil {
 		return nil, fmt.Errorf("build tls client: %w", err)
 	}
-	s := &Session{client: client, do: client.Do, userAgent: userAgent, txID: txID}
+	// Page GETs get their own client without a cookie jar: the home page is loaded
+	// with one account's cookies, and a jar shared by every account would keep
+	// what x.com sets in reply and send it with other accounts' requests.
+	pages, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(), opts...)
+	if err != nil {
+		return nil, fmt.Errorf("build page client: %w", err)
+	}
+	s := &Session{client: client, pages: pages, do: pages.Do, userAgent: userAgent, txID: txID}
 	s.gen = newTxGen(s.fetchHome, s.fetchAsset)
 	return s, nil
 }

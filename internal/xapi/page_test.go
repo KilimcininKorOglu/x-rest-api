@@ -67,6 +67,76 @@ func TestGetPageReturnsBody(t *testing.T) {
 	}
 }
 
+// loggedInHome is a minimal home page as x.com serves it to a logged-in browser:
+// it references the responsive-web client bundles.
+const loggedInHome = `<html><script src="https://abs.twimg.com/responsive-web/client-web/main.abc123.js"></script></html>`
+
+// TestFetchHomeSendsAccountCookie checks the home request carries the account's
+// auth_token and ct0, because x.com serves the web client only to a logged-in
+// browser.
+func TestFetchHomeSendsAccountCookie(t *testing.T) {
+	s, seen := pageSession(respondWith(200, loggedInHome, nil))
+	s.SetHomeAccount(func() (Account, error) {
+		return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
+	})
+	body, err := s.fetchHome()
+	if err != nil || body != loggedInHome {
+		t.Fatalf("fetchHome = %q, %v", body, err)
+	}
+	req := (*seen)[0]
+	if req.URL.String() != "https://x.com/home" {
+		t.Errorf("URL = %s, want https://x.com/home", req.URL)
+	}
+	if got := req.Header["cookie"]; len(got) != 1 || got[0] != "auth_token=tok123; ct0=csrf456" {
+		t.Errorf("cookie = %q, want the account's auth_token and ct0", got)
+	}
+}
+
+// TestFetchHomeWithoutAccountSendsNothing checks that without an account no
+// request goes out, since a cookie-less request gets the logged-out page.
+func TestFetchHomeWithoutAccountSendsNothing(t *testing.T) {
+	cases := map[string]func() (Account, error){
+		"no source":    nil,
+		"source error": func() (Account, error) { return Account{}, errors.New("no enabled account") },
+	}
+	for name, source := range cases {
+		s, seen := pageSession(respondWith(200, loggedInHome, nil))
+		if source != nil {
+			s.SetHomeAccount(source)
+		}
+		if _, err := s.fetchHome(); !errors.Is(err, errNoHomeAccount) {
+			t.Errorf("%s: err = %v, want errNoHomeAccount", name, err)
+		}
+		if len(*seen) != 0 {
+			t.Errorf("%s: %d requests sent, want none", name, len(*seen))
+		}
+	}
+}
+
+// TestFetchHomeRejectsLoggedOutPage checks that the logged-out page x.com returns
+// for rejected cookies is reported, not parsed as the web client.
+func TestFetchHomeRejectsLoggedOutPage(t *testing.T) {
+	loggedOut := `<html><script src="https://abs.twimg.com/x-web/x-web/entry-client-logged-out-abc.js"></script></html>`
+	s, _ := pageSession(respondWith(200, loggedOut, nil))
+	s.SetHomeAccount(func() (Account, error) { return Account{Label: "stale", AuthToken: "a", CT0: "b"}, nil })
+	if body, err := s.fetchHome(); err == nil {
+		t.Errorf("logged-out page returned as %q with no error", body)
+	}
+}
+
+// TestPageClientHasNoCookieJar checks page GETs do not share a cookie jar: the
+// home page is loaded with one account's cookies, and a shared jar would keep the
+// cookies x.com sets in reply and attach them to other requests.
+func TestPageClientHasNoCookieJar(t *testing.T) {
+	s, err := NewSession("", "", "", "")
+	if err != nil {
+		t.Fatalf("NewSession: %v", err)
+	}
+	if jar := s.pages.GetCookieJar(); jar != nil {
+		t.Errorf("page client has a cookie jar (%T), want none", jar)
+	}
+}
+
 // TestFetchAssetSendsNoCookie checks that a client asset request carries no
 // Cookie header, so no account credential leaves x.com.
 func TestFetchAssetSendsNoCookie(t *testing.T) {

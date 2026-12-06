@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"net/http"
@@ -39,6 +40,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	sess.SetHomeAccount(homeAccount(st))
 
 	// Load persisted queryId overrides so a restart keeps the last refresh.
 	if ids, err := st.AllQueryIDs(); err == nil && len(ids) > 0 {
@@ -109,6 +111,21 @@ func newSession(st *store.Store) (*xapi.Session, error) {
 	txID, _ := st.GetSetting(store.SettingTxID, "")
 	profile, _ := st.GetSetting(store.SettingClientProfile, "")
 	return xapi.NewSession(ua, proxy, txID, profile)
+}
+
+// homeAccount returns the source of the account whose cookies load x.com/home:
+// the first enabled account, read at each load so a newly added account is used.
+func homeAccount(st *store.Store) func() (xapi.Account, error) {
+	return func() (xapi.Account, error) {
+		a, err := st.FirstEnabledAccount()
+		if errors.Is(err, sql.ErrNoRows) {
+			return xapi.Account{}, errors.New("no enabled account")
+		}
+		if err != nil {
+			return xapi.Account{}, err
+		}
+		return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0}, nil
+	}
 }
 
 // retentionLoop periodically prunes old request logs per the retention setting.

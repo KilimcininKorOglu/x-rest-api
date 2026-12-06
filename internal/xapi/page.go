@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	http "github.com/bogdanfinn/fhttp"
 )
@@ -13,9 +14,34 @@ import (
 // frames).
 const homeURL = "https://x.com/home"
 
-// fetchHome loads the x.com home page.
+// webClientMarker appears in the home page only when x.com serves the logged-in
+// web client, whose bundles and ondemand chunk the parsers read.
+const webClientMarker = "responsive-web/client-web"
+
+// errNoHomeAccount marks a home load that sent no request, because no account was
+// available to load the page as a logged-in browser.
+var errNoHomeAccount = errors.New("no account to load x.com/home")
+
+// fetchHome loads the x.com home page with an account's cookies. x.com serves the
+// logged-out page a cookie-less request gets a different client that carries
+// neither the bundle URLs nor the ondemand chunk.
 func (s *Session) fetchHome() (string, error) {
-	return s.getPage(homeURL, "")
+	source := s.homeAccountSource()
+	if source == nil {
+		return "", errNoHomeAccount
+	}
+	acct, err := source()
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", errNoHomeAccount, err)
+	}
+	body, err := s.getPage(homeURL, s.cookie(acct))
+	if err != nil {
+		return "", err
+	}
+	if !strings.Contains(body, webClientMarker) {
+		return "", fmt.Errorf("x.com/home served the logged-out page to account %q; its cookies are not accepted", acct.Label)
+	}
+	return body, nil
 }
 
 // fetchAsset loads a static client asset (a bundle or a chunk on abs.twimg.com).

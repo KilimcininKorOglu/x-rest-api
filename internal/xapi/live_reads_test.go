@@ -53,11 +53,7 @@ type liveSmoke struct {
 func newLiveSmoke(t *testing.T) *liveSmoke {
 	t.Helper()
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	return &liveSmoke{t: t, c: NewClientFor(sess, acct)}
+	return &liveSmoke{t: t, c: NewClientFor(newLiveSession(t, acct), acct)}
 }
 
 func (s *liveSmoke) report(name string, n int, err error) {

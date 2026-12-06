@@ -65,6 +65,13 @@ func (s *Store) ListAvailableAccounts() ([]Account, error) {
 	return collectAccounts(rows)
 }
 
+// FirstEnabledAccount returns the enabled account with the lowest id, or
+// sql.ErrNoRows when every account is disabled or none exists.
+func (s *Store) FirstEnabledAccount() (Account, error) {
+	row := s.db.QueryRow(`SELECT ` + accountCols + ` FROM accounts WHERE enabled = 1 ORDER BY id LIMIT 1`)
+	return scanAccount(row)
+}
+
 func collectAccounts(rows *sql.Rows) ([]Account, error) {
 	var out []Account
 	for rows.Next() {

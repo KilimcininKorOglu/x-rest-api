@@ -93,10 +93,7 @@ func TestLiveRetweet(t *testing.T) {
 //
 //	go test -tags live -run TestLiveQueryIDRefresh -count=1 -v ./internal/xapi/
 func TestLiveQueryIDRefresh(t *testing.T) {
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
+	sess := newLiveSession(t, loadLiveAccount(t))
 	ids, err := sess.FetchQueryIDs()
 	if err != nil {
 		t.Fatalf("FetchQueryIDs: %v", err)
@@ -122,6 +119,19 @@ func makePNG() []byte {
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, img)
 	return buf.Bytes()
+}
+
+// newLiveSession builds a session that loads x.com/home with acct's cookies, as
+// the server does with its first enabled account. The transaction-id and the
+// queryId refresh read that page.
+func newLiveSession(t *testing.T, acct Account) *Session {
+	t.Helper()
+	sess, err := NewSession("", "", "", "")
+	if err != nil {
+		t.Fatalf("NewSession: %v", err)
+	}
+	sess.SetHomeAccount(func() (Account, error) { return acct, nil })
+	return sess
 }
 
 // loadLiveAccount reads auth_token and ct0 from the repo-root cookie.txt export.

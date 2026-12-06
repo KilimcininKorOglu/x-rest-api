@@ -84,11 +84,7 @@ func assertVideos(t *testing.T, tweets []Tweet) int {
 //	go test -tags live -run TestLiveAbsoluteURLs -count=1 -v ./internal/xapi/
 func TestLiveAbsoluteURLs(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	u, err := c.GetUser("jack")
 	if err != nil {
