@@ -369,19 +369,23 @@ func parseUserResult(result map[string]any) *XUser {
 	createdAt := firstNonEmpty(asString(legacy["created_at"]), asString(core["created_at"]))
 	description := firstNonEmpty(asString(legacy["description"]), asString(bio["description"]))
 	profileImage := firstNonEmpty(asString(legacy["profile_image_url_https"]), asString(avatar["image_url"]))
-	blueType := firstNonEmpty(asString(result["verified_type"]), asString(legacy["verified_type"]))
+	banner := firstNonEmpty(asString(legacy["profile_banner_url"]), asString(dig(result, "banner", "image_url")))
+	blueType := firstNonEmpty(asString(result["verified_type"]),
+		firstNonEmpty(asString(legacy["verified_type"]), asString(dig(result, "verification", "verified_type"))))
 
 	descEntities := asMap(dig(legacy, "entities", "description"))
 	if len(descEntities) == 0 {
 		descEntities = asMap(dig(bio, "entities", "description"))
 	}
-	verified, _ := legacy["verified"].(bool)
+	verified := eitherTrue(legacy, "verified", asMap(result["verification"]), "verified")
 	blue, _ := result["is_blue_verified"].(bool)
-	protected, _ := legacy["protected"].(bool)
-	// followers/following live in relationship_counts and tweet/media counts in
-	// tweet_counts on the newer schema, where legacy is empty.
+	protected := eitherTrue(legacy, "protected", asMap(result["privacy"]), "protected")
+	// followers/following live in relationship_counts, tweet/media counts in
+	// tweet_counts and likes in action_counts on the newer schema, where legacy
+	// is empty.
 	rc := asMap(result["relationship_counts"])
 	tc := asMap(result["tweet_counts"])
+	ac := asMap(result["action_counts"])
 	return &XUser{
 		RestID:           asString(result["rest_id"]),
 		ScreenName:       screenName,
@@ -390,7 +394,7 @@ func parseUserResult(result map[string]any) *XUser {
 		FollowersCount:   pickCount(legacy, "followers_count", rc, "followers"),
 		FriendsCount:     pickCount(legacy, "friends_count", rc, "following"),
 		StatusesCount:    pickCount(legacy, "statuses_count", tc, "tweets"),
-		FavouritesCount:  asInt(legacy["favourites_count"]),
+		FavouritesCount:  pickCount(legacy, "favourites_count", ac, "favorites_count"),
 		ListedCount:      asInt(legacy["listed_count"]),
 		MediaCount:       pickCount(legacy, "media_count", tc, "media_tweets"),
 		Verified:         verified || blue,
@@ -401,10 +405,27 @@ func parseUserResult(result map[string]any) *XUser {
 		Location:         location,
 		URL:              userURL(screenName),
 		ProfileImageURL:  profileImage,
-		ProfileBannerURL: asString(legacy["profile_banner_url"]),
-		PinnedTweetIDs:   stringList(legacy["pinned_tweet_ids_str"]),
+		ProfileBannerURL: banner,
+		PinnedTweetIDs:   pinnedTweetIDs(legacy, result),
 		DescriptionLinks: entityLinks(descEntities),
 	}
+}
+
+// eitherTrue reports whether the flag is true in legacy or in the newer-schema
+// node that replaced it (privacy.protected, verification.verified).
+func eitherTrue(legacy map[string]any, legacyKey string, node map[string]any, nodeKey string) bool {
+	a, _ := legacy[legacyKey].(bool)
+	b, _ := node[nodeKey].(bool)
+	return a || b
+}
+
+// pinnedTweetIDs reads the pinned ids from legacy or, on the newer schema,
+// from pinned_items.
+func pinnedTweetIDs(legacy, result map[string]any) []string {
+	if ids := stringList(legacy["pinned_tweet_ids_str"]); len(ids) > 0 {
+		return ids
+	}
+	return stringList(dig(result, "pinned_items", "tweet_ids_str"))
 }
 
 // parseUserByScreenName extracts the profile from a UserByScreenName response.
