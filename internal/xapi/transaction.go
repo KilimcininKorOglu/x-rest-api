@@ -9,7 +9,9 @@ package xapi
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"fmt"
+	"log"
 	"math"
 	"math/rand"
 	"regexp"
@@ -34,13 +36,22 @@ var (
 	digitsRe       = regexp.MustCompile(`[^\d]+`)
 )
 
+// txRetryAfter is how long a failed key build is reused before x.com is asked
+// again. Without a wait every request would refetch the home page while x.com
+// keeps failing; without a retry one failure would last until a restart.
+const txRetryAfter = time.Minute
+
 // txGen builds and caches the animation key, then generates per-request ids.
 type txGen struct {
 	home  func() (string, error)       // loads the x.com home page
 	asset func(string) (string, error) // loads a client asset (the ondemand chunk)
+	now   func() time.Time
 
-	once           sync.Once
-	initErr        error
+	mu      sync.Mutex
+	ready   bool      // the key is built; the fields below never change again
+	lastErr error     // the last build failure, returned until retryAt
+	retryAt time.Time // when a failed build may run again
+
 	keyBytes       []byte
 	animationKey   string
 	rowIndex       int
@@ -48,15 +59,14 @@ type txGen struct {
 }
 
 func newTxGen(home func() (string, error), asset func(string) (string, error)) *txGen {
-	return &txGen{home: home, asset: asset}
+	return &txGen{home: home, asset: asset, now: time.Now}
 }
 
 // TransactionID returns the header value for method+path, building the animation
 // key on first use. An empty method defaults to GET.
 func (g *txGen) TransactionID(method, path string) (string, error) {
-	g.once.Do(g.build)
-	if g.initErr != nil {
-		return "", g.initErr
+	if err := g.ensure(); err != nil {
+		return "", err
 	}
 	if method == "" {
 		method = "GET"
@@ -64,44 +74,64 @@ func (g *txGen) TransactionID(method, path string) (string, error) {
 	return g.generate(method, path), nil
 }
 
+// ensure builds the animation key unless it is built already. A failed build is
+// returned without a new attempt until txRetryAfter has passed. A failure that
+// sent no request (no account to load the home page yet) starts no wait, so the
+// first account added is used at once.
+func (g *txGen) ensure() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.ready {
+		return nil
+	}
+	if g.lastErr != nil && g.now().Before(g.retryAt) {
+		return g.lastErr
+	}
+	err := g.build()
+	if err == nil {
+		g.ready, g.lastErr = true, nil
+		return nil
+	}
+	g.lastErr = err
+	if !errors.Is(err, errNoHomeAccount) {
+		g.retryAt = g.now().Add(txRetryAfter)
+		log.Printf("tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
+	}
+	return err
+}
+
 // build fetches the home page and ondemand.s file and derives the animation key.
-func (g *txGen) build() {
+func (g *txGen) build() error {
 	home, err := g.home()
 	if err != nil {
-		g.initErr = fmt.Errorf("tx: fetch home: %w", err)
-		return
+		return fmt.Errorf("tx: fetch home: %w", err)
 	}
 	doc, err := html.Parse(strings.NewReader(home))
 	if err != nil {
-		g.initErr = fmt.Errorf("tx: parse home: %w", err)
-		return
+		return fmt.Errorf("tx: parse home: %w", err)
 	}
 	key := metaContent(doc, "twitter-site-verification")
 	if key == "" {
-		g.initErr = fmt.Errorf("tx: twitter-site-verification key not found")
-		return
+		return fmt.Errorf("tx: twitter-site-verification key not found")
 	}
 	g.keyBytes, err = base64.StdEncoding.DecodeString(key)
 	if err != nil {
-		g.initErr = fmt.Errorf("tx: decode key: %w", err)
-		return
+		return fmt.Errorf("tx: decode key: %w", err)
 	}
 
 	ondemand, err := g.fetchOndemand(home)
 	if err != nil {
-		g.initErr = err
-		return
+		return err
 	}
 	if err := g.parseIndices(ondemand); err != nil {
-		g.initErr = err
-		return
+		return err
 	}
 	frameRow, err := frameRow(doc, g.keyBytes, g.rowIndex)
 	if err != nil {
-		g.initErr = err
-		return
+		return err
 	}
 	g.animationKey = g.animate(frameRow)
+	return nil
 }
 
 // fetchOndemand resolves the ondemand.s file URL from the home HTML and fetches it.
