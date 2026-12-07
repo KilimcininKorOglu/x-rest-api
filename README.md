@@ -101,7 +101,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/tweets/{id}/thread`                     | tweets in the conversation (self-thread); `?sort=relevance\|recency\|likes`       |
 | `/v1/tweets/{id}/replies`                    | direct replies; `?sort=relevance\|recency\|likes`                                 |
 | `/v1/tweets/{id}/history`                    | edit history (raw GQL)                                                            |
-| `/v1/tweets/{id}/translation`                | the tweet translated into English                                                 |
+| `/v1/tweets/{id}/translation?lang=`          | the tweet's machine translation into `lang` (for example `de`; default English)   |
 | `/v1/tweets/{id}/retweeters`                 | who reposted                                                                      |
 | `/v1/tweets/{id}/likers`                     | who liked                                                                         |
 | `/v1/tweets/{id}/quotes`                     | tweets quoting a tweet                                                            |

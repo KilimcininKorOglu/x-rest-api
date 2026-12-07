@@ -876,16 +876,23 @@ func (s *Server) tweetHistory(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tweetTranslation returns a tweet's translation. The id becomes part of the
-// upstream URL path, so a non-numeric id is a 400 before any account is used.
+// tweetTranslation returns a tweet's translation into ?lang= (English when
+// absent). The id and lang become part of the upstream URL path, so a
+// non-numeric id or a lang that is not a language code is a 400 before any
+// account is used.
 func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if !allDigits(id) {
 		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
 		return
 	}
+	lang := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
+	if lang != "" && !xapi.ValidTranslationLang(lang) {
+		writeError(w, http.StatusBadRequest, "lang must be a language code such as de or pt-br")
+		return
+	}
 	s.serveRead(w, r, false, "TranslateTweet", func(c *xapi.XClient) (any, string, error) {
-		t, err := c.TranslateTweet(id)
+		t, err := c.TranslateTweet(id, lang)
 		return t, "", translationErr(err)
 	})
 }

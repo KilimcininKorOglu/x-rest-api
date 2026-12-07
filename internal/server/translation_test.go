@@ -30,6 +30,34 @@ func TestTranslationErrMapsMissingTweet(t *testing.T) {
 	}
 }
 
+// TestTweetTranslationRefusesBadLang checks a ?lang= that is not a language
+// code is answered 400 before any account or upstream call is made, with a
+// valid id so only the lang check can refuse it.
+func TestTweetTranslationRefusesBadLang(t *testing.T) {
+	for _, lang := range []string{"de)", "de%2Cfeature%3DSome(x)", "..%2F", "deutsch", "de_at", strings.Repeat("a", 2048)} {
+		rctx := chi.NewRouteContext()
+		rctx.URLParams.Add("id", "20")
+		req := httptest.NewRequest(http.MethodGet, "/v1/tweets/20/translation?lang="+lang, nil)
+		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+		w := httptest.NewRecorder()
+		(&Server{}).tweetTranslation(w, req)
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "language code") {
+			t.Errorf("lang %.20q: status %d body %s, want 400 language code", lang, w.Code, w.Body.String())
+		}
+	}
+}
+
+// TestFailAnswersBadInputWith400 checks an xapi.ErrBadInput error (for
+// example a target language x.com does not translate into) is a 400 for the
+// client, not the 502 an unknown error gets.
+func TestFailAnswersBadInputWith400(t *testing.T) {
+	w := httptest.NewRecorder()
+	fail(w, httptest.NewRequest(http.MethodGet, "/", nil), fmt.Errorf("%w: x.com does not translate into %q", xapi.ErrBadInput, "zz"))
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("status %d, want 400", w.Code)
+	}
+}
+
 // TestTweetTranslationRefusesNonNumericID checks an id carrying path or column
 // syntax is answered 400 before any account or upstream call is made: the zero
 // Server has no pool, so reaching the read path would not return 400.

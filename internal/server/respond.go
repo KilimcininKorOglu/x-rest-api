@@ -159,7 +159,7 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		}
 	}
 	switch {
-	case isTx:
+	case isTx, errors.Is(err, xapi.ErrBadInput):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case isUp:
 		writeError(w, up.Status, err.Error())
