@@ -16,6 +16,30 @@ func insertLogAt(t *testing.T, s *Store, ts time.Time, status int) {
 	}
 }
 
+// TestDeleteLogsOlderThanKeepsTheWindow checks a retention of one day deletes
+// rows older than a day and keeps every row inside it, including ones from
+// the same calendar day as the cutoff.
+func TestDeleteLogsOlderThanKeepsTheWindow(t *testing.T) {
+	s := openTemp(t)
+	now := time.Now().UTC()
+	insertLogAt(t, s, now, 200)                    // keep
+	insertLogAt(t, s, now.Add(-23*time.Hour), 200) // keep
+	insertLogAt(t, s, now.Add(-25*time.Hour), 200) // delete
+	insertLogAt(t, s, now.Add(-72*time.Hour), 200) // delete
+
+	deleted, err := s.DeleteLogsOlderThan(1)
+	if err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	left, err := s.CountLogs()
+	if err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if deleted != 2 || left != 2 {
+		t.Errorf("deleted %d, left %d; want 2 deleted, 2 left", deleted, left)
+	}
+}
+
 // TestCountServerErrorsSince checks the dashboard's failure count takes only
 // 5xx answers inside the window: a 5xx before it, and 4xx or 2xx answers in
 // it, are not failures of the service in that window.
