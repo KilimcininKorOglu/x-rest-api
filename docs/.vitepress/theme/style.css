@@ -1,0 +1,30 @@
+/* Solid brand colors taken from the admin panel and the favicon (#2f81f7).
+   The light theme uses a darker blue so link text keeps a 4.5:1 contrast on
+   white. No gradients anywhere. */
+:root {
+  --vp-c-brand-1: #0969da;
+  --vp-c-brand-2: #0860c5;
+  --vp-c-brand-3: #2f81f7;
+  --vp-c-brand-soft: rgba(47, 129, 247, 0.14);
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+}
+
+.dark {
+  --vp-c-brand-1: #4a94f8;
+  --vp-c-brand-2: #2f81f7;
+  --vp-c-brand-3: #2f81f7;
+  --vp-c-brand-soft: rgba(47, 129, 247, 0.16);
+  --vp-c-bg: #0d1117;
+  --vp-c-bg-alt: #010409;
+  --vp-c-bg-elv: #161b22;
+}
+
+/* Scalar sits under the fixed VitePress nav bar instead of behind it, and
+   takes the site's background and accent so both read as one page. */
+.api-reference {
+  --scalar-custom-header-height: var(--vp-nav-height);
+  --scalar-background-1: var(--vp-c-bg);
+  --scalar-color-accent: var(--vp-c-brand-1);
+}

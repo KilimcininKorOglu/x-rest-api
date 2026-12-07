@@ -1,0 +1,16 @@
+{
+  "name": "x-rest-api-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@scalar/api-reference": "^1.87.0",
+    "@types/node": "^24.0.0",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.47"
+  }
+}

@@ -16,6 +16,9 @@ cookie.txt
 # Build output
 /bin/
 
+# Documentation site: VitePress dev cache
+/docs/.vitepress/cache/
+
 # Captured sessions (carry session cookies)
 *.har
 research/
