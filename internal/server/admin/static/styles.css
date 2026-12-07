@@ -137,6 +137,7 @@ body.auth main { padding: 0; width: min(400px, 100%); }
 .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
 
 .hint { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 72ch; }
+.hint + table { margin-top: 16px; }
 
 .flash {
   margin: 0 0 24px; padding: 12px 16px; border-radius: var(--radius);
