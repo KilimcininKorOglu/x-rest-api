@@ -231,6 +231,15 @@ th { white-space: nowrap; }
 .actions { white-space: nowrap; }
 .actions > form, .actions > details { display: inline-block; vertical-align: top; }
 .actions > * + * { margin-left: 8px; }
+/* Accounts needs 898px for its five columns with every value on one line,
+   more than the narrowest panel that shows a table (821px). Between that and
+   904px its first action takes a line of its own in every row, which brings
+   the table under 780px; every row has the same buttons, so every row breaks
+   alike. Cards (820px and less) lay the actions out on their own. */
+@container (min-width: 821px) and (max-width: 904px) {
+  .actions-stack > :first-child { display: block; margin-bottom: 8px; }
+  .actions-stack > :nth-child(2) { margin-left: 0; }
+}
 
 /* Delete asks first without JavaScript: the Delete summary opens a sheet with
    the real submit. The open sheet drops to its own line and wraps, so it never
@@ -277,17 +286,19 @@ code.secret {
   font-size: 14px; word-break: break-all; user-select: all;
 }
 
-.state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
 .state-ready { color: var(--ok); }
 .state-capped { color: var(--warn); }
 .state-disabled { color: var(--muted); }
 .st-icon { display: block; flex: none; }
 
 .locks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-/* A lock's time always takes its own line under the operation and its bar,
-   so a short operation name never pulls its time up beside it. */
-.locks li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.locks li > .muted { flex-basis: 100%; }
+/* A lock reads like a station's note on the map: the operation on its own
+   line (it wraps between its words), then the bar and the time left. Every
+   lock has the same two lines, whatever the name's length. */
+.locks li { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 4px 8px; }
+.locks li > .mono { grid-column: 1 / -1; }
+.locks li > .muted { white-space: nowrap; }
 .lockbar { display: block; width: 48px; height: 4px; flex: none; }
 .lockbar-bg { fill: var(--rule); }
 .lockbar rect:last-child { fill: var(--line, var(--ink)); }

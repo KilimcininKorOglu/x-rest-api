@@ -56,7 +56,7 @@
   <div class="map">
     {{range $m.Lines}}
     <div class="line line-{{.Family}}">
-      <h3 class="line-name"><span class="chip" aria-hidden="true"></span><span>{{.Op}}</span>{{if not .Trunk}}<span class="family">{{.FamilyName}}</span>{{end}}</h3>
+      <h3 class="line-name"><span class="chip" aria-hidden="true"></span><span>{{range opParts .Op}}{{.}}<wbr>{{end}}</span>{{if not .Trunk}}<span class="family">{{.FamilyName}}</span>{{end}}</h3>
       <ol class="track">
         {{range .Stations}}
         <li class="st st-{{.State}}{{if .Labeled}} st-labeled{{end}}">

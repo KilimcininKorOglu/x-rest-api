@@ -33,13 +33,13 @@
           {{if .Locks}}
           <ul class="locks">
             {{range .Locks}}
-            <li class="line-{{.Family}}"><span class="mono">{{.Op}}</span><svg class="lockbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="lockbar-bg" width="100" height="4"/><rect width="{{.Pct}}" height="4"/></svg><span class="muted">{{.Left}}, until {{hhmm .Until}}</span></li>
+            <li class="line-{{.Family}}"><span class="mono">{{range opParts .Op}}{{.}}<wbr>{{end}}</span><svg class="lockbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="lockbar-bg" width="100" height="4"/><rect width="{{.Pct}}" height="4"/></svg><span class="muted">{{.Left}}, until {{hhmm .Until}}</span></li>
             {{end}}
           </ul>
           {{else}}<span class="muted">None</span>{{end}}
         </td>
-        <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
-        <td data-label="Actions" class="actions">
+        <td data-label="Last used" class="mono nowrap">{{with .LastUsedAt}}<time datetime="{{iso .}}">{{clock .}}<span class="sub">{{day .}}</span></time>{{else}}<span class="muted">Never</span>{{end}}</td>
+        <td data-label="Actions" class="actions actions-stack">
           <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
           <details class="confirm">

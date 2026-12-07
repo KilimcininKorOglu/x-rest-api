@@ -100,7 +100,7 @@ func TestRailmapPartialRefreshesItself(t *testing.T) {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`id="pool"`, `hx-get="/admin/railmap"`, `hx-swap="outerHTML"`, "SearchTimeline", `href="/admin/accounts#account-`} {
+	for _, want := range []string{`id="pool"`, `hx-get="/admin/railmap"`, `hx-swap="outerHTML"`, "Search<wbr>Timeline", `href="/admin/accounts#account-`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("partial lacks %s", want)
 		}
@@ -283,6 +283,35 @@ func TestRequestPathsBreakAtSeparators(t *testing.T) {
 				t.Error("hostile error from x.com not rendered as escaped text")
 			}
 		})
+	}
+}
+
+// TestOperationNamesBreakBetweenWords checks a long operation name can wrap
+// only between its words, on the map's line name and on Accounts: before a
+// capital that follows a lowercase letter, and after an underscore. Unbroken,
+// the longest names in ops.json hold the Accounts lock column wider than the
+// narrowest panel that shows a table.
+func TestOperationNamesBreakBetweenWords(t *testing.T) {
+	st, accID := signedInStore(t)
+	until := time.Now().Add(10 * time.Minute)
+	for _, op := range []string{"UserBusinessProfileTeamTimeline", "moderatorsSliceTimeline_Query"} {
+		if err := st.LockAccountOp(accID, op, until); err != nil {
+			t.Fatalf("LockAccountOp: %v", err)
+		}
+	}
+	h := New(st, nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	want := []string{
+		"User<wbr>Business<wbr>Profile<wbr>Team<wbr>Timeline",
+		"moderators<wbr>Slice<wbr>Timeline_<wbr>Query",
+	}
+	for _, path := range []string{"/", "/accounts"} {
+		body := get(h, path, cookie, nil).Body.String()
+		for _, w := range want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s lacks %q", path, w)
+			}
+		}
 	}
 }
 

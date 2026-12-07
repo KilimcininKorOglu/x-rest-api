@@ -28,6 +28,25 @@ var funcMap = template.FuncMap{
 	"plus":        func(a, b int) int { return a + b },
 	"minus":       func(a, b int) int { return a - b },
 	"urlParts":    urlParts,
+	"opParts":     opParts,
+}
+
+// opParts splits an operation name into its words: before a capital that
+// follows a lowercase letter, and after an underscore, so
+// "moderatorsSliceTimeline_Query" gives moderators, Slice, Timeline_, Query.
+// The templates write <wbr> after every piece, so a long name wraps between
+// its words instead of holding a wide column or breaking inside a word.
+func opParts(op string) []string {
+	var out []string
+	start := 0
+	for i := 1; i < len(op); i++ {
+		camel := op[i] >= 'A' && op[i] <= 'Z' && op[i-1] >= 'a' && op[i-1] <= 'z'
+		if camel || op[i-1] == '_' {
+			out = append(out, op[start:i])
+			start = i
+		}
+	}
+	return append(out, op[start:])
 }
 
 // urlParts splits a request path and its query into pieces that each end after
