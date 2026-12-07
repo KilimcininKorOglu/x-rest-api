@@ -18,33 +18,71 @@ const logsPageSize = 50
 // logPageSizes are the page sizes the logs view offers.
 var logPageSizes = []int{25, 50, 100, 200}
 
+// fail answers a page whose data could not be read. A page built from a failed
+// read would show empty tables that look like "no accounts" or "no keys", so the
+// error is shown instead.
+func fail(w http.ResponseWriter, err error) {
+	http.Error(w, err.Error(), http.StatusInternalServerError)
+}
+
 // labelMaps returns id->label for accounts and id->name for keys, for log views.
-func (h *Handler) labelMaps() (map[int64]string, map[int64]string) {
-	accLabels := map[int64]string{}
-	if accs, err := h.st.ListAccounts(); err == nil {
-		for _, a := range accs {
-			accLabels[a.ID] = a.Label
-		}
+func (h *Handler) labelMaps() (map[int64]string, map[int64]string, error) {
+	accs, err := h.st.ListAccounts()
+	if err != nil {
+		return nil, nil, err
 	}
-	keyNames := map[int64]string{}
-	if keys, err := h.st.ListAPIKeys(); err == nil {
-		for _, k := range keys {
-			keyNames[k.ID] = k.Name
-		}
+	keys, err := h.st.ListAPIKeys()
+	if err != nil {
+		return nil, nil, err
 	}
-	return accLabels, keyNames
+	accLabels := make(map[int64]string, len(accs))
+	for _, a := range accs {
+		accLabels[a.ID] = a.Label
+	}
+	keyNames := make(map[int64]string, len(keys))
+	for _, k := range keys {
+		keyNames[k.ID] = k.Name
+	}
+	return accLabels, keyNames, nil
 }
 
 // ---- dashboard -------------------------------------------------------------- //
 
 func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
-	accs, _ := h.st.ListAccounts()
-	avail, _ := h.st.ListAvailableAccounts()
-	keys, _ := h.st.ListAPIKeys()
-	reqs, _ := h.st.CountLogs()
-	recent, _ := h.st.ListLogs(store.LogFilter{Limit: 10})
-	accLabels, _ := h.labelMaps()
-	h.render(w, r, "dashboard", map[string]any{
+	data, err := h.dashboardData()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	h.render(w, r, "dashboard", data)
+}
+
+func (h *Handler) dashboardData() (map[string]any, error) {
+	accs, err := h.st.ListAccounts()
+	if err != nil {
+		return nil, err
+	}
+	avail, err := h.st.ListAvailableAccounts()
+	if err != nil {
+		return nil, err
+	}
+	keys, err := h.st.ListAPIKeys()
+	if err != nil {
+		return nil, err
+	}
+	reqs, err := h.st.CountLogs()
+	if err != nil {
+		return nil, err
+	}
+	recent, err := h.st.ListLogs(store.LogFilter{Limit: 10})
+	if err != nil {
+		return nil, err
+	}
+	accLabels, _, err := h.labelMaps()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
 		"Title":  "Dashboard",
 		"Active": "dashboard",
 		"Stats": map[string]int{
@@ -52,14 +90,22 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 		},
 		"Recent":        recent,
 		"AccountLabels": accLabels,
-	})
+	}, nil
 }
 
 // ---- accounts --------------------------------------------------------------- //
 
 func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
-	accs, _ := h.st.ListAccounts()
-	locks, _ := h.st.ActiveLocksByAccount()
+	accs, err := h.st.ListAccounts()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	locks, err := h.st.ActiveLocksByAccount()
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	h.render(w, r, "accounts", map[string]any{
 		"Title": "Accounts", "Active": "accounts", "Accounts": accs, "Locks": locks,
 	})
@@ -138,9 +184,20 @@ func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
 // ---- API keys --------------------------------------------------------------- //
 
 func (h *Handler) keysPage(w http.ResponseWriter, r *http.Request) {
-	keys, _ := h.st.ListAPIKeys()
-	accs, _ := h.st.ListAccounts()
-	accLabels, _ := h.labelMaps()
+	keys, err := h.st.ListAPIKeys()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	accs, err := h.st.ListAccounts()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	accLabels := make(map[int64]string, len(accs))
+	for _, a := range accs {
+		accLabels[a.ID] = a.Label
+	}
 	data := map[string]any{
 		"Title": "API Keys", "Active": "keys",
 		"Keys": keys, "Accounts": accs, "AccountLabels": accLabels,
@@ -172,15 +229,24 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) keyToggle(w http.ResponseWriter, r *http.Request) {
-	keys, _ := h.st.ListAPIKeys()
-	id := pathID(r)
+	flashErr(w, r, h.toggleKey(pathID(r)), "key updated")
+	http.Redirect(w, r, "/admin/keys", http.StatusFound)
+}
+
+// toggleKey flips one key's enabled flag. A key that does not exist is an
+// error, so the operator never sees "key updated" for a change that did not
+// happen.
+func (h *Handler) toggleKey(id int64) error {
+	keys, err := h.st.ListAPIKeys()
+	if err != nil {
+		return err
+	}
 	for _, k := range keys {
 		if k.ID == id {
-			flashErr(w, r, h.st.UpdateAPIKey(k.ID, k.Name, !k.Enabled, k.CanWrite, k.BoundAccountID), "key updated")
-			break
+			return h.st.UpdateAPIKey(k.ID, k.Name, !k.Enabled, k.CanWrite, k.BoundAccountID)
 		}
 	}
-	http.Redirect(w, r, "/admin/keys", http.StatusFound)
+	return fmt.Errorf("no API key with id %d", id)
 }
 
 func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
@@ -191,23 +257,42 @@ func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
 // ---- logs ------------------------------------------------------------------- //
 
 func (h *Handler) logsPage(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, "logs", h.logData(r))
+	data, err := h.logData(r)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	h.render(w, r, "logs", data)
 }
 
 func (h *Handler) logsTable(w http.ResponseWriter, r *http.Request) {
-	h.renderPartial(w, "logs", "logstable", h.logData(r))
+	data, err := h.logData(r)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	h.renderPartial(w, "logs", "logstable", data)
 }
 
-func (h *Handler) logData(r *http.Request) map[string]any {
+func (h *Handler) logData(r *http.Request) (map[string]any, error) {
 	q := r.URL.Query()
 	path := q.Get("path")
 	size := logPageSize(q.Get("size"))
-	total, _ := h.st.CountLogsFiltered(store.LogFilter{Path: path})
+	total, err := h.st.CountLogsFiltered(store.LogFilter{Path: path})
+	if err != nil {
+		return nil, err
+	}
 	last := max(1, (total+size-1)/size)
 	page := min(max(1, atoi(q.Get("page"))), last)
 	offset := (page - 1) * size
-	logs, _ := h.st.ListLogs(store.LogFilter{Path: path, Limit: size, Offset: offset})
-	accLabels, keyNames := h.labelMaps()
+	logs, err := h.st.ListLogs(store.LogFilter{Path: path, Limit: size, Offset: offset})
+	if err != nil {
+		return nil, err
+	}
+	accLabels, keyNames, err := h.labelMaps()
+	if err != nil {
+		return nil, err
+	}
 	from := 0
 	if total > 0 {
 		from = offset + 1
@@ -225,7 +310,7 @@ func (h *Handler) logData(r *http.Request) map[string]any {
 		"Pages":         pageNumbers(page, last),
 		"From":          from,
 		"To":            offset + len(logs),
-	}
+	}, nil
 }
 
 // logPageSize clamps a requested page size to the sizes the view offers, so a
@@ -257,7 +342,11 @@ func pageNumbers(cur, last int) []int {
 // ---- query IDs -------------------------------------------------------------- //
 
 func (h *Handler) queryIDsPage(w http.ResponseWriter, r *http.Request) {
-	ids, _ := h.st.ListQueryIDs()
+	ids, err := h.st.ListQueryIDs()
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	h.render(w, r, "query-ids", map[string]any{
 		"Title": "Query IDs", "Active": "queryids", "QueryIDs": ids,
 	})
@@ -281,17 +370,51 @@ func (h *Handler) queryIDsRefresh(w http.ResponseWriter, r *http.Request) {
 // ---- settings --------------------------------------------------------------- //
 
 func (h *Handler) settingsPage(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, "settings", map[string]any{
+	data, err := h.settingsData()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	h.render(w, r, "settings", data)
+}
+
+// settingsData reads every setting the form shows. A read error stops the page:
+// a form filled from defaults would save those defaults over the stored values.
+func (h *Handler) settingsData() (map[string]any, error) {
+	v := map[string]string{}
+	for _, key := range []string{
+		store.SettingEnableWrites, store.SettingPublicFallback, store.SettingLogRetention,
+		store.SettingDailyRequestLimit, store.SettingProxy, store.SettingUserAgent,
+		store.SettingClientProfile, store.SettingTxID,
+	} {
+		s, err := h.st.GetSetting(key, "")
+		if err != nil {
+			return nil, fmt.Errorf("reading %s: %w", key, err)
+		}
+		v[key] = s
+	}
+	return map[string]any{
 		"Title": "Settings", "Active": "settings",
-		"EnableWrites":   h.st.GetSettingBool(store.SettingEnableWrites, false),
-		"PublicFallback": h.st.GetSettingBool(store.SettingPublicFallback, false),
-		"LogRetention":   h.st.GetSettingInt(store.SettingLogRetention, 0),
-		"DailyLimit":     h.st.GetSettingInt(store.SettingDailyRequestLimit, 0),
-		"Proxy":          must(h.st.GetSetting(store.SettingProxy, "")),
-		"UserAgent":      must(h.st.GetSetting(store.SettingUserAgent, "")),
-		"ClientProfile":  must(h.st.GetSetting(store.SettingClientProfile, "")),
-		"TxID":           must(h.st.GetSetting(store.SettingTxID, "")),
-	})
+		"EnableWrites":   truthy(v[store.SettingEnableWrites]),
+		"PublicFallback": truthy(v[store.SettingPublicFallback]),
+		"LogRetention":   orZero(v[store.SettingLogRetention]),
+		"DailyLimit":     orZero(v[store.SettingDailyRequestLimit]),
+		"Proxy":          v[store.SettingProxy],
+		"UserAgent":      v[store.SettingUserAgent],
+		"ClientProfile":  v[store.SettingClientProfile],
+		"TxID":           v[store.SettingTxID],
+	}, nil
+}
+
+// truthy reads a stored boolean setting the way store.GetSettingBool does.
+func truthy(s string) bool { return s == "true" || s == "1" }
+
+// orZero shows an unset numeric setting as 0, the value it means.
+func orZero(s string) string {
+	if s == "" {
+		return "0"
+	}
+	return s
 }
 
 func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
@@ -360,8 +483,6 @@ func atoi(s string) int {
 	n, _ := strconv.Atoi(s)
 	return n
 }
-
-func must(v string, _ error) string { return v }
 
 func flashErr(w http.ResponseWriter, r *http.Request, err error, okMsg string) {
 	if err != nil {

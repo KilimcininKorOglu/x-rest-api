@@ -6,6 +6,7 @@ package admin
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"time"
@@ -48,8 +49,7 @@ func (h *Handler) Router() http.Handler {
 
 	// The panel's own assets are cacheable; every page below is not, so the
 	// static route sits outside the no-store group.
-	sub, _ := fs.Sub(assets, "static")
-	r.Handle("/static/*", http.StripPrefix("/admin/static/", httpcache.FS(sub, httpcache.Asset)))
+	r.Handle("/static/*", http.StripPrefix("/admin/static/", httpcache.FS(staticFS, httpcache.Asset)))
 
 	r.Group(func(ar chi.Router) {
 		// Every panel response is operator data behind a session cookie, and a
@@ -124,7 +124,12 @@ func (h *Handler) signedIn(r *http.Request) bool {
 // ---- setup ------------------------------------------------------------------ //
 
 func (h *Handler) setupForm(w http.ResponseWriter, r *http.Request) {
-	if n, _ := h.st.CountAdmins(); n > 0 {
+	n, err := h.st.CountAdmins()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if n > 0 {
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}
@@ -132,7 +137,14 @@ func (h *Handler) setupForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
-	if n, _ := h.st.CountAdmins(); n > 0 {
+	// A failed count must not read as "no admin yet": that would let anyone
+	// create an admin while the database is unreadable.
+	n, err := h.st.CountAdmins()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if n > 0 {
 		http.Error(w, "admin already exists", http.StatusForbidden)
 		return
 	}
@@ -160,7 +172,12 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 // ---- login / logout --------------------------------------------------------- //
 
 func (h *Handler) loginForm(w http.ResponseWriter, r *http.Request) {
-	if n, _ := h.st.CountAdmins(); n == 0 {
+	n, err := h.st.CountAdmins()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if n == 0 {
 		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
@@ -179,11 +196,16 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
-		_ = h.st.DeleteSession(c.Value)
-	}
 	// #nosec G124 -- Secure is set at runtime via secureCookie(r); HttpOnly and SameSite are always on.
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: secureCookie(r)})
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		// The browser drops its cookie either way, but a session row that
+		// survives stays valid for anyone holding the token, so say so.
+		if err := h.st.DeleteSession(c.Value); err != nil {
+			fail(w, fmt.Errorf("signed out in this browser, but the server session could not be ended: %w", err))
+			return
+		}
+	}
 	http.Redirect(w, r, "/admin/login", http.StatusFound)
 }
 
@@ -201,9 +223,23 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, adminID i
 	})
 }
 
+// staticFS is the panel's embedded static directory. fs.Sub fails only on an
+// invalid directory name, so a failure is a build defect and stops startup.
+var staticFS = func() fs.FS {
+	sub, err := fs.Sub(assets, "static")
+	if err != nil {
+		panic(fmt.Sprintf("admin: embedded static dir: %v", err))
+	}
+	return sub
+}()
+
 // newToken returns a random 32-byte hex token (session id / API key).
 func newToken() string {
 	b := make([]byte, 32)
-	_, _ = rand.Read(b)
+	// crypto/rand.Read never returns an error on supported platforms; one would
+	// mean no secure randomness, and a guessable session or key must not ship.
+	if _, err := rand.Read(b); err != nil {
+		panic(fmt.Sprintf("admin: crypto/rand: %v", err))
+	}
 	return hex.EncodeToString(b)
 }
