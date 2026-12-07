@@ -63,6 +63,15 @@ func docsAssetURL(name string) string {
 	return httpcache.AssetURL(docsAssets, "static/"+name, "/docs-static/"+name)
 }
 
+// v1Description introduces the /v1 document: how to authenticate and the shape
+// of every response.
+const v1Description = "The native x-rest-api surface over x.com. Every operation needs " +
+	"`Authorization: Bearer <key>`, a key created in the admin panel. A success wraps the " +
+	"payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads " +
+	"accept `?cursor=` and return `next_cursor`, `?raw=true` for the unparsed GraphQL reply, " +
+	"and `?format=csv`. Send `X-Account: <handle>` to pin a read to one account; " +
+	"account-scoped reads and every write need it or a key bound to an account."
+
 // v1Spec builds the /v1 OpenAPI document from the route table, labelled with
 // ver and pointed at serverURL.
 func v1Spec(routes []apiRoute, ver, serverURL string) map[string]any {
@@ -70,7 +79,7 @@ func v1Spec(routes []apiRoute, ver, serverURL string) map[string]any {
 	for i, rt := range routes {
 		meta[i] = rt.Route
 	}
-	return openapi.Build("x-rest-api", ver, serverURL, meta)
+	return openapi.Build("x-rest-api", v1Description, ver, serverURL, meta)
 }
 
 // marshalSpec encodes an OpenAPI document. A failure is returned, never

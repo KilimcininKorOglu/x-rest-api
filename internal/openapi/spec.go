@@ -37,7 +37,7 @@ type Route struct {
 }
 
 // Build returns the full OpenAPI document as a JSON-serializable map.
-func Build(title, version, serverURL string, routes []Route) map[string]any {
+func Build(title, description, version, serverURL string, routes []Route) map[string]any {
 	reg := newRegistry()
 	paths := map[string]any{}
 	for _, rt := range routes {
@@ -53,7 +53,7 @@ func Build(title, version, serverURL string, routes []Route) map[string]any {
 	comps["Error"] = errorSchema()
 	return map[string]any{
 		"openapi": "3.0.3",
-		"info":    map[string]any{"title": title, "version": version},
+		"info":    map[string]any{"title": title, "description": description, "version": version},
 		"servers": []any{map[string]any{"url": serverURL}},
 		"paths":   paths,
 		"components": map[string]any{

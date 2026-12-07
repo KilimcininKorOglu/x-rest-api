@@ -1291,6 +1291,7 @@
     }
   },
   "info": {
+    "description": "The native x-rest-api surface over x.com. Every operation needs `Authorization: Bearer \u003ckey\u003e`, a key created in the admin panel. A success wraps the payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads accept `?cursor=` and return `next_cursor`, `?raw=true` for the unparsed GraphQL reply, and `?format=csv`. Send `X-Account: \u003chandle\u003e` to pin a read to one account; account-scoped reads and every write need it or a key bound to an account.",
     "title": "x-rest-api",
     "version": "latest"
   },
