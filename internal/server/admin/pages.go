@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -296,24 +297,46 @@ func (h *Handler) settingsPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
-	writes := "false"
-	if r.FormValue("enable_writes") != "" {
-		writes = "true"
+	if err := h.saveSettings(r); err != nil {
+		setFlash(w, r, "err", err.Error())
+	} else {
+		setFlash(w, r, "ok", "settings saved (transport changes apply on restart)")
 	}
-	_ = h.st.SetSetting(store.SettingEnableWrites, writes)
-	pub := "false"
-	if r.FormValue("enable_public_fallback") != "" {
-		pub = "true"
-	}
-	_ = h.st.SetSetting(store.SettingPublicFallback, pub)
-	_ = h.st.SetSetting(store.SettingLogRetention, strconv.Itoa(atoi(r.FormValue("log_retention_days"))))
-	_ = h.st.SetSetting(store.SettingDailyRequestLimit, strconv.Itoa(atoi(r.FormValue("daily_request_limit"))))
-	_ = h.st.SetSetting(store.SettingProxy, r.FormValue("proxy"))
-	_ = h.st.SetSetting(store.SettingUserAgent, r.FormValue("user_agent"))
-	_ = h.st.SetSetting(store.SettingClientProfile, r.FormValue("client_profile"))
-	_ = h.st.SetSetting(store.SettingTxID, r.FormValue("tx_id"))
-	setFlash(w, r, "ok", "settings saved (transport changes apply on restart)")
 	http.Redirect(w, r, "/admin/settings", http.StatusFound)
+}
+
+// saveSettings writes the submitted settings in form order and stops at the
+// first store error, naming the setting that failed; the ones before it are
+// already saved.
+func (h *Handler) saveSettings(r *http.Request) error {
+	for _, kv := range settingsForm(r) {
+		if err := h.st.SetSetting(kv[0], kv[1]); err != nil {
+			return fmt.Errorf("saving %s failed: %w", kv[0], err)
+		}
+	}
+	return nil
+}
+
+// settingsForm maps the settings form to store key/value pairs.
+func settingsForm(r *http.Request) [][2]string {
+	return [][2]string{
+		{store.SettingEnableWrites, checkbox(r, "enable_writes")},
+		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
+		{store.SettingLogRetention, strconv.Itoa(atoi(r.FormValue("log_retention_days")))},
+		{store.SettingDailyRequestLimit, strconv.Itoa(atoi(r.FormValue("daily_request_limit")))},
+		{store.SettingProxy, r.FormValue("proxy")},
+		{store.SettingUserAgent, r.FormValue("user_agent")},
+		{store.SettingClientProfile, r.FormValue("client_profile")},
+		{store.SettingTxID, r.FormValue("tx_id")},
+	}
+}
+
+// checkbox returns "true" when the form field is present, else "false".
+func checkbox(r *http.Request, name string) string {
+	if r.FormValue(name) != "" {
+		return "true"
+	}
+	return "false"
 }
 
 // ---- helpers ---------------------------------------------------------------- //
