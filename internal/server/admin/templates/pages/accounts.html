@@ -24,7 +24,7 @@
     <tbody>
       {{range .Accounts}}
       <tr id="account-{{.ID}}">
-        <td data-label="Account"><span class="handle">@{{.Label}}</span> <span class="muted num">#{{.ID}}</span></td>
+        <td data-label="Account"><span class="handle">@{{.Label}}</span> <span class="sub num">#{{.ID}}</span></td>
         <td data-label="State">
           <span class="state state-{{.State}}"><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-{{.State}}"/></svg>{{if eq .State "ready"}}Ready{{else if eq .State "capped"}}Daily cap reached{{else}}Disabled{{end}}</span>
           {{if .ErrorMsg}}<span class="err-msg">{{.ErrorMsg}}</span>{{end}}
@@ -41,7 +41,7 @@
         <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
         <td data-label="Actions" class="actions">
           <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
-          <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+          <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
           <details class="confirm">
             <summary class="button danger">Delete</summary>
             <form method="post" action="/admin/accounts/{{.ID}}/delete" class="confirm-sheet">

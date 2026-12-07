@@ -37,16 +37,16 @@
     <tbody>
       {{range .Keys}}
       <tr>
-        <td data-label="Name" class="wrap">{{.Name}} <span class="muted num">#{{.ID}}</span></td>
+        <td data-label="Name" class="wrap key-name">{{.Name}} <span class="sub num">#{{.ID}}</span></td>
         <td data-label="Key"><code class="key">{{.Key}}</code></td>
-        <td data-label="Access">
+        <td data-label="Access" class="tags">
           {{if .Enabled}}<span class="tag tag-on">Enabled</span>{{else}}<span class="tag tag-off">Disabled</span>{{end}}
           {{if .CanWrite}}<span class="tag tag-write">Read and write</span>{{else}}<span class="tag tag-off">Read only</span>{{end}}
         </td>
         <td data-label="Bound to">{{with index $.AccountLabels (did .BoundAccountID)}}@{{.}}{{else}}<span class="muted">None</span>{{end}}</td>
         <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
         <td data-label="Actions" class="actions">
-          <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+          <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
           <details class="confirm">
             <summary class="button danger">Delete</summary>
             <form method="post" action="/admin/keys/{{.ID}}/delete" class="confirm-sheet">

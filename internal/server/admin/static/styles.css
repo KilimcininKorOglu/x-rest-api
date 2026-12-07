@@ -84,9 +84,11 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
    than the column. An error x.com gave sits under its request in the system
    face, so it wraps at spaces across the cell instead of needing a column. */
 td.request { overflow-wrap: anywhere; min-width: 24ch; }
-/* A log row sets its time over a muted date, the same two lines in every row,
-   so the nine-figure stamp does not hold a wide column. */
-.day { display: block; color: var(--muted); }
+/* A muted second line in a cell: a log row's date under its time, an
+   account's id under its handle. Every row gets the same two lines, so no
+   row wraps differently from its neighbours and no stamp holds a wide
+   column. */
+.sub { display: block; color: var(--muted); }
 td.request .err-msg { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word; }
 
 .skip {
@@ -211,15 +213,21 @@ fieldset.panel legend + * { clear: both; }
 /* ---- tables ------------------------------------------------------------ */
 
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* Cells keep 8px at their sides, so the Accounts table, with its column
+   names on one line, still fits the narrowest panel that shows a table. */
 th {
-  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule);
+  text-align: left; padding: 8px; border-bottom: 1px solid var(--rule);
   font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
 }
-td { padding: 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td { padding: 12px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #f8f9fb; }
 tbody tr:target { background: #eaf2fc; }
 
+/* A column name stays on one line, and Enable and Disable share one width
+   ("Disable" is 84px), so Delete sits at the same place on every row. */
+th { white-space: nowrap; }
+.toggle { min-width: 88px; }
 .actions { white-space: nowrap; }
 .actions > form, .actions > details { display: inline-block; vertical-align: top; }
 .actions > * + * { margin-left: 8px; }
@@ -255,8 +263,14 @@ tbody tr:target { background: #eaf2fc; }
 .tag-off { color: var(--muted); }
 .tag-write, .tag-warn { color: var(--warn); }
 legend .tag { margin: 0; }
+/* A key's two access tags stack in every row, so a longer tag never wraps
+   one row differently from the next. */
+.tags .tag { display: block; width: fit-content; }
 
 code.key { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+/* The key wraps anywhere, so it would take every spare pixel and leave a
+   key's name breaking at its hyphen; the name keeps room for 16 characters. */
+td.key-name { min-width: 16ch; }
 code.secret {
   display: block; margin-top: 16px; padding: 16px;
   background: var(--ground); border: 1px dashed var(--field); border-radius: 6px;

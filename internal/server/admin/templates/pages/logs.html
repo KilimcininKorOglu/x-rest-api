@@ -32,7 +32,7 @@
   <tbody>
     {{range .Logs}}
     <tr>
-      <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="day">{{day .TS}}</span></time></td>
+      <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="sub">{{day .TS}}</span></time></td>
       <td data-label="Request" class="mono request">{{.Method}} {{range urlParts .Path .Query}}{{.}}<wbr>{{end}}{{if .Error}}<span class="err-msg"><span class="sr">Error: </span>{{.Error}}</span>{{end}}</td>
       <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
       <td data-label="Upstream">{{if .UpstreamStatus}}<span class="code code-{{statusClass (deref .UpstreamStatus)}}">{{deref .UpstreamStatus}}</span>{{else}}<span class="muted">none</span>{{end}}</td>
