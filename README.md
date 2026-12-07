@@ -11,7 +11,7 @@ native API, `/2` mirrors the official X API v2 request/response shape, and
 `api.x.com` reaches this server with only a base-URL change. See
 [X API v2 compatible layer](#x-api-v2-compatible-layer-2).
 
-Only the listen port comes from the environment. Every other setting (accounts,
+Only the listen port and the SQLite path come from the environment. Every other setting (accounts,
 API keys, proxy, writes, retention) lives in SQLite and is managed from `/admin`.
 
 Upstream requests are replayed with [`tls-client`](https://github.com/bogdanfinn/tls-client)
