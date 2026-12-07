@@ -2294,6 +2294,22 @@
 			"responsive_web_graphql_timeline_navigation_enabled": true
 		}
 	},
+	"CreateDraftTweet": {
+		"queryId": "cH9HZWz_EW9gnswvA4ZRiQ",
+		"method": "POST",
+		"variables": {
+			"post_tweet_request": {}
+		},
+		"features": {}
+	},
+	"DeleteDraftTweet": {
+		"queryId": "bkh9G3FGgTldS9iTKWWYYw",
+		"method": "POST",
+		"variables": {
+			"draft_tweet_id": ""
+		},
+		"features": {}
+	},
 	"JoinCommunity": {
 		"queryId": "3jItWhb1PKC9lute3hWWXA",
 		"method": "POST",

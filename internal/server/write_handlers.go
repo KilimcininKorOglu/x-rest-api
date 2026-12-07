@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -646,6 +647,40 @@ func (s *Server) getDrafts(w http.ResponseWriter, r *http.Request) {
 		m, err := c.DraftTweets()
 		return m, "", err
 	})
+}
+
+type draftBody struct {
+	Text string `json:"text"`
+}
+
+// createDraft saves text as a draft on the account and returns the draft id.
+func (s *Server) createDraft(w http.ResponseWriter, r *http.Request) {
+	var body draftBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if strings.TrimSpace(body.Text) == "" {
+		writeError(w, http.StatusBadRequest, "missing required field text")
+		return
+	}
+	acct, ok := s.writeGuard(w, r, "CreateDraftTweet")
+	if !ok {
+		return
+	}
+	cli := s.clientFor(acct)
+	id, err := cli.CreateDraftTweet(body.Text)
+	s.pool.Observe(acct.ID, "CreateDraftTweet", cli.RateLimit())
+	if err != nil {
+		s.failWrite(w, r, acct.ID, "CreateDraftTweet", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]string{"id": id}})
+}
+
+// deleteDraft deletes a saved draft by id.
+func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "DeleteDraftTweet", "deleted", (*xapi.XClient).DeleteDraftTweet)
 }
 
 // scheduleTweet schedules a tweet for a future unix time.

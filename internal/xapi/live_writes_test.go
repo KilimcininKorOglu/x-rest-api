@@ -153,6 +153,48 @@ func communityIsMember(t *testing.T, c *XClient, id string) bool {
 	return asBool(r["is_member"])
 }
 
+// TestLiveWriteDraft saves a draft, checks the draft list holds it, deletes it
+// and checks the list no longer does. A draft is never published, so this does
+// not trip the automation check that repeated tweets do.
+func TestLiveWriteDraft(t *testing.T) {
+	c, stamp := liveWriteClient(t)
+	id, err := c.CreateDraftTweet(fmt.Sprintf("draft %d", stamp))
+	if err != nil {
+		t.Fatalf("CreateDraftTweet: %v", err)
+	}
+	deleted := false
+	t.Cleanup(func() {
+		if !deleted {
+			if err := c.DeleteDraftTweet(id); err != nil {
+				t.Errorf("cleanup DeleteDraftTweet(%s): %v", id, err)
+			}
+		}
+	})
+	if !slices.Contains(draftIDs(t, c), id) {
+		t.Errorf("draft %s missing from the draft list after CreateDraftTweet", id)
+	}
+	if err := c.DeleteDraftTweet(id); err != nil {
+		t.Fatalf("DeleteDraftTweet: %v", err)
+	}
+	deleted = true
+	if slices.Contains(draftIDs(t, c), id) {
+		t.Errorf("draft %s still in the draft list after DeleteDraftTweet", id)
+	}
+}
+
+func draftIDs(t *testing.T, c *XClient) []string {
+	t.Helper()
+	payload, err := c.DraftTweets()
+	if err != nil {
+		t.Fatalf("DraftTweets: %v", err)
+	}
+	var ids []string
+	for _, d := range asSlice(dig(payload, "data", "viewer", "draft_list", "response_data")) {
+		ids = append(ids, asString(asMap(d)["rest_id"]))
+	}
+	return ids
+}
+
 // TestLiveWritePin pins one of the account's own tweets that is not pinned
 // yet, checks the profile shows it pinned, then puts back the tweet pinned
 // before (or unpins when there was none), so the profile is left as it was. It

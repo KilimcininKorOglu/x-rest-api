@@ -177,6 +177,40 @@ func (c *XClient) DraftTweets() (map[string]any, error) {
 	return c.call("FetchDraftTweets", map[string]any{"ascending": false})
 }
 
+// CreateDraftTweet saves text as a draft and returns the draft's id. The
+// request mirrors the web client's draft composer: a post_tweet_request with
+// empty reply-exclusion, media and thread lists.
+func (c *XClient) CreateDraftTweet(text string) (string, error) {
+	payload, err := c.call("CreateDraftTweet", map[string]any{"post_tweet_request": map[string]any{
+		"auto_populate_reply_metadata": false,
+		"exclude_reply_user_ids":       []string{},
+		"media_ids":                    []string{},
+		"status":                       text,
+		"thread_tweets":                []any{},
+	}})
+	if err != nil {
+		return "", err
+	}
+	id := asString(dig(payload, "data", "tweet", "rest_id"))
+	if id == "" {
+		return "", fmt.Errorf("CreateDraftTweet: %s", responseErr(payload))
+	}
+	return id, nil
+}
+
+// DeleteDraftTweet deletes a saved draft by id. x.com answers
+// drafttweet_delete:"Done"; anything else is a failure.
+func (c *XClient) DeleteDraftTweet(id string) error {
+	payload, err := c.call("DeleteDraftTweet", map[string]any{"draft_tweet_id": id})
+	if err != nil {
+		return err
+	}
+	if asString(dig(payload, "data", "drafttweet_delete")) != "Done" {
+		return fmt.Errorf("DeleteDraftTweet: %s", responseErr(payload))
+	}
+	return nil
+}
+
 // ScheduledTweets returns the account's scheduled (unsent) tweets as the raw
 // GraphQL response, because the shape is not the standard timeline envelope.
 func (c *XClient) ScheduledTweets() (map[string]any, error) {

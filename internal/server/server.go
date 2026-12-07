@@ -360,6 +360,8 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("POST", "/v1/account/password", "Change your password (may rotate the session)", writeOK, nil), passwordBody{}, 200, s.changePassword),
 		with(route("GET", "/v1/scheduled", "Your scheduled (unsent) tweets (raw, account-scoped)", map[string]any{}, nil), s.getScheduled),
 		with(route("GET", "/v1/drafts", "Your saved draft tweets (raw, account-scoped)", map[string]any{}, nil), s.getDrafts),
+		writeRoute(route("POST", "/v1/drafts", "Save a draft tweet", map[string]string{}, nil), draftBody{}, 201, s.createDraft),
+		writeRoute(route("DELETE", "/v1/drafts/{id}", "Delete a draft tweet", writeOK, nil), nil, 200, s.deleteDraft),
 		writeRoute(route("POST", "/v1/scheduled", "Schedule a tweet for a future time", map[string]any{}, nil), scheduleTweetBody{}, 201, s.scheduleTweet),
 		writeRoute(route("DELETE", "/v1/scheduled/{id}", "Cancel a scheduled tweet", writeOK, nil), nil, 200, s.deleteScheduled),
 		writeRoute(route("POST", "/v1/grok/chat", "Chat with Grok (account-scoped)", xapi.GrokChatResponse{}, nil), grokChatBody{}, 200, s.grokChat),
