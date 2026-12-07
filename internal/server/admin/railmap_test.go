@@ -167,9 +167,10 @@ func stationIDs(l Line) []int64 {
 	return ids
 }
 
-// TestLockBarScale checks the bar is drawn on a 15-minute scale (the 429 lock
-// of Pool.Fail): 5 minutes left is a third, and a lock until a rate-limit
-// reset 40 minutes away is a full bar whose label still says 40 minutes.
+// TestLockBarScale checks a lone lock's bar is its time left on a scale of
+// the longest lock rounded up to 15 minutes (the 429 lock of Pool.Fail): 5
+// minutes is a third of 15, 40 minutes is 40/45 of a bar, and a lock under a
+// second still shows.
 func TestLockBarScale(t *testing.T) {
 	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
@@ -179,7 +180,7 @@ func TestLockBarScale(t *testing.T) {
 	}{
 		{5 * time.Minute, 33, "5m"},
 		{15 * time.Minute, 100, "15m"},
-		{40 * time.Minute, 100, "40m"},
+		{40 * time.Minute, 89, "40m"},
 		{90 * time.Minute, 100, "1h 30m"},
 		{20 * time.Second, 2, "<1m"},
 		{time.Second, 1, "<1m"},
@@ -191,6 +192,25 @@ func TestLockBarScale(t *testing.T) {
 		if s.Pct != c.pct || s.Left != c.leftText {
 			t.Errorf("%v left: pct=%d left=%q, want %d %q", c.left, s.Pct, s.Left, c.pct, c.leftText)
 		}
+	}
+}
+
+// TestLongerLockDrawsLongerBar checks bar length stays equal to time left past
+// 15 minutes: a 16- and a 17-minute lock on one map share a 30-minute scale,
+// so the 17-minute bar is the longer one (16/30 and 17/30).
+func TestLongerLockDrawsLongerBar(t *testing.T) {
+	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
+	accs := []store.Account{{ID: 1, Label: "a_user", Enabled: true}, {ID: 2, Label: "b_user", Enabled: true}}
+	locks := map[int64][]store.AccountLock{
+		1: {lockAt("SearchTimeline", now.Add(16*time.Minute))},
+		2: {lockAt("UserTweets", now.Add(17*time.Minute))},
+	}
+
+	m := buildRailMap(accs, locks, 0, now)
+
+	a, b := stateOf(t, m, "SearchTimeline", 1), stateOf(t, m, "UserTweets", 2)
+	if a.Pct != 53 || b.Pct != 57 {
+		t.Errorf("bars = %d, %d, want 53, 57", a.Pct, b.Pct)
 	}
 }
 
@@ -228,13 +248,16 @@ func TestAccountLocksListOnlyRunningLocks(t *testing.T) {
 		lockAt("SearchTimeline", now.Add(10*time.Minute)),
 	}
 
-	got := lockViews(ls, now)
+	got := lockViews(ls, now, 20*time.Minute)
 
 	if len(got) != 2 || got[0].Op != "SearchTimeline" || got[1].Op != "CreateTweet" {
 		t.Fatalf("locks = %+v, want SearchTimeline then CreateTweet", got)
 	}
 	if got[0].Left != "10m" || got[1].Left != "2m" {
 		t.Errorf("time left = %q, %q, want 10m, 2m", got[0].Left, got[1].Left)
+	}
+	if got[0].Pct != 50 || got[1].Pct != 10 {
+		t.Errorf("bars on a 20m scale = %d, %d, want 50, 10", got[0].Pct, got[1].Pct)
 	}
 }
 

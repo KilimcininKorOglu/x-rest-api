@@ -25,10 +25,24 @@ const (
 	stateCapped   = "capped"
 )
 
-// lockScale is the lock length drawn as a full bar: the longest fixed lock
-// Pool.Fail sets (a 429). Locks from x-rate-limit-reset can run longer; their
-// bar is full and the label carries the real unlock time.
-const lockScale = 15 * time.Minute
+// lockStep is the shortest full bar and the step the bar scale grows by: the
+// longest fixed lock Pool.Fail sets (a 429).
+const lockStep = 15 * time.Minute
+
+// barScale is the lock length drawn as a full bar at now: the longest running
+// lock, rounded up to a whole lockStep. Locks from x-rate-limit-reset can run
+// past 15 minutes; one scale for the whole page keeps every bar's length equal
+// to its time left, so a 17-minute lock draws longer than a 16-minute one.
+func barScale(locks map[int64][]store.AccountLock, now time.Time) time.Duration {
+	longest := time.Duration(0)
+	for _, ls := range locks {
+		for _, l := range ls {
+			longest = max(longest, l.UnlockUntil.Sub(now))
+		}
+	}
+	steps := max(1, (longest+lockStep-1)/lockStep)
+	return steps * lockStep
+}
 
 // family is a group of operations drawn in one line colour.
 type family struct {
@@ -133,8 +147,9 @@ func buildRailMap(accounts []store.Account, locks map[int64][]store.AccountLock,
 		m.count(base[a.ID])
 	}
 	m.Lines = append(m.Lines, trunkLine(accs, base))
+	scale := barScale(locks, now)
 	for _, op := range lockedOps(locks, base, now) {
-		m.Lines = append(m.Lines, opLine(op, accs, base, locks, now))
+		m.Lines = append(m.Lines, opLine(op, accs, base, locks, now, scale))
 	}
 	m.LockedOps = len(m.Lines) - 1
 	return m
@@ -172,14 +187,14 @@ func trunkLine(accs []store.Account, base map[int64]string) Line {
 	return l
 }
 
-func opLine(op string, accs []store.Account, base map[int64]string, locks map[int64][]store.AccountLock, now time.Time) Line {
+func opLine(op string, accs []store.Account, base map[int64]string, locks map[int64][]store.AccountLock, now time.Time, scale time.Duration) Line {
 	f := opFamily(op)
 	l := Line{Op: op, Family: f.key, FamilyName: f.name}
 	for _, a := range accs {
 		s := Station{ID: a.ID, Label: a.Label, State: base[a.ID]}
 		if until, ok := lockUntil(locks[a.ID], op, now); ok && s.State == stateReady {
 			s.State, s.Until, s.Labeled = stateLocked, until, true
-			s.Left, s.Pct = timeLeft(until.Sub(now)), lockPct(until.Sub(now))
+			s.Left, s.Pct = timeLeft(until.Sub(now)), lockPct(until.Sub(now), scale)
 		}
 		l.Stations = append(l.Stations, s)
 	}
@@ -221,15 +236,15 @@ type LockView struct {
 }
 
 // lockViews returns an account's locks still running at now, ordered like the
-// map's lines.
-func lockViews(ls []store.AccountLock, now time.Time) []LockView {
+// map's lines, with bars drawn on scale (barScale over every account's locks).
+func lockViews(ls []store.AccountLock, now time.Time, scale time.Duration) []LockView {
 	var out []LockView
 	for _, l := range ls {
 		if !l.UnlockUntil.After(now) {
 			continue
 		}
 		d := l.UnlockUntil.Sub(now)
-		out = append(out, LockView{Op: l.Op, Family: opFamily(l.Op).key, Until: l.UnlockUntil, Left: timeLeft(d), Pct: lockPct(d)})
+		out = append(out, LockView{Op: l.Op, Family: opFamily(l.Op).key, Until: l.UnlockUntil, Left: timeLeft(d), Pct: lockPct(d, scale)})
 	}
 	slices.SortFunc(out, func(a, b LockView) int {
 		return cmp.Or(cmp.Compare(familyRank(a.Family), familyRank(b.Family)), cmp.Compare(a.Op, b.Op))
@@ -246,10 +261,10 @@ func lockUntil(ls []store.AccountLock, op string, now time.Time) (time.Time, boo
 	return time.Time{}, false
 }
 
-// lockPct is the bar length for d left on the lockScale, at least 1 so a lock
-// about to end still shows.
-func lockPct(d time.Duration) int {
-	return min(100, max(1, int(math.Round(float64(d)/float64(lockScale)*100))))
+// lockPct is the bar length for d left on scale, at least 1 so a lock about to
+// end still shows.
+func lockPct(d, scale time.Duration) int {
+	return min(100, max(1, int(math.Round(float64(d)/float64(scale)*100))))
 }
 
 // timeLeft renders d rounded up to the minute: "<1m", "12m", "1h 5m".

@@ -135,9 +135,10 @@ func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now()
+	scale := barScale(locks, now)
 	rows := make([]accountRow, 0, len(accs))
 	for _, a := range accs {
-		rows = append(rows, accountRow{Account: a, State: baseState(a, limit, now), Locks: lockViews(locks[a.ID], now)})
+		rows = append(rows, accountRow{Account: a, State: baseState(a, limit, now), Locks: lockViews(locks[a.ID], now, scale)})
 	}
 	h.render(w, r, "accounts", map[string]any{
 		"Title": "Accounts", "Active": "accounts", "Accounts": rows,

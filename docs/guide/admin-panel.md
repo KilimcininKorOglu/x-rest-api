@@ -17,7 +17,7 @@ A station's shape gives its state, so it reads without colour:
 | Half-filled dot | Daily request cap reached; rests until midnight UTC |
 | Struck ring | Disabled |
 
-A locked station shows the account, the time left and the time it unlocks; its bar is full at 15 minutes or more. Capped and disabled accounts are named on the **All operations** line only. A lock held by a capped or disabled account draws no line, because rotation does not use those accounts for any operation.
+A locked station shows the account, the time left and the time it unlocks. Its bar is as long as the time left: every bar on the page uses one scale, the longest running lock rounded up to 15 minutes. Capped and disabled accounts are named on the **All operations** line only. A lock held by a capped or disabled account draws no line, because rotation does not use those accounts for any operation.
 
 Click a station to open that account's row on **Accounts**.
 

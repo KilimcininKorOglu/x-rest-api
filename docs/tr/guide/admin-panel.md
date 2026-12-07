@@ -17,7 +17,7 @@ Bir durağın şekli durumunu gösterir. Bu yüzden durum renk olmadan da okunur
 | Yarısı dolu nokta | Günlük istek sınırına ulaştı. Hesap UTC gece yarısına kadar dinlenir. |
 | Üstü çizili halka | Devre dışı |
 
-Kilitli bir durak hesabı, kalan süreyi ve kilidin açılacağı saati gösterir. Durağın çubuğu 15 dakika veya daha fazla kalan sürede doludur. Günlük sınırdaki ve devre dışı hesapların adı yalnızca **All operations** hattında yazar. Günlük sınırdaki veya devre dışı bir hesabın tuttuğu kilit hat çizmez. Çünkü rotasyon bu hesapları hiçbir işlem için kullanmaz.
+Kilitli bir durak hesabı, kalan süreyi ve kilidin açılacağı saati gösterir. Durağın çubuğu kalan süre kadar uzundur. Sayfadaki bütün çubuklar tek bir ölçek kullanır: en uzun kilidin süresi, 15 dakikanın katına yukarı yuvarlanır. Günlük sınırdaki ve devre dışı hesapların adı yalnızca **All operations** hattında yazar. Günlük sınırdaki veya devre dışı bir hesabın tuttuğu kilit hat çizmez. Çünkü rotasyon bu hesapları hiçbir işlem için kullanmaz.
 
 Bir durağa tıklayınca **Accounts** sayfasında o hesabın satırı açılır.
 
