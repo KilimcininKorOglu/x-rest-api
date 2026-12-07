@@ -12,13 +12,21 @@ func openTemp(t *testing.T) *Store {
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
-	t.Cleanup(func() { _ = s.Close() })
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Errorf("close: %v", err)
+		}
+	})
 	return s
 }
 
 func TestSettingsRoundtrip(t *testing.T) {
 	s := openTemp(t)
-	if got, _ := s.GetSetting(SettingProxy, "def"); got != "def" {
+	got, err := s.GetSetting(SettingProxy, "def")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if got != "def" {
 		t.Errorf("missing key should return default, got %q", got)
 	}
 	if err := s.SetSetting(SettingEnableWrites, "true"); err != nil {
@@ -52,15 +60,26 @@ func lockOp(t *testing.T, s *Store, id int64, op string, when time.Time) {
 	}
 }
 
+// availableFor lists the accounts rotation may use for op, failing the test on
+// a read error.
+func availableFor(t *testing.T, s *Store, op string) []Account {
+	t.Helper()
+	got, err := s.ListAvailableAccountsForOp(op)
+	if err != nil {
+		t.Fatalf("available for %s: %v", op, err)
+	}
+	return got
+}
+
 // TestPerOpLockingScopesToOp verifies a lock hides the account from that op only.
 func TestPerOpLockingScopesToOp(t *testing.T) {
 	s, id1 := twoAccountStore(t)
 	lockOp(t, s, id1, "SearchTimeline", time.Now().Add(time.Hour))
 
-	if got, _ := s.ListAvailableAccountsForOp("SearchTimeline"); len(got) != 1 || got[0].Label != "acc2" {
+	if got := availableFor(t, s, "SearchTimeline"); len(got) != 1 || got[0].Label != "acc2" {
 		t.Errorf("SearchTimeline available = %v, want [acc2]", got)
 	}
-	if got, _ := s.ListAvailableAccountsForOp("UserTweets"); len(got) != 2 {
+	if got := availableFor(t, s, "UserTweets"); len(got) != 2 {
 		t.Errorf("UserTweets available = %d, want 2", len(got))
 	}
 }
@@ -70,7 +89,7 @@ func TestPerOpLockingExpires(t *testing.T) {
 	s, id1 := twoAccountStore(t)
 	lockOp(t, s, id1, "SearchTimeline", time.Now().Add(-time.Minute))
 
-	if got, _ := s.ListAvailableAccountsForOp("SearchTimeline"); len(got) != 2 {
+	if got := availableFor(t, s, "SearchTimeline"); len(got) != 2 {
 		t.Errorf("after expiry SearchTimeline available = %d, want 2", len(got))
 	}
 }
@@ -83,7 +102,11 @@ func TestPerOpLockingClearedOnDelete(t *testing.T) {
 	if err := s.DeleteAccount(id1); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if locks, _ := s.ActiveLocksByAccount(); len(locks[id1]) != 0 {
+	locks, err := s.ActiveLocksByAccount()
+	if err != nil {
+		t.Fatalf("active locks: %v", err)
+	}
+	if len(locks[id1]) != 0 {
 		t.Errorf("deleted account still has locks: %v", locks[id1])
 	}
 }
@@ -101,7 +124,10 @@ func TestAPIKeyLookup(t *testing.T) {
 
 func TestAdminAndSession(t *testing.T) {
 	s := openTemp(t)
-	n, _ := s.CountAdmins()
+	n, err := s.CountAdmins()
+	if err != nil {
+		t.Fatalf("count admins: %v", err)
+	}
 	if n != 0 {
 		t.Fatalf("fresh db should have 0 admins, got %d", n)
 	}
@@ -116,7 +142,9 @@ func TestAdminAndSession(t *testing.T) {
 		t.Errorf("session lookup failed: %d, %v", got, ok)
 	}
 	// Expired session is rejected.
-	_ = s.CreateSession("sess2", id, time.Now().Add(-time.Hour))
+	if err := s.CreateSession("sess2", id, time.Now().Add(-time.Hour)); err != nil {
+		t.Fatalf("create expired session: %v", err)
+	}
 	if _, ok := s.SessionAdminID("sess2"); ok {
 		t.Errorf("expired session should be rejected")
 	}
@@ -126,14 +154,14 @@ func TestLogInsertAndList(t *testing.T) {
 	s := openTemp(t)
 	up := 200
 	err := s.InsertLog(RequestLog{
-		Method: "GET", Path: "/v1/users/naval", Status: 200,
+		Method: "GET", Path: "/v1/users/example_user", Status: 200,
 		DurationMS: 12, UpstreamStatus: &up, RemoteIP: "127.0.0.1",
 	})
 	if err != nil {
 		t.Fatalf("insert log: %v", err)
 	}
 	logs, err := s.ListLogs(LogFilter{Limit: 10})
-	if err != nil || len(logs) != 1 || logs[0].Path != "/v1/users/naval" {
+	if err != nil || len(logs) != 1 || logs[0].Path != "/v1/users/example_user" {
 		t.Fatalf("list logs = %+v, %v", logs, err)
 	}
 }
