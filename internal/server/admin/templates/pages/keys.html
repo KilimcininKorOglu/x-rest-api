@@ -47,7 +47,14 @@
         <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
         <td data-label="Actions" class="actions">
           <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <form method="post" action="/admin/keys/{{.ID}}/delete" onsubmit="return confirm('Delete key {{.Name}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
+          <details class="confirm">
+            <summary class="button danger">Delete</summary>
+            <form method="post" action="/admin/keys/{{.ID}}/delete" class="confirm-sheet">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <p>Delete key {{.Name}}? Callers using it get 401 at once.</p>
+              <button class="danger" type="submit">Yes, delete key</button>
+            </form>
+          </details>
         </td>
       </tr>
       {{else}}

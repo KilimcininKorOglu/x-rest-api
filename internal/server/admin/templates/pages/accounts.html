@@ -42,7 +42,14 @@
         <td data-label="Actions" class="actions">
           <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <form method="post" action="/admin/accounts/{{.ID}}/delete" onsubmit="return confirm('Delete account @{{.Label}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
+          <details class="confirm">
+            <summary class="button danger">Delete</summary>
+            <form method="post" action="/admin/accounts/{{.ID}}/delete" class="confirm-sheet">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <p>Delete @{{.Label}}? This cannot be undone.</p>
+              <button class="danger" type="submit">Yes, delete @{{.Label}}</button>
+            </form>
+          </details>
         </td>
       </tr>
       {{else}}

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/net/html"
+
 	"x-rest-api/internal/store"
 )
 
@@ -157,6 +159,81 @@ func TestAccountsPageBarsShareOneScale(t *testing.T) {
 			t.Errorf("accounts page lacks bar %s", want)
 		}
 	}
+}
+
+// TestDeleteAsksWithoutJavaScript checks deleting an account or a key asks
+// first even with JavaScript off: every delete form sits inside a <details>
+// step the user opens before the delete button shows, and no inline on*
+// handler is left, because a browser without JavaScript ignores it and posts
+// the delete at once.
+func TestDeleteAsksWithoutJavaScript(t *testing.T) {
+	h := New(seededStore(t), nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	for _, path := range []string{"/accounts", "/keys"} {
+		t.Run(path, func(t *testing.T) {
+			doc, err := html.Parse(strings.NewReader(get(h, path, cookie, nil).Body.String()))
+			if err != nil {
+				t.Fatalf("parse page: %v", err)
+			}
+			if got := inlineHandlers(doc); len(got) > 0 {
+				t.Errorf("inline handlers %v; they do nothing without JavaScript", got)
+			}
+			guarded, bare := deleteForms(doc)
+			if guarded+bare == 0 {
+				t.Fatal("no delete form; the seeded store holds an account and a key")
+			}
+			if bare > 0 {
+				t.Errorf("%d delete forms outside a <details> confirm step", bare)
+			}
+		})
+	}
+}
+
+// inlineHandlers lists every on* attribute in doc, such as onsubmit.
+func inlineHandlers(doc *html.Node) []string {
+	var out []string
+	for n := range doc.Descendants() {
+		for _, a := range n.Attr {
+			if strings.HasPrefix(a.Key, "on") {
+				out = append(out, n.Data+"."+a.Key)
+			}
+		}
+	}
+	return out
+}
+
+// deleteForms counts the forms posting to a /delete action that sit inside a
+// <details> element (guarded) and those that do not (bare).
+func deleteForms(doc *html.Node) (guarded, bare int) {
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "form" || !strings.HasSuffix(attrOf(n, "action"), "/delete") {
+			continue
+		}
+		if insideDetails(n) {
+			guarded++
+		} else {
+			bare++
+		}
+	}
+	return guarded, bare
+}
+
+func attrOf(n *html.Node, key string) string {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val
+		}
+	}
+	return ""
+}
+
+func insideDetails(n *html.Node) bool {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Type == html.ElementNode && p.Data == "details" {
+			return true
+		}
+	}
+	return false
 }
 
 // TestPagesRenderEveryPostFormWithSessionToken renders every signed-in page

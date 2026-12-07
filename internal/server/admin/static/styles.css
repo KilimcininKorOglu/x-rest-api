@@ -157,8 +157,8 @@ button, .button {
 button:hover, .button:hover { background: #2c3544; border-color: #2c3544; }
 button.ghost, .button.ghost { background: var(--surface); color: var(--ink); border-color: var(--field); }
 button.ghost:hover, .button.ghost:hover { background: var(--ground); }
-button.danger { background: var(--surface); color: var(--err); border-color: var(--err); }
-button.danger:hover { background: var(--err); color: var(--surface); }
+button.danger, .button.danger { background: var(--surface); color: var(--err); border-color: var(--err); }
+button.danger:hover, .button.danger:hover, .confirm[open] > summary { background: var(--err); color: var(--surface); }
 button.quiet { background: transparent; color: var(--rail-muted); border-color: var(--rail-edge); }
 button.quiet:hover { background: var(--rail-raised); color: var(--rail-text); }
 .button.current { cursor: default; }
@@ -209,8 +209,20 @@ tbody tr:hover { background: #f8f9fb; }
 tbody tr:target { background: #eaf2fc; }
 
 .actions { white-space: nowrap; }
-.actions form { display: inline-block; }
-.actions form + form { margin-left: 8px; }
+.actions > form, .actions > details { display: inline-block; vertical-align: top; }
+.actions > * + * { margin-left: 8px; }
+
+/* Delete asks first without JavaScript: the Delete summary opens a sheet with
+   the real submit. The open sheet drops to its own line and wraps, so it never
+   widens the row. */
+.confirm > summary { list-style: none; }
+.confirm > summary::-webkit-details-marker { display: none; }
+.actions > .confirm[open] { display: block; margin: 8px 0 0; }
+.confirm-sheet {
+  display: grid; gap: 8px; justify-items: start; margin-top: 8px; padding: 12px 16px;
+  max-width: 40ch; border: 1px solid var(--err); border-radius: 6px;
+  white-space: normal; font-size: 14px;
+}
 
 .handle { font-weight: 600; }
 .err-msg { display: block; margin-top: 4px; color: var(--err); font-size: 13px; overflow-wrap: anywhere; }
@@ -391,7 +403,8 @@ code.secret {
   }
   table.stack td.actions { padding: 8px 0 4px; white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; }
   table.stack td.actions::before { display: none; }
-  .actions form + form { margin-left: 0; }
+  .actions > * + * { margin-left: 0; }
+  .actions > .confirm[open] { flex-basis: 100%; margin: 0; }
   tbody tr:hover { background: transparent; }
 }
 
