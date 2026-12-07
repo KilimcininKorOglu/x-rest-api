@@ -876,6 +876,20 @@ func (s *Server) tweetHistory(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// tweetTranslation returns a tweet's translation. The id becomes part of the
+// upstream URL path, so a non-numeric id is a 400 before any account is used.
+func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if !allDigits(id) {
+		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
+		return
+	}
+	s.serveRead(w, r, false, "TranslateTweet", func(c *xapi.XClient) (any, string, error) {
+		t, err := c.TranslateTweet(id)
+		return t, "", err
+	})
+}
+
 // commaVals reads a comma-separated query param into a trimmed, non-empty slice.
 func commaVals(r *http.Request, name string) []string {
 	var out []string

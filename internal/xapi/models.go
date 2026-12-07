@@ -452,3 +452,13 @@ type LiveStreamStatus struct {
 	ChatPermissionType string            `json:"chat_permission_type,omitempty"`
 	MediaKey           string            `json:"media_key,omitempty"`
 }
+
+// Translation is a tweet's machine translation as the web client's "Translate
+// post" link returns it.
+type Translation struct {
+	TweetID             string `json:"tweet_id"`
+	SourceLanguage      string `json:"source_language"`
+	DestinationLanguage string `json:"destination_language"`
+	TranslationSource   string `json:"translation_source"`
+	Text                string `json:"text"`
+}
