@@ -238,6 +238,29 @@ func TestAccountLocksListOnlyRunningLocks(t *testing.T) {
 	}
 }
 
+// TestLocksOnBenchedAccountsDrawNoLine checks a lock held only by a disabled
+// or capped account draws no line and is not counted. Pool.Next skips those
+// accounts for every operation before it looks at locks, so such a lock holds
+// nothing back and the operation is not locked.
+func TestLocksOnBenchedAccountsDrawNoLine(t *testing.T) {
+	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
+	accs := []store.Account{
+		{ID: 1, Label: "a_user", Enabled: true},
+		{ID: 2, Label: "b_user", Enabled: false},
+		{ID: 3, Label: "c_user", Enabled: true, DailyDate: "2026-03-10", DailyCount: 100},
+	}
+	locks := map[int64][]store.AccountLock{
+		2: {lockAt("UserTweets", now.Add(5*time.Minute))},
+		3: {lockAt("SearchTimeline", now.Add(5*time.Minute))},
+	}
+
+	m := buildRailMap(accs, locks, 100, now)
+
+	if len(m.Lines) != 1 || m.LockedOps != 0 {
+		t.Errorf("lines = %d, lockedOps = %d, want only the trunk and 0", len(m.Lines), m.LockedOps)
+	}
+}
+
 // TestEmptyPoolHasNoLines checks a pool with no accounts draws no line, so
 // the page shows its add-account call instead of an empty track.
 func TestEmptyPoolHasNoLines(t *testing.T) {

@@ -133,7 +133,7 @@ func buildRailMap(accounts []store.Account, locks map[int64][]store.AccountLock,
 		m.count(base[a.ID])
 	}
 	m.Lines = append(m.Lines, trunkLine(accs, base))
-	for _, op := range lockedOps(locks, now) {
+	for _, op := range lockedOps(locks, base, now) {
 		m.Lines = append(m.Lines, opLine(op, accs, base, locks, now))
 	}
 	m.LockedOps = len(m.Lines) - 1
@@ -186,11 +186,15 @@ func opLine(op string, accs []store.Account, base map[int64]string, locks map[in
 	return l
 }
 
-// lockedOps returns every operation with a lock still running at now, by
-// family and then by name.
-func lockedOps(locks map[int64][]store.AccountLock, now time.Time) []string {
+// lockedOps returns every operation a lock still holds back at now, by family
+// and then by name. Only a ready account's lock counts: rotation skips a
+// disabled or capped account for every operation, so its locks change nothing.
+func lockedOps(locks map[int64][]store.AccountLock, base map[int64]string, now time.Time) []string {
 	seen := map[string]bool{}
-	for _, ls := range locks {
+	for id, ls := range locks {
+		if base[id] != stateReady {
+			continue
+		}
 		for _, l := range ls {
 			if l.UnlockUntil.After(now) {
 				seen[l.Op] = true
