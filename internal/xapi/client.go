@@ -736,14 +736,25 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 	return paginate(c, "ListOwnerships", vars, parseListsTimeline, listKey, count, cursor)
 }
 
-// SearchCommunities returns the raw community search page for a keyword. A
-// non-empty cursor is passed through unchanged as the cursor variable.
-func (c *XClient) SearchCommunities(query, cursor string) (map[string]any, error) {
+// SearchCommunities returns the raw community search page for a keyword and the
+// next page cursor (empty on the last page). A non-empty cursor is passed through
+// unchanged as the cursor variable.
+func (c *XClient) SearchCommunities(query, cursor string) (map[string]any, string, error) {
 	vars := map[string]any{"query": query}
 	if cursor != "" {
 		vars["cursor"] = cursor
 	}
-	return c.call("CommunitiesSearchQuery", vars)
+	payload, err := c.call("CommunitiesSearchQuery", vars)
+	if err != nil {
+		return nil, "", err
+	}
+	return payload, communitySearchCursor(payload), nil
+}
+
+// communitySearchCursor reads the next page cursor of a community search reply
+// from data.communities_search_slice.slice_info.next_cursor.
+func communitySearchCursor(payload map[string]any) string {
+	return asString(dig(payload, "data", "communities_search_slice", "slice_info", "next_cursor"))
 }
 
 // CommunityMembers returns a community's members.

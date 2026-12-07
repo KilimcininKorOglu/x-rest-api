@@ -677,8 +677,7 @@ func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
 	}
 	cursor := cursorParam(r)
 	s.serveRead(w, r, false, "CommunitiesSearchQuery", func(c *xapi.XClient) (any, string, error) {
-		m, err := c.SearchCommunities(q, cursor)
-		return m, "", err
+		return c.SearchCommunities(q, cursor)
 	})
 }
 
