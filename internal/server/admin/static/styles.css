@@ -181,8 +181,10 @@ input[type="text"], input[type="password"], input[type="number"], select {
 input::placeholder { color: var(--muted); opacity: 1; }
 input:hover, select:hover { border-color: var(--ink); }
 
-.check { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 500; cursor: pointer; }
-.check input { width: 16px; height: 16px; margin: 0; }
+/* The box sits on the label's first line (16px box in a 22.5px line), so a
+   label that wraps on a phone keeps its box beside its first words. */
+.check { display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; font-weight: 500; cursor: pointer; }
+.check input { flex: none; width: 16px; height: 16px; margin: 4px 0 0; }
 .check + .hint { margin-left: 24px; }
 .actions-row { margin-top: 24px; }
 
