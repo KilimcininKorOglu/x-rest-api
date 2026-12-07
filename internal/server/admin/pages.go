@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -230,11 +231,8 @@ func (h *Handler) logData(r *http.Request) map[string]any {
 // logPageSize clamps a requested page size to the sizes the view offers, so a
 // hand-edited query string cannot ask for an unbounded page.
 func logPageSize(s string) int {
-	n := atoi(s)
-	for _, v := range logPageSizes {
-		if n == v {
-			return n
-		}
+	if n := atoi(s); slices.Contains(logPageSizes, n) {
+		return n
 	}
 	return logsPageSize
 }
