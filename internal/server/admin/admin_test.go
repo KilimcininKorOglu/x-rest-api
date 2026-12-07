@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -8,8 +9,117 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
+
 	"x-rest-api/internal/store"
 )
+
+// withID sets the {id} path parameter the way chi's router would.
+func withID(req *http.Request, id string) *http.Request {
+	rc := chi.NewRouteContext()
+	rc.URLParams.Add("id", id)
+	return req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rc))
+}
+
+// hostileIDs are path ids no row can have: zero, negative, not a number,
+// empty and past int64.
+var hostileIDs = []string{"0", "-3", "abc", "", "99999999999999999999"}
+
+// TestAccountDeleteRejectsHostileID checks a path id that is not a positive
+// integer is refused with an error flash and deletes nothing. Before, every
+// such id parsed to 0, DeleteAccount matched no row, and the flash said
+// "account deleted".
+func TestAccountDeleteRejectsHostileID(t *testing.T) {
+	st := openStore(t)
+	if _, err := st.CreateAccount("example_user", "at-0001", "ct0-0001", true); err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+	h := New(st, nil, nil, nil)
+	for _, id := range hostileIDs {
+		t.Run(id, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			h.accountDelete(rec, withID(postForm("/accounts/x/delete", nil), id))
+			if flash := flashOf(t, rec); !strings.HasPrefix(flash, "err|") {
+				t.Errorf("flash = %q, want an err flash", flash)
+			}
+			accs, err := st.ListAccounts()
+			if err != nil {
+				t.Fatalf("ListAccounts: %v", err)
+			}
+			if len(accs) != 1 {
+				t.Errorf("accounts after the refused delete = %d, want 1", len(accs))
+			}
+		})
+	}
+}
+
+// TestSettingsSaveRejectsBadNumbers checks a numeric setting that is not a
+// whole number of 0 or more saves nothing. Read as 0, "abc" would turn log
+// retention into "keep forever" and the daily cap into "unlimited".
+func TestSettingsSaveRejectsBadNumbers(t *testing.T) {
+	for _, field := range []string{"log_retention_days", "daily_request_limit"} {
+		for _, bad := range []string{"abc", "-1", "1.5", "99999999999999999999"} {
+			t.Run(field+"="+bad, func(t *testing.T) {
+				st := openStore(t)
+				seed := map[string]string{
+					store.SettingEnableWrites:      "false",
+					store.SettingLogRetention:      "7",
+					store.SettingDailyRequestLimit: "500",
+				}
+				for k, v := range seed {
+					if err := st.SetSetting(k, v); err != nil {
+						t.Fatalf("SetSetting %s: %v", k, err)
+					}
+				}
+				h := New(st, nil, nil, nil)
+				form := url.Values{"enable_writes": {"on"}, "log_retention_days": {"7"}, "daily_request_limit": {"500"}}
+				form.Set(field, bad)
+				rec := httptest.NewRecorder()
+
+				h.settingsSave(rec, postForm("/settings", form))
+
+				if flash := flashOf(t, rec); !strings.HasPrefix(flash, "err|") {
+					t.Errorf("flash = %q, want an err flash", flash)
+				}
+				for k, want := range seed {
+					got, err := st.GetSetting(k, "")
+					if err != nil {
+						t.Fatalf("GetSetting %s: %v", k, err)
+					}
+					if got != want {
+						t.Errorf("%s = %q after the refused save, want %q", k, got, want)
+					}
+				}
+			})
+		}
+	}
+}
+
+// TestKeyCreateRejectsBadBoundAccount checks a bound account that is not an
+// existing account id creates no key. Read as "none", it would hand out an
+// unbound key the operator believes is bound to one account.
+func TestKeyCreateRejectsBadBoundAccount(t *testing.T) {
+	for _, bad := range []string{"abc", "-1", "0", "999"} {
+		t.Run(bad, func(t *testing.T) {
+			st := openStore(t)
+			h := New(st, nil, nil, nil)
+			rec := httptest.NewRecorder()
+
+			h.keyCreate(rec, postForm("/keys", url.Values{"name": {"bound"}, "bound_account_id": {bad}}))
+
+			if flash := flashOf(t, rec); !strings.HasPrefix(flash, "err|") {
+				t.Errorf("flash = %q, want an err flash", flash)
+			}
+			keys, err := st.ListAPIKeys()
+			if err != nil {
+				t.Fatalf("ListAPIKeys: %v", err)
+			}
+			if len(keys) != 0 {
+				t.Errorf("keys after the refused create = %+v, want none", keys)
+			}
+		})
+	}
+}
 
 // openStore opens a fresh store in a temp dir and closes it when the test ends.
 func openStore(t *testing.T) *store.Store {

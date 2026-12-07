@@ -137,7 +137,11 @@ func (h *Handler) resolveHandle(authToken, ct0 string) (string, error) {
 }
 
 func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
-	a, err := h.st.GetAccount(pathID(r))
+	id, ok := idParam(w, r, "/admin/accounts")
+	if !ok {
+		return
+	}
+	a, err := h.st.GetAccount(id)
 	if err == nil {
 		err = h.st.UpdateAccount(a.ID, a.Label, a.AuthToken, a.CT0, !a.Enabled)
 	}
@@ -153,7 +157,10 @@ func (h *Handler) accountTest(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 		return
 	}
-	id := pathID(r)
+	id, ok := idParam(w, r, "/admin/accounts")
+	if !ok {
+		return
+	}
 	handle, disabled, err := h.probe(id)
 	switch {
 	case err != nil && disabled:
@@ -177,7 +184,11 @@ func (h *Handler) syncLabel(id int64, handle string) string {
 }
 
 func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
-	flashErr(w, r, h.st.DeleteAccount(pathID(r)), "account deleted")
+	id, ok := idParam(w, r, "/admin/accounts")
+	if !ok {
+		return
+	}
+	flashErr(w, r, h.st.DeleteAccount(id), "account deleted")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
@@ -217,8 +228,14 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
 	}
+	bound, err := boundAccount(r)
+	if err != nil {
+		setFlash(w, r, "err", err.Error())
+		http.Redirect(w, r, "/admin/keys", http.StatusFound)
+		return
+	}
 	key := newToken()
-	if _, err := h.st.CreateAPIKey(name, key, r.FormValue("can_write") != "", boundAccount(r)); err != nil {
+	if _, err := h.st.CreateAPIKey(name, key, r.FormValue("can_write") != "", bound); err != nil {
 		setFlash(w, r, "err", err.Error())
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
@@ -229,7 +246,11 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) keyToggle(w http.ResponseWriter, r *http.Request) {
-	flashErr(w, r, h.toggleKey(pathID(r)), "key updated")
+	id, ok := idParam(w, r, "/admin/keys")
+	if !ok {
+		return
+	}
+	flashErr(w, r, h.toggleKey(id), "key updated")
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
@@ -250,7 +271,11 @@ func (h *Handler) toggleKey(id int64) error {
 }
 
 func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
-	flashErr(w, r, h.st.DeleteAPIKey(pathID(r)), "key deleted")
+	id, ok := idParam(w, r, "/admin/keys")
+	if !ok {
+		return
+	}
+	flashErr(w, r, h.st.DeleteAPIKey(id), "key deleted")
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
@@ -430,7 +455,11 @@ func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
 // first store error, naming the setting that failed; the ones before it are
 // already saved.
 func (h *Handler) saveSettings(r *http.Request) error {
-	for _, kv := range settingsForm(r) {
+	pairs, err := settingsForm(r)
+	if err != nil {
+		return err
+	}
+	for _, kv := range pairs {
 		if err := h.st.SetSetting(kv[0], kv[1]); err != nil {
 			return fmt.Errorf("saving %s failed: %w", kv[0], err)
 		}
@@ -438,18 +467,42 @@ func (h *Handler) saveSettings(r *http.Request) error {
 	return nil
 }
 
-// settingsForm maps the settings form to store key/value pairs.
-func settingsForm(r *http.Request) [][2]string {
+// settingsForm maps the settings form to store key/value pairs. It checks every
+// value before any is written, so a bad number saves nothing.
+func settingsForm(r *http.Request) ([][2]string, error) {
+	retention, err := wholeNumber(r, "log_retention_days")
+	if err != nil {
+		return nil, err
+	}
+	daily, err := wholeNumber(r, "daily_request_limit")
+	if err != nil {
+		return nil, err
+	}
 	return [][2]string{
 		{store.SettingEnableWrites, checkbox(r, "enable_writes")},
 		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
-		{store.SettingLogRetention, strconv.Itoa(atoi(r.FormValue("log_retention_days")))},
-		{store.SettingDailyRequestLimit, strconv.Itoa(atoi(r.FormValue("daily_request_limit")))},
+		{store.SettingLogRetention, retention},
+		{store.SettingDailyRequestLimit, daily},
 		{store.SettingProxy, r.FormValue("proxy")},
 		{store.SettingUserAgent, r.FormValue("user_agent")},
 		{store.SettingClientProfile, r.FormValue("client_profile")},
 		{store.SettingTxID, r.FormValue("tx_id")},
+	}, nil
+}
+
+// wholeNumber reads a form field that must be 0 or a positive integer. An empty
+// field means 0. Anything else is refused: read as 0, "abc" would turn log
+// retention into "keep forever" and the daily cap into "unlimited".
+func wholeNumber(r *http.Request, name string) (string, error) {
+	v := strings.TrimSpace(r.FormValue(name))
+	if v == "" {
+		return "0", nil
 	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return "", fmt.Errorf("%s must be a whole number of 0 or more, got %q", name, v)
+	}
+	return strconv.Itoa(n), nil
 }
 
 // checkbox returns "true" when the form field is present, else "false".
@@ -462,21 +515,34 @@ func checkbox(r *http.Request, name string) string {
 
 // ---- helpers ---------------------------------------------------------------- //
 
-func pathID(r *http.Request) int64 {
-	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	return id
+// idParam reads the {id} path segment. A value that is not a positive integer
+// is refused with an error flash and a redirect to back, so no handler acts on
+// id 0 and reports a change that did not happen.
+func idParam(w http.ResponseWriter, r *http.Request, back string) (int64, bool) {
+	raw := chi.URLParam(r, "id")
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id <= 0 {
+		setFlash(w, r, "err", "invalid id "+strconv.Quote(raw))
+		http.Redirect(w, r, back, http.StatusFound)
+		return 0, false
+	}
+	return id, true
 }
 
-func boundAccount(r *http.Request) *int64 {
+// boundAccount reads the optional account a new key is bound to. An empty
+// field means none; a value that is not an id is refused, because reading it
+// as "none" would create a key the operator believes is bound. An id with no
+// account is refused by the store's foreign key.
+func boundAccount(r *http.Request) (*int64, error) {
 	v := r.FormValue("bound_account_id")
 	if v == "" {
-		return nil
+		return nil, nil
 	}
 	id, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		return nil
+	if err != nil || id <= 0 {
+		return nil, fmt.Errorf("bound account must be an account id, got %q", v)
 	}
-	return &id
+	return &id, nil
 }
 
 func atoi(s string) int {
