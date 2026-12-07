@@ -11,7 +11,9 @@ import (
 func TestOpenAPISpec(t *testing.T) {
 	s := &Server{}
 	routes := s.v1Routes()
-	s.buildSpec(routes)
+	if err := s.buildSpec(routes); err != nil {
+		t.Fatalf("buildSpec: %v", err)
+	}
 
 	var doc map[string]any
 	if err := json.Unmarshal(s.spec, &doc); err != nil {
@@ -30,6 +32,19 @@ func TestOpenAPISpec(t *testing.T) {
 		t.Errorf("operation count = %d, want %d", ops, len(routes))
 	}
 	assertComponents(t, doc)
+}
+
+// TestMarshalSpecReturnsError checks a document that cannot be encoded is an
+// error, not a stub spec: an empty document served at /openapi.json would hide
+// the failure from every client.
+func TestMarshalSpecReturnsError(t *testing.T) {
+	b, err := marshalSpec(map[string]any{"openapi": "3.0.3", "bad": make(chan int)})
+	if err == nil {
+		t.Fatalf("marshalSpec returned %q and no error, want an error", b)
+	}
+	if b != nil {
+		t.Errorf("marshalSpec returned %q with the error, want nil", b)
+	}
 }
 
 // assertOperations checks that every operation is secured and data-wrapped, and

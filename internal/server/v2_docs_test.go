@@ -8,8 +8,12 @@ import (
 // TestV2Spec asserts the hand-written v2 OpenAPI document is valid JSON, covers
 // the expected read surface, and secures every operation with bearerAuth.
 func TestV2Spec(t *testing.T) {
+	s := &Server{}
+	if err := s.buildSpec(s.v1Routes()); err != nil {
+		t.Fatalf("buildSpec: %v", err)
+	}
 	var doc map[string]any
-	if err := json.Unmarshal(v2SpecJSON, &doc); err != nil {
+	if err := json.Unmarshal(s.specV2, &doc); err != nil {
 		t.Fatalf("v2 spec is not valid JSON: %v", err)
 	}
 	if doc["openapi"] != "3.0.3" {

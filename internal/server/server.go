@@ -22,7 +22,8 @@ type Server struct {
 	store      *store.Store
 	sess       *xapi.Session
 	pool       *Pool
-	spec       []byte // cached OpenAPI 3 document, built once in Routes
+	spec       []byte // cached /v1 OpenAPI 3 document, built once in Routes
+	specV2     []byte // cached /2 OpenAPI 3 document, built once in Routes
 	refresh    func() (int, error)
 	refreshing atomic.Bool
 }
@@ -396,9 +397,13 @@ func writeRoute(r apiRoute, body any, status int, h http.HandlerFunc) apiRoute {
 
 // Routes builds the root handler: /health, /openapi.json and /docs open, /v1
 // behind the API key with request logging, and the admin panel mounted at /admin.
-func (s *Server) Routes(admin http.Handler) http.Handler {
+// It fails when an OpenAPI document cannot be built, so the server never starts
+// serving an empty spec.
+func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	routes := s.v1Routes()
-	s.buildSpec(routes)
+	if err := s.buildSpec(routes); err != nil {
+		return nil, err
+	}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Logger, middleware.Recoverer)
@@ -411,7 +416,7 @@ func (s *Server) Routes(admin http.Handler) http.Handler {
 	}
 	get("/health", noStore(http.HandlerFunc(s.health)))
 	get("/openapi.json", httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived))
-	get("/openapi-v2.json", httpcache.Bytes(v2SpecJSON, jsonContentType, httpcache.ShortLived))
+	get("/openapi-v2.json", httpcache.Bytes(s.specV2, jsonContentType, httpcache.ShortLived))
 	get("/docs", httpcache.Bytes(docsShell(), "text/html; charset=utf-8", httpcache.ShortLived))
 	// The icon sits at the root, so the panel, the docs and a bare tab request
 	// all resolve the same file.
@@ -442,7 +447,7 @@ func (s *Server) Routes(admin http.Handler) http.Handler {
 		s.mountV2(v)
 		s.mountV2Write(v)
 	})
-	return r
+	return r, nil
 }
 
 // noStore marks a response uncacheable. Every /v1 and /2 response is live

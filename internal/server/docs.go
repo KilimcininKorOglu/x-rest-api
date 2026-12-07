@@ -63,19 +63,39 @@ func docsAssetURL(name string) string {
 	return httpcache.AssetURL(docsAssets, "static/"+name, "/docs-static/"+name)
 }
 
-// buildSpec generates and caches the OpenAPI document from the route table.
-func (s *Server) buildSpec(routes []apiRoute) {
+// v1Spec builds the /v1 OpenAPI document from the route table, labelled with
+// ver and pointed at serverURL.
+func v1Spec(routes []apiRoute, ver, serverURL string) map[string]any {
 	meta := make([]openapi.Route, len(routes))
 	for i, rt := range routes {
 		meta[i] = rt.Route
 	}
-	doc := openapi.Build("x-rest-api", version.Version, "/", meta)
+	return openapi.Build("x-rest-api", ver, serverURL, meta)
+}
+
+// marshalSpec encodes an OpenAPI document. A failure is returned, never
+// replaced by a stub, so a broken document stops the server at startup instead
+// of being served as an empty spec.
+func marshalSpec(doc map[string]any) ([]byte, error) {
 	b, err := json.Marshal(doc)
 	if err != nil {
-		log.Printf("openapi: marshal spec: %v", err)
-		b = fmt.Appendf(nil, `{"openapi":"3.0.3","info":{"title":"x-rest-api","version":%q},"paths":{}}`, version.Version)
+		return nil, fmt.Errorf("openapi: marshal spec: %w", err)
 	}
-	s.spec = b
+	return b, nil
+}
+
+// buildSpec generates and caches the /v1 and /2 OpenAPI documents.
+func (s *Server) buildSpec(routes []apiRoute) error {
+	v1, err := marshalSpec(v1Spec(routes, version.Version, "/"))
+	if err != nil {
+		return err
+	}
+	v2, err := marshalSpec(v2Document(version.Version))
+	if err != nil {
+		return err
+	}
+	s.spec, s.specV2 = v1, v2
+	return nil
 }
 
 // docsStatic serves the vendored Swagger UI assets under /docs-static/ with a

@@ -7,26 +7,6 @@ package server
 // /openapi-v2.json. Keeping it out of buildSpec leaves docs_test's v1 operation
 // count untouched.
 
-import (
-	"encoding/json"
-	"log"
-
-	"x-rest-api/internal/version"
-)
-
-// v2SpecJSON is the marshaled v2 document, built once at startup.
-var v2SpecJSON = mustMarshalV2()
-
-// mustMarshalV2 marshals the v2 document, falling back to a minimal stub on error.
-func mustMarshalV2() []byte {
-	b, err := json.Marshal(v2Document())
-	if err != nil {
-		log.Printf("openapi v2: marshal spec: %v", err)
-		return []byte(`{"openapi":"3.0.3","info":{"title":"x-rest-api v2","version":"` + version.Version + `"},"paths":{}}`)
-	}
-	return b
-}
-
 // v2FieldParams are the shared field-selection query parameters referenced by
 // every v2 operation.
 func v2FieldParams() []any {
@@ -113,13 +93,13 @@ func v2WriteOp(summary string, hasBody bool, params ...map[string]any) map[strin
 }
 
 // v2Document builds the full v2 OpenAPI 3 document.
-func v2Document() map[string]any {
+func v2Document(ver string) map[string]any {
 	idParam := v2PathParam("id", "Numeric user or tweet id.")
 	return map[string]any{
 		"openapi": "3.0.3",
 		"info": map[string]any{
 			"title":       "x-rest-api (X API v2 compatible)",
-			"version":     version.Version,
+			"version":     ver,
 			"description": "A selective, X API v2 compatible read surface over x.com. Requests and responses mirror the official v2 shape.",
 		},
 		"paths":      v2Paths(idParam),
