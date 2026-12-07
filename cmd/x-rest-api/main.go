@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -41,10 +42,8 @@ func run() error {
 		return err
 	}
 	sess.SetHomeAccount(homeAccount(st))
-
-	// Load persisted queryId overrides so a restart keeps the last refresh.
-	if ids, err := st.AllQueryIDs(); err == nil && len(ids) > 0 {
-		sess.SetQueryIDs(ids)
+	if err := applyStoredQueryIDs(st, sess); err != nil {
+		return err
 	}
 
 	refresh := refreshQueryIDs(st, sess)
@@ -108,13 +107,34 @@ func refreshQueryIDs(st *store.Store, sess *xapi.Session) func() (int, error) {
 	}
 }
 
-// newSession builds the shared upstream transport from the stored settings.
+// newSession builds the shared upstream transport from the stored settings. A
+// setting that cannot be read is an error: starting with a silent default would
+// drop the operator's proxy or TLS profile without a trace.
 func newSession(st *store.Store) (*xapi.Session, error) {
-	ua, _ := st.GetSetting(store.SettingUserAgent, "")
-	proxy, _ := st.GetSetting(store.SettingProxy, "")
-	txID, _ := st.GetSetting(store.SettingTxID, "")
-	profile, _ := st.GetSetting(store.SettingClientProfile, "")
-	return xapi.NewSession(ua, proxy, txID, profile)
+	keys := []string{store.SettingUserAgent, store.SettingProxy, store.SettingTxID, store.SettingClientProfile}
+	vals := make([]string, len(keys))
+	for i, k := range keys {
+		v, err := st.GetSetting(k, "")
+		if err != nil {
+			return nil, fmt.Errorf("read setting %s: %w", k, err)
+		}
+		vals[i] = v
+	}
+	return xapi.NewSession(vals[0], vals[1], vals[2], vals[3])
+}
+
+// applyStoredQueryIDs loads the persisted queryId overrides into the session,
+// so a restart keeps the last refresh. A read failure is returned rather than
+// starting on the embedded queryIds without notice.
+func applyStoredQueryIDs(st *store.Store, sess *xapi.Session) error {
+	ids, err := st.AllQueryIDs()
+	if err != nil {
+		return fmt.Errorf("load query ids: %w", err)
+	}
+	if len(ids) > 0 {
+		sess.SetQueryIDs(ids)
+	}
+	return nil
 }
 
 // homeAccount returns the source of the account whose cookies load x.com/home:
