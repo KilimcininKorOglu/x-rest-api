@@ -47,14 +47,12 @@
         <td data-label="Last used" class="mono nowrap">{{with .LastUsedAt}}<time datetime="{{iso .}}">{{clock .}}<span class="sub">{{day .}}</span></time>{{else}}<span class="muted">Never</span>{{end}}</td>
         <td data-label="Actions" class="actions">
           <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <details class="confirm">
-            <summary class="button danger">Delete</summary>
-            <form method="post" action="/admin/keys/{{.ID}}/delete" class="confirm-sheet">
-              <input type="hidden" name="csrf" value="{{$.CSRF}}">
-              <p>Delete key {{.Name}}? Callers using it get 401 at once.</p>
-              <button class="danger" type="submit">Yes, delete key</button>
-            </form>
-          </details>
+          <button class="danger" type="button" popovertarget="delete-key-{{.ID}}">Delete</button>
+          <form method="post" action="/admin/keys/{{.ID}}/delete" class="confirm-sheet" id="delete-key-{{.ID}}" popover>
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <p>Delete key {{.Name}}? Callers using it get 401 at once.</p>
+            <div class="confirm-actions"><button class="danger" type="submit">Yes, delete key</button><button class="ghost" type="button" popovertarget="delete-key-{{.ID}}" popovertargetaction="hide">Cancel</button></div>
+          </form>
         </td>
       </tr>
       {{else}}

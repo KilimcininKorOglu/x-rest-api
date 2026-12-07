@@ -42,14 +42,12 @@
         <td data-label="Actions" class="actions actions-stack">
           <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <details class="confirm">
-            <summary class="button danger">Delete</summary>
-            <form method="post" action="/admin/accounts/{{.ID}}/delete" class="confirm-sheet">
-              <input type="hidden" name="csrf" value="{{$.CSRF}}">
-              <p>Delete @{{.Label}}? This cannot be undone.</p>
-              <button class="danger" type="submit">Yes, delete @{{.Label}}</button>
-            </form>
-          </details>
+          <button class="danger" type="button" popovertarget="delete-account-{{.ID}}">Delete</button>
+          <form method="post" action="/admin/accounts/{{.ID}}/delete" class="confirm-sheet" id="delete-account-{{.ID}}" popover>
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <p>Delete @{{.Label}}? This cannot be undone.</p>
+            <div class="confirm-actions"><button class="danger" type="submit">Yes, delete @{{.Label}}</button><button class="ghost" type="button" popovertarget="delete-account-{{.ID}}" popovertargetaction="hide">Cancel</button></div>
+          </form>
         </td>
       </tr>
       {{else}}

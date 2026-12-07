@@ -163,10 +163,10 @@ func TestAccountsPageBarsShareOneScale(t *testing.T) {
 }
 
 // TestDeleteAsksWithoutJavaScript checks deleting an account or a key asks
-// first even with JavaScript off: every delete form sits inside a <details>
-// step the user opens before the delete button shows, and no inline on*
-// handler is left, because a browser without JavaScript ignores it and posts
-// the delete at once.
+// first even with JavaScript off: every delete form is a popover that a
+// Delete button opens (popovertarget, an HTML feature), so the delete button
+// shows only after that step, and no inline on* handler is left, because a
+// browser without JavaScript ignores it and posts the delete at once.
 func TestDeleteAsksWithoutJavaScript(t *testing.T) {
 	h := New(seededStore(t), nil, nil, nil)
 	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
@@ -184,7 +184,7 @@ func TestDeleteAsksWithoutJavaScript(t *testing.T) {
 				t.Fatal("no delete form; the seeded store holds an account and a key")
 			}
 			if bare > 0 {
-				t.Errorf("%d delete forms outside a <details> confirm step", bare)
+				t.Errorf("%d delete forms not behind a popover confirm step", bare)
 			}
 		})
 	}
@@ -203,20 +203,45 @@ func inlineHandlers(doc *html.Node) []string {
 	return out
 }
 
-// deleteForms counts the forms posting to a /delete action that sit inside a
-// <details> element (guarded) and those that do not (bare).
+// deleteForms counts the forms posting to a /delete action that are a popover
+// some button opens (guarded) and those that are not (bare).
 func deleteForms(doc *html.Node) (guarded, bare int) {
+	openers := popoverOpeners(doc)
 	for n := range doc.Descendants() {
 		if n.Type != html.ElementNode || n.Data != "form" || !strings.HasSuffix(attrOf(n, "action"), "/delete") {
 			continue
 		}
-		if insideDetails(n) {
+		if hasAttr(n, "popover") && openers[attrOf(n, "id")] {
 			guarded++
 		} else {
 			bare++
 		}
 	}
 	return guarded, bare
+}
+
+// popoverOpeners maps each popover id to whether a button opens it: a button
+// naming it in popovertarget whose action is not "hide".
+func popoverOpeners(doc *html.Node) map[string]bool {
+	out := map[string]bool{}
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "button" || !hasAttr(n, "popovertarget") {
+			continue
+		}
+		if attrOf(n, "popovertargetaction") != "hide" {
+			out[attrOf(n, "popovertarget")] = true
+		}
+	}
+	return out
+}
+
+func hasAttr(n *html.Node, key string) bool {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return true
+		}
+	}
+	return false
 }
 
 func attrOf(n *html.Node, key string) string {
@@ -226,15 +251,6 @@ func attrOf(n *html.Node, key string) string {
 		}
 	}
 	return ""
-}
-
-func insideDetails(n *html.Node) bool {
-	for p := n.Parent; p != nil; p = p.Parent {
-		if p.Type == html.ElementNode && p.Data == "details" {
-			return true
-		}
-	}
-	return false
 }
 
 // TestRequestPathsBreakAtSeparators checks a logged request breaks only after
