@@ -283,8 +283,11 @@ code.secret {
 /* ---- rotation map ------------------------------------------------------ */
 
 .panel.pool { padding: 0; }
+/* The map's text sits on whole-pixel line heights (24px, 16px), so every
+   track row starts on a whole pixel: a line at a half pixel draws soft edges
+   that darken where two stations' segments overlap. */
 .summary {
-  display: flex; flex-wrap: wrap; gap: 8px 32px;
+  display: flex; flex-wrap: wrap; gap: 8px 32px; line-height: 24px;
   padding: 16px 24px; border-bottom: 1px solid var(--rule); color: var(--muted);
 }
 .summary strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; margin-right: 4px; }
@@ -301,11 +304,14 @@ code.secret {
    full width for its stations. */
 @container (max-width: 760px) {
   .line { grid-template-columns: 1fr; }
-  /* On a phone the trunk keeps each capped or disabled account's name and
-     link but sets the name on the line beside its station, like a station
-     sign, and drops the note (the shape already says which). A trunk row is
-     then one station high, so the op lines with their lock times reach the
-     first screen. The note stays for screen readers. */
+  /* On a narrow map (a phone, or a 960px window beside the rail) the trunk
+     keeps each capped or disabled account's name and link but sets the name
+     on the line beside its station, like a station sign, and drops the note
+     (the shape already says which). A trunk row is then one station high, so
+     the op lines with their lock times reach the first screen. Its rows
+     carry no text below the stations, so they sit 8px apart. The note
+     stays for screen readers. */
+  .line-trunk .track { row-gap: 8px; }
   .line-trunk .st-labeled { padding-right: 8px; }
   .line-trunk .st-labeled a { flex-direction: row; align-items: center; }
   .line-trunk .st-label { padding: 0 4px; background: var(--surface); font-size: 12px; line-height: 16px; }
@@ -314,34 +320,40 @@ code.secret {
   }
 }
 
-.line-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-family: var(--mono); overflow-wrap: anywhere; }
+.line-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; line-height: 24px; font-family: var(--mono); overflow-wrap: anywhere; }
 .line-trunk .line-name { font-family: inherit; font-size: 15px; }
 .chip { width: 24px; height: 8px; border-radius: 4px; background: var(--line); flex: none; }
 .family {
   flex-basis: 100%; padding-left: 32px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
 }
 
-/* Each station draws the line from its own centre (8px padding + half the
-   16px icon) to the next station's centre (16px past its own box). A wrapped
-   row therefore starts exactly at a station and ends with a 16px stub that
-   says the line goes on; the last station draws nothing, so the true end of
-   the line is a station. The track's right padding holds that stub inside
-   the box. */
-.track { list-style: none; margin: 0; padding: 0 16px 0 0; display: flex; flex-wrap: wrap; row-gap: 16px; }
+/* Each station draws the line from the previous station's centre (16px
+   before its own box) to the next station's centre (16px past its box); the
+   icon's centre sits 16px into the box (8px padding + half the 16px icon).
+   So a row that wraps ends and the next row starts with the same 24px of
+   line beyond the icon, which says the line goes on. The first station draws
+   from its own centre and the last stops at its centre, so a line starts and
+   ends at a station; a line of one station draws nothing. The track's
+   padding holds both stubs inside the box. */
+.track { list-style: none; margin: 0; padding: 0 16px; display: flex; flex-wrap: wrap; row-gap: 16px; }
 .st { position: relative; padding: 0 8px; }
 .st::before {
-  content: ""; position: absolute; left: 16px; right: -16px; top: 6px; height: 4px; background: var(--line);
+  content: ""; position: absolute; left: -16px; right: -16px; top: 6px; height: 4px; background: var(--line);
 }
-.st:last-child::before { display: none; }
+.st:first-child::before { left: 16px; }
+.st:last-child::before { right: auto; width: 32px; }
+.st:only-child::before { display: none; }
+/* The link sits above every station's line, so a stub reaching back into the
+   previous box never crosses that station's name. */
 .st a {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
   color: var(--line); text-decoration: none; border-radius: 4px;
 }
 .st-disabled a { color: var(--muted); }
 .st-labeled { padding-right: 24px; }
-.st-text { display: flex; flex-direction: column; color: var(--ink); font-size: 12px; white-space: nowrap; }
+.st-text { display: flex; flex-direction: column; color: var(--ink); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .st-label { font-size: 13px; font-weight: 600; }
 .st a:hover .st-label { text-decoration: underline; text-underline-offset: 3px; }
 .st-note { display: flex; align-items: center; gap: 8px; color: var(--muted); }
