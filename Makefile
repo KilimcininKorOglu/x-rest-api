@@ -3,7 +3,7 @@ BINARY := bin/x-rest-api
 # they never leak into the module's build, vet, or test runs.
 PKG := $(shell go list ./... | grep -v /helper-projects/)
 
-.PHONY: build run test vet fmt tidy clean
+.PHONY: build run test vet fmt tidy clean docs-spec
 
 build: ## Compile the server binary into bin/
 	go build -o $(BINARY) ./cmd/x-rest-api
@@ -13,6 +13,9 @@ run: ## Run the server (reads .env)
 
 test: ## Run tests with the cache disabled
 	go test -count=1 $(PKG)
+
+docs-spec: ## Regenerate docs/public/openapi*.json from the route tables
+	go test -count=1 -run '^TestDocsSpecUpToDate$$' ./internal/server/ -update
 
 vet: ## Run go vet
 	go vet $(PKG)
