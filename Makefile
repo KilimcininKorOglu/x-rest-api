@@ -9,7 +9,7 @@ PKG := $(shell go list ./... | grep -v -e /helper-projects/ -e /docs/)
 build: ## Compile the server binary into bin/
 	go build -o $(BINARY) ./cmd/x-rest-api
 
-run: ## Run the server (reads .env)
+run: ## Run the server (PORT and DB_PATH come from the shell; .env is not loaded)
 	go run ./cmd/x-rest-api
 
 test: ## Run tests with the cache disabled
