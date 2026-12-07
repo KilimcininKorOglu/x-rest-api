@@ -351,7 +351,7 @@ curl -H "Authorization: Bearer $KEY" \
   account; a transient error or a rate limit leaves it enabled.
 - **API Keys** — create (shown once, viewable later), toggle, delete; set write
   permission and bound account.
-- **Logs** — every `/v1` request (method, path, status, upstream status, latency,
+- **Logs** — every `/v1` and `/2` request (method, path, status, upstream status, latency,
   account, key, IP, error) with path filter and paging.
 - **Query IDs** — refresh each operation's `queryId` live from the x.com client
   bundle (they rotate on web releases); overrides persist and win over the
