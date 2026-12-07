@@ -181,7 +181,7 @@ in `q` are never duplicated.
 
 ```bash
 curl -H "Authorization: Bearer $KEY" \
-  "http://localhost:8430/v1/search?from=naval&min_faves=500&has_links=true&since=2024-01-01"
+  "http://localhost:8430/v1/search?from=example_user&min_faves=500&has_links=true&since=2024-01-01"
 ```
 
 Writes (need `enable_writes` on in Settings AND a key with write permission AND a
@@ -236,8 +236,8 @@ specific account):
 | `POST /v1/account/password`               | `{"current_password": "...", "new_password": "..."}`                             | change your password (may rotate the session; re-capture cookies) |
 
 ```bash
-curl -H "Authorization: Bearer $KEY" http://localhost:8430/v1/users/naval
-curl -H "Authorization: Bearer $KEY" -H "X-Account: main" http://localhost:8430/v1/home
+curl -H "Authorization: Bearer $KEY" http://localhost:8430/v1/users/example_user
+curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" http://localhost:8430/v1/home
 ```
 
 ## API docs (OpenAPI)
@@ -332,9 +332,9 @@ problem-details error body:
 
 ```bash
 curl -H "Authorization: Bearer $KEY" \
-  "http://localhost:8430/2/users/by/username/jack?user.fields=created_at,public_metrics,verified"
+  "http://localhost:8430/2/users/by/username/example_user?user.fields=created_at,public_metrics,verified"
 curl -H "Authorization: Bearer $KEY" \
-  "http://localhost:8430/2/tweets/20?tweet.fields=created_at,public_metrics&expansions=author_id&user.fields=username"
+  "http://localhost:8430/2/tweets/1234567890123456789?tweet.fields=created_at,public_metrics&expansions=author_id&user.fields=username"
 ```
 
 ## Admin panel
