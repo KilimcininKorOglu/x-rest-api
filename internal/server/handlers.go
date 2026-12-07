@@ -886,8 +886,17 @@ func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
 	}
 	s.serveRead(w, r, false, "TranslateTweet", func(c *xapi.XClient) (any, string, error) {
 		t, err := c.TranslateTweet(id)
-		return t, "", err
+		return t, "", translationErr(err)
 	})
+}
+
+// translationErr maps a missing tweet to errNotFound, so the client gets a 404
+// instead of a 502 and no account is cooled down for it.
+func translationErr(err error) error {
+	if errors.Is(err, xapi.ErrTweetNotFound) {
+		return errNotFound
+	}
+	return err
 }
 
 // commaVals reads a comma-separated query param into a trimmed, non-empty slice.

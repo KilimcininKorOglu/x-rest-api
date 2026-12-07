@@ -2,13 +2,33 @@ package server
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"x-rest-api/internal/xapi"
 )
+
+// TestTranslationErrMapsMissingTweet checks a missing tweet becomes the 404
+// errNotFound and other errors pass through unchanged.
+func TestTranslationErrMapsMissingTweet(t *testing.T) {
+	missing := fmt.Errorf("TranslateTweet 1: %w", xapi.ErrTweetNotFound)
+	if got := translationErr(missing); !errors.Is(got, errNotFound) {
+		t.Errorf("translationErr(missing) = %v, want errNotFound", got)
+	}
+	other := errors.New("upstream down")
+	if got := translationErr(other); got != other {
+		t.Errorf("translationErr(other) = %v, want it unchanged", got)
+	}
+	if got := translationErr(nil); got != nil {
+		t.Errorf("translationErr(nil) = %v, want nil", got)
+	}
+}
 
 // TestTweetTranslationRefusesNonNumericID checks an id carrying path or column
 // syntax is answered 400 before any account or upstream call is made: the zero
