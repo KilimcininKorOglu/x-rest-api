@@ -219,6 +219,8 @@ specific account):
 | `DELETE /v1/lists/{id}/members/{userId}`  | none                                                                             | remove a member from a list                                       |
 | `POST /v1/lists/{id}/mute`                | none                                                                             | mute a list                                                       |
 | `DELETE /v1/lists/{id}/mute`              | none                                                                             | unmute a list                                                     |
+| `POST /v1/communities/{id}/join`          | none                                                                             | join an open community                                            |
+| `DELETE /v1/communities/{id}/join`        | none                                                                             | leave a community                                                 |
 | `POST /v1/lists/{id}/subscribe`           | none                                                                             | subscribe to a list                                               |
 | `DELETE /v1/lists/{id}/subscribe`         | none                                                                             | unsubscribe from a list                                           |
 | `POST /v1/dm/conversations/{id}/messages` | `{"text": "..."}`                                                                | send a direct message into a conversation                         |

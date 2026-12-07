@@ -107,6 +107,52 @@ func assertListFollowing(t *testing.T, c *XClient, id string, want bool) {
 	}
 }
 
+// TestLiveWriteCommunityJoin joins an open community the account is not a
+// member of, checks the community reports the account as a member, then leaves
+// and checks it no longer does. A community the account already belongs to is
+// left alone, so the test never removes a membership it did not add.
+func TestLiveWriteCommunityJoin(t *testing.T) {
+	c, _ := liveWriteClient(t)
+	id := liveCommunityIDs[len(liveCommunityIDs)-1]
+	if communityIsMember(t, c, id) {
+		t.Skipf("account already belongs to community %s; not touching it", id)
+	}
+	if err := c.JoinCommunity(id); err != nil {
+		t.Fatalf("JoinCommunity: %v", err)
+	}
+	left := false
+	t.Cleanup(func() {
+		if !left {
+			if err := c.LeaveCommunity(id); err != nil {
+				t.Errorf("cleanup LeaveCommunity(%s): %v", id, err)
+			}
+		}
+	})
+	if !communityIsMember(t, c, id) {
+		t.Errorf("community %s is_member = false after JoinCommunity", id)
+	}
+	if err := c.LeaveCommunity(id); err != nil {
+		t.Fatalf("LeaveCommunity: %v", err)
+	}
+	left = true
+	if communityIsMember(t, c, id) {
+		t.Errorf("community %s is_member = true after LeaveCommunity", id)
+	}
+}
+
+func communityIsMember(t *testing.T, c *XClient, id string) bool {
+	t.Helper()
+	res, err := c.CallRaw("CommunityQuery", map[string]any{"communityId": id}, "", 0)
+	if err != nil {
+		t.Fatalf("CommunityQuery: %v", err)
+	}
+	r := asMap(dig(res, "data", "communityResults", "result"))
+	if _, ok := r["is_member"]; !ok {
+		t.Fatalf("CommunityQuery(%s) has no is_member field", id)
+	}
+	return asBool(r["is_member"])
+}
+
 // TestLiveWritePin pins one of the account's own tweets that is not pinned
 // yet, checks the profile shows it pinned, then puts back the tweet pinned
 // before (or unpins when there was none), so the profile is left as it was. It

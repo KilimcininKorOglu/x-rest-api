@@ -147,6 +147,30 @@ func (c *XClient) UnpinTweet(tweetID string) error {
 	return err
 }
 
+// JoinCommunity makes the account a member of an open community.
+func (c *XClient) JoinCommunity(id string) error {
+	return c.communityMembership("JoinCommunity", "community_join", id)
+}
+
+// LeaveCommunity removes the account from a community.
+func (c *XClient) LeaveCommunity(id string) error {
+	return c.communityMembership("LeaveCommunity", "community_leave", id)
+}
+
+// communityMembership runs a join or leave op. x.com answers with the
+// community under data.<key>; a reply without it is a refusal (for example a
+// community that needs moderator approval), never a silent success.
+func (c *XClient) communityMembership(op, key, id string) error {
+	payload, err := c.call(op, map[string]any{"communityId": id})
+	if err != nil {
+		return err
+	}
+	if asMap(dig(payload, "data", key)) == nil {
+		return fmt.Errorf("%s: %s", op, responseErr(payload))
+	}
+	return nil
+}
+
 // DraftTweets returns the account's saved drafts, newest first, as the raw
 // GraphQL response (viewer.draft_list).
 func (c *XClient) DraftTweets() (map[string]any, error) {

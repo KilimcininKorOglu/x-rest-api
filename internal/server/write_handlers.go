@@ -578,6 +578,14 @@ func (s *Server) unmuteList(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "UnmuteList", "unmuted", (*xapi.XClient).UnmuteList)
 }
 
+func (s *Server) joinCommunity(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "JoinCommunity", "joined", (*xapi.XClient).JoinCommunity)
+}
+
+func (s *Server) leaveCommunity(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "LeaveCommunity", "left", (*xapi.XClient).LeaveCommunity)
+}
+
 func (s *Server) subscribeList(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "ListSubscribe", "subscribed", (*xapi.XClient).SubscribeList)
 }
