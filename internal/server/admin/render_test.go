@@ -131,6 +131,34 @@ func TestMapStationsLinkToAccountRows(t *testing.T) {
 	}
 }
 
+// TestAccountsPageBarsShareOneScale checks the Accounts page draws lock bars on
+// the same scale as the map: the longest lock rounded up to 15 minutes. A 16-
+// and a 30-minute lock share a 30-minute scale, so their bars are 16/30 (53)
+// and full (100); a page clamped at 15 minutes would draw both full.
+func TestAccountsPageBarsShareOneScale(t *testing.T) {
+	st, accID := signedInStore(t)
+	other, err := st.CreateAccount("example_user2", "token-2", "ct0-2", true)
+	if err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+	now := time.Now()
+	if err := st.LockAccountOp(accID, "SearchTimeline", now.Add(16*time.Minute)); err != nil {
+		t.Fatalf("LockAccountOp: %v", err)
+	}
+	if err := st.LockAccountOp(other, "UserTweets", now.Add(30*time.Minute)); err != nil {
+		t.Fatalf("LockAccountOp: %v", err)
+	}
+	h := New(st, nil, nil, nil)
+
+	body := get(h, "/accounts", &http.Cookie{Name: sessionCookie, Value: sessionA}, nil).Body.String()
+
+	for _, want := range []string{`<rect width="53" height="4"/>`, `<rect width="100" height="4"/>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("accounts page lacks bar %s", want)
+		}
+	}
+}
+
 // TestPagesRenderEveryPostFormWithSessionToken renders every signed-in page
 // with data and checks each POST form carries this session's CSRF token. A
 // form without it is refused by csrfGuard, so the button it holds would
