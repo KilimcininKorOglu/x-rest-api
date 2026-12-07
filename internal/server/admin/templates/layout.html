@@ -20,7 +20,7 @@
     <a href="/admin/query-ids" class="{{if eq .Active "queryids"}}active{{end}}">Query IDs</a>
     <a href="/admin/settings" class="{{if eq .Active "settings"}}active{{end}}">Settings</a>
   </nav>
-  <a class="btn ghost" href="/admin/logout">Logout</a>
+  <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">Logout</button></form>
 </header>
 {{end}}
 <main>

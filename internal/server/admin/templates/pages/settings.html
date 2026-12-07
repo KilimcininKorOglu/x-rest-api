@@ -2,6 +2,7 @@
 <h1>Settings</h1>
 <div class="card">
   <form method="post" action="/admin/settings">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <label><input type="checkbox" name="enable_writes" {{if .EnableWrites}}checked{{end}}> Enable write mutations (posts/likes/reposts)</label>
     <p class="muted">Applies immediately. Writes still require a key with write permission and a specific account.</p>
 

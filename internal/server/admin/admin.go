@@ -55,12 +55,16 @@ func (h *Handler) Router() http.Handler {
 		// Every panel response is operator data behind a session cookie, and a
 		// redirect here depends on the session, so none of it may be cached.
 		ar.Use(noStore)
+		// Every POST below changes state, so each must prove it came from a
+		// panel page; see csrf.go.
+		ar.Use(h.csrfGuard)
 
 		getHead(ar, "/setup", h.setupForm)
 		ar.Post("/setup", h.setupSubmit)
 		getHead(ar, "/login", h.loginForm)
 		ar.Post("/login", h.loginSubmit)
-		getHead(ar, "/logout", h.logout)
+		// Logout is a POST: a GET could be fired by any image tag on any site.
+		ar.Post("/logout", h.logout)
 
 		ar.Group(func(pr chi.Router) {
 			pr.Use(h.requireAuth)

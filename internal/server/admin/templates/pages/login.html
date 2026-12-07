@@ -4,6 +4,7 @@
     <img class="auth-logo" src="/favicon.svg" width="56" height="56" alt="">
     <h1>Sign in</h1>
     <form method="post" action="/admin/login">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
       <label>Username</label>
       <input type="text" name="username" autocomplete="username" required autofocus>
       <label>Password</label>

@@ -5,6 +5,7 @@
   <h2>Add account</h2>
   <p class="muted">The label is read from the cookies: x.com is asked which account they belong to, and the handle it reports becomes the label.</p>
   <form method="post" action="/admin/accounts">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="row">
       <div><label>auth_token cookie</label><input type="text" name="auth_token" required></div>
       <div><label>ct0 cookie</label><input type="text" name="ct0" required></div>
@@ -30,9 +31,9 @@
         </td>
         <td class="mono">{{tsp .LastUsedAt}}</td>
         <td class="actions">
-          <form method="post" action="/admin/accounts/{{.ID}}/test"><button class="ghost" type="submit">Test</button></form>
-          <form method="post" action="/admin/accounts/{{.ID}}/toggle"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <form method="post" action="/admin/accounts/{{.ID}}/delete" onsubmit="return confirm('Delete account @{{.Label}}?')"><button class="danger" type="submit">Delete</button></form>
+          <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test</button></form>
+          <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+          <form method="post" action="/admin/accounts/{{.ID}}/delete" onsubmit="return confirm('Delete account @{{.Label}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
         </td>
       </tr>
       {{else}}

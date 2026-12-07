@@ -111,6 +111,7 @@ func (h *Handler) baseData(w http.ResponseWriter, r *http.Request, data map[stri
 	if f := readFlash(w, r); f != nil {
 		data["Flash"] = f
 	}
+	data["CSRF"] = h.csrfToken(w, r)
 	return data
 }
 

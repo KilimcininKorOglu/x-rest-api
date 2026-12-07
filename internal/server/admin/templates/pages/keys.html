@@ -12,6 +12,7 @@
 <div class="card">
   <h2>Create key</h2>
   <form method="post" action="/admin/keys">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="row">
       <div><label>Name</label><input type="text" name="name" placeholder="e.g. reader" required></div>
       <div><label>Bound account (for writes / scoped reads)</label>
@@ -44,8 +45,8 @@
         <td>{{index $.AccountLabels (did .BoundAccountID)}}</td>
         <td class="mono">{{tsp .LastUsedAt}}</td>
         <td class="actions">
-          <form method="post" action="/admin/keys/{{.ID}}/toggle"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
-          <form method="post" action="/admin/keys/{{.ID}}/delete" onsubmit="return confirm('Delete key {{.Name}}?')"><button class="danger" type="submit">Delete</button></form>
+          <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+          <form method="post" action="/admin/keys/{{.ID}}/delete" onsubmit="return confirm('Delete key {{.Name}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
         </td>
       </tr>
       {{else}}

@@ -5,6 +5,7 @@
     <h1>Initial setup</h1>
     <p class="muted">No admin exists yet. Create the first admin account.</p>
     <form method="post" action="/admin/setup">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
       <label>Username</label>
       <input type="text" name="username" autocomplete="username" required autofocus>
       <label>Password</label>

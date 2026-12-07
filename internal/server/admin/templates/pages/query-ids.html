@@ -8,6 +8,7 @@
     <span class="mono">variables</span> stay from <span class="mono">ops.json</span>.
   </p>
   <form method="post" action="/admin/query-ids/refresh">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <button type="submit">Refresh from x.com</button>
   </form>
 </div>
