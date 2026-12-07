@@ -1,7 +1,8 @@
 BINARY := bin/x-rest-api
-# Exclude helper-projects/ (reference-only projects, some with loose .go files) so
-# they never leak into the module's build, vet, or test runs.
-PKG := $(shell go list ./... | grep -v /helper-projects/)
+# Exclude helper-projects/ (reference-only projects, some with loose .go files)
+# and docs/ (its node_modules ships third-party Go packages, which go list does
+# not skip) so they never leak into the module's build, vet, or test runs.
+PKG := $(shell go list ./... | grep -v -e /helper-projects/ -e /docs/)
 
 .PHONY: build run test vet fmt tidy clean docs-spec
 
