@@ -1,6 +1,8 @@
-// Package admin is the htmx dark-mode admin panel served at /admin. It manages
-// every runtime setting: X.com accounts (cookies), API keys, request logs, and
-// global settings. Auth is a first-run setup wizard plus session cookies.
+// Package admin is the htmx admin panel served at /admin. Its first page draws
+// the rotation pool as a transit map (railmap.go); the other pages manage every
+// runtime setting: X.com accounts (cookies), API keys, request logs, query ids
+// and global settings. Auth is a first-run setup page plus session cookies, and
+// every POST carries a CSRF token (csrf.go).
 package admin
 
 import (

@@ -1,7 +1,7 @@
 # x-rest-api
 
 Read/write HTTP REST API over x.com (Twitter)'s private GraphQL surface, in Go,
-with an htmx dark-mode admin panel. Multi-account cookie rotation, API-key
+with an htmx admin panel. Multi-account cookie rotation, API-key
 management, and full request logging. Everything shares one port: `/v1` is the
 native API, `/2` mirrors the official X API v2 request/response shape, and
 `/admin` is the panel.
@@ -346,15 +346,21 @@ curl -H "Authorization: Bearer $KEY" \
 
 ## Admin panel
 
-- **Dashboard** — account/key/request counts and recent requests.
-- **Accounts** — add/enable/disable/delete accounts; shows status and active
-  per-op locks (which operations each account is cooling down on). **Test** runs
+- **Rotation map** — the account pool drawn as a transit map: one station per
+  account, an **All operations** line, and one line per operation with a locked
+  account, each lock with its time left. A station's shape gives its state
+  (ready, locked, capped for the day, disabled), and a click opens that
+  account on **Accounts**. A summary counts enabled and capped accounts, locked
+  operations and server errors of the last 24 hours; map and summary refresh
+  every 30 seconds. Recent requests are listed below.
+- **Accounts** — add/enable/disable/delete accounts; shows state and active
+  per-op locks (which operations each account is cooling down on). **Test cookies** runs
   one account-scoped read and reports the handle the cookies identify, so a dead
   cookie surfaces before a user request hits it. A real auth failure disables the
   account; a transient error or a rate limit leaves it enabled.
-- **API Keys** — create (shown once, viewable later), toggle, delete; set write
-  permission and bound account.
-- **Logs** — every `/v1` and `/2` request (method, path, status, upstream status, latency,
+- **API keys** — create (shown at the top once, viewable later in the table),
+  toggle, delete; set write permission and bound account.
+- **Request log** — every `/v1` and `/2` request (method, path, status, upstream status, latency,
   account, key, IP, error) with path filter and paging.
 - **Query IDs** — refresh each operation's `queryId` live from the x.com client
   bundle (they rotate on web releases); overrides persist and win over the
@@ -452,7 +458,7 @@ internal/apiv2           X API v2 envelope + field-selection/expansion engine
 internal/server          /v1 and /2 routers, API-key + logging middleware,
                          rotation pool, /openapi.json + /openapi-v2.json,
                          vendored Swagger UI /docs
-internal/server/admin    htmx dark-mode panel (templates + static, go:embed)
+internal/server/admin    htmx admin panel and rotation map (templates + static, go:embed)
 ```
 
 ## License

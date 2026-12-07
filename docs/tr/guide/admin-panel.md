@@ -1,30 +1,47 @@
 # Yönetim paneli
 
-Yönetim paneli `/admin` adresindedir ve API ile aynı portta çalışır. İlk ziyarette bir kurulum sihirbazı açılır ve admin hesabını oluşturur. Sonraki her ziyarette bu hesabın kullanıcı adı ve şifresi sorulur. Panel arayüzü İngilizcedir. Bu sayfa paneldeki adları aynen kullanır.
+Yönetim paneli `/admin` adresindedir ve API ile aynı portta çalışır. İlk ziyarette bir kurulum sayfası açılır ve admin hesabını oluşturur. Sonraki her ziyarette bu hesabın kullanıcı adı ve şifresi sorulur. Panel arayüzü İngilizcedir. Bu sayfa paneldeki adları aynen kullanır.
 
-## Dashboard
+Geniş ekranda sayfalar soldaki menüde listelenir. Telefonda sayfalar üstteki **Menu** düğmesinin altındadır. Tablolar da telefonda her satır için bir karta dönüşür.
 
-Hesap, key ve istek sayılarını ve son istekleri gösterir.
+## Rotation map
+
+İlk sayfa hesap havuzunu bir metro hat haritası olarak çizer. Her hesap bir duraktır ve duraklar hesap id'sine göre sıralanır. **All operations** hattı bütün hesapları gösterir. Bu hattın altında, kilitli bir hesabı olan her işlem kendi hattını alır. Hattın rengi işlemin türünü gösterir: arama, kullanıcılar, zaman akışları, tweet'ler ve diğerleri.
+
+Bir durağın şekli durumunu gösterir. Bu yüzden durum renk olmadan da okunur:
+
+| Şekil | Durum |
+|---|---|
+| Dolu nokta | Hazır |
+| Halka | O işlemde kilitli |
+| Yarısı dolu nokta | Günlük istek sınırına ulaştı. Hesap UTC gece yarısına kadar dinlenir. |
+| Üstü çizili halka | Devre dışı |
+
+Kilitli bir durak hesabı, kalan süreyi ve kilidin açılacağı saati gösterir. Durağın çubuğu 15 dakika veya daha fazla kalan sürede doludur. Günlük sınırdaki ve devre dışı hesapların adı yalnızca **All operations** hattında yazar. Günlük sınırdaki veya devre dışı bir hesabın tuttuğu kilit hat çizmez. Çünkü rotasyon bu hesapları hiçbir işlem için kullanmaz.
+
+Bir durağa tıklayınca **Accounts** sayfasında o hesabın satırı açılır.
+
+Haritanın üstündeki özet şunları sayar: etkin hesaplar, bugün sınıra ulaşan hesaplar, kilitli işlemler ve son 24 saatteki sunucu hataları. Harita ve özet 30 saniyede bir yenilenir. Son yenilemenin saati haritanın altında görünür. En son 10 istek aşağıda listelenir.
 
 ## Accounts
 
 Bir hesabı `auth_token` ve `ct0` cookie'leriyle eklersiniz. Panel hesabın kullanıcı adını cookie'lerden okur ve hesabı bu adla kaydeder. `X-Account` header'ında kullanılan etiket bu addır.
 
-Tabloda her hesabın durumu, son kullanım zamanı ve **Locked ops** sütunu görünür. Bu sütun, hesabın beklemede olduğu işlemleri listeler.
+Her satır şunları gösterir: hesabın durumu, x.com'un bildirdiği hata, **Locked operations** sütunu ve her kilidin kalan süresi, son kullanım zamanı.
 
-**Test** düğmesi hesaba özel bir okuma çalıştırır ve cookie'lerin ait olduğu kullanıcı adını gösterir. Böylece geçersiz bir cookie, gerçek bir istek ona ulaşmadan fark edilir. Gerçek bir kimlik doğrulama hatası hesabı devre dışı bırakır. Geçici bir hata veya rate limit hesabı etkin bırakır.
+**Test cookies** düğmesi hesaba özel bir okuma çalıştırır ve cookie'lerin ait olduğu kullanıcı adını gösterir. Böylece geçersiz bir cookie, gerçek bir istek ona ulaşmadan fark edilir. Gerçek bir kimlik doğrulama hatası hesabı devre dışı bırakır. Geçici bir hata veya rate limit hesabı etkin bırakır.
 
-## API Keys
+## API keys
 
-Key oluşturur, etkinleştirir, devre dışı bırakır ve silersiniz. Yeni key bir kez gösterilir ve daha sonra da görüntülenebilir. Her key'e yazma izni verebilir ve key'i bir hesaba bağlayabilirsiniz. Ayrıntılar için [Kimlik doğrulama](./authentication) sayfasına bakın.
+Key oluşturur, etkinleştirir, devre dışı bırakır ve silersiniz. Yeni key oluşturulduktan sonra sayfanın üstünde gösterilir. Key tabloda da görünür kalır. Her key'e yazma izni verebilir ve key'i bir hesaba bağlayabilirsiniz. Ayrıntılar için [Kimlik doğrulama](./authentication) sayfasına bakın.
 
-## Logs
+## Request log
 
 Her `/v1` ve `/2` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz.
 
 ## Query IDs
 
-x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh** düğmesi güncel id'leri x.com'un istemci paketinden okur ve kaydeder. Kaydedilen id, binary'nin içindeki id'nin yerine geçer.
+x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketinden okur ve kaydeder. Kaydedilen id, binary'nin içindeki id'nin yerine geçer.
 
 Yenileme her işlemin feature flag'lerini de okur ve binary'nin henüz bilmediği flag'leri ekler. Bu, `336` kodlu eski feature flag hatalarını giderir. Bir `336` hatası yenilemeyi kendiliğinden de başlatır.
 
@@ -34,9 +51,9 @@ Yenileme için en az bir etkin hesap gerekir. Çünkü x.com istemci paketini ya
 
 | Ayar | Etkisi | Ne zaman uygulanır |
 |---|---|---|
-| Enable writes | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır. | Hemen |
-| Enable public fallback | Ayrıntılar için [Public fallback](./accounts#public-fallback) bölümüne bakın. Varsayılan olarak kapalıdır. | Hemen |
-| Log retention | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez. | Saatlik temizlikte |
+| Allow write requests | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır. | Hemen |
+| Allow the public no-account fallback | Ayrıntılar için [Public fallback](./accounts#public-fallback) bölümüne bakın. Varsayılan olarak kapalıdır. | Hemen |
+| Log retention in days | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez. | Saatlik temizlikte |
 | Daily request cap per account | Hesap başına UTC günündeki okuma sayısı. `0` sınır olmadığı anlamına gelir. | Hemen |
 | Proxy URL | x.com'a giden her isteği bu proxy üzerinden gönderir. | Yeniden başlatmadan sonra |
 | User-Agent override | Varsayılan User-Agent yerine geçer. TLS profiliyle eşleşmesi için boş bırakın. | Yeniden başlatmadan sonra |

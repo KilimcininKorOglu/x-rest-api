@@ -1,30 +1,47 @@
 # Admin panel
 
-The admin panel is at `/admin`, on the same port as the API. The first visit shows a setup wizard that creates the admin account. Every later visit asks for its username and password.
+The admin panel is at `/admin`, on the same port as the API. The first visit shows a setup page that creates the admin account. Every later visit asks for its username and password.
 
-## Dashboard
+On a wide screen the pages are listed in a rail on the left. On a phone they are under the **Menu** button at the top, and tables turn into one card per row.
 
-Counts of accounts, keys and requests, and the most recent requests.
+## Rotation map
+
+The first page draws the account pool as a transit map. Each account is a station, in account id order. The **All operations** line shows every account. Below it, each operation that has a locked account gets its own line, coloured by the kind of operation (search, users, timelines, tweets and others).
+
+A station's shape gives its state, so it reads without colour:
+
+| Shape | State |
+|---|---|
+| Filled dot | Ready |
+| Ring | Locked on that operation |
+| Half-filled dot | Daily request cap reached; rests until midnight UTC |
+| Struck ring | Disabled |
+
+A locked station shows the account, the time left and the time it unlocks; its bar is full at 15 minutes or more. Capped and disabled accounts are named on the **All operations** line only. A lock held by a capped or disabled account draws no line, because rotation does not use those accounts for any operation.
+
+Click a station to open that account's row on **Accounts**.
+
+Above the map, a summary counts the enabled accounts, the accounts capped today, the locked operations and the server errors of the last 24 hours. The map and the summary refresh every 30 seconds, and the time of the last refresh is shown under the map. The 10 most recent requests are listed below.
 
 ## Accounts
 
 Add an account with its `auth_token` and `ct0` cookies. The panel reads the account's handle from the cookies and stores the account under it; that handle is the label for `X-Account`.
 
-The table shows each account's status, last use and **locked ops**: the operations the account is cooling down on.
+Each row shows the account's state, any error x.com reported, its **Locked operations** with the time left on each, and its last use.
 
-**Test** runs one account-scoped read and reports the handle the cookies belong to, so a dead cookie shows up before a user request hits it. A real authentication failure disables the account. A temporary error or a rate limit leaves it enabled.
+**Test cookies** runs one account-scoped read and reports the handle the cookies belong to, so a dead cookie shows up before a user request hits it. A real authentication failure disables the account. A temporary error or a rate limit leaves it enabled.
 
-## API Keys
+## API keys
 
-Create, enable, disable and delete keys. A new key is shown once and can be viewed later. Each key can have write permission and a bound account. See [Authentication](./authentication).
+Create, enable, disable and delete keys. A new key is shown at the top of the page after it is created, and it stays visible in the table. Each key can have write permission and a bound account. See [Authentication](./authentication).
 
-## Logs
+## Request log
 
 Every `/v1` and `/2` request with its method, path, status, x.com status, latency, account, key, client IP and error. Filter by path and page through the records.
 
 ## Query IDs
 
-x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh** reads the current ids from x.com's client bundle and stores them. A stored id wins over the one built into the binary.
+x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundle and stores them. A stored id wins over the one built into the binary.
 
 The refresh also reads each operation's feature flags and adds the ones the binary does not know yet. This clears stale-features errors (code `336`), and a code `336` starts a refresh by itself.
 
@@ -34,9 +51,9 @@ The refresh needs at least one enabled account, because x.com serves its client 
 
 | Setting | Effect | Applies |
 |---|---|---|
-| Enable writes | Allows write endpoints. Off by default. | Immediately |
-| Enable public fallback | See [Public fallback](./accounts#public-fallback). Off by default. | Immediately |
-| Log retention | Days to keep request logs. `0` keeps them forever. | At the next hourly cleanup |
+| Allow write requests | Allows write endpoints. Off by default. | Immediately |
+| Allow the public no-account fallback | See [Public fallback](./accounts#public-fallback). Off by default. | Immediately |
+| Log retention in days | Days to keep request logs. `0` keeps them forever. | At the next hourly cleanup |
 | Daily request cap per account | Reads per account per UTC day. `0` means no cap. | Immediately |
 | Proxy URL | Sends every x.com request through this proxy. | After a restart |
 | User-Agent override | Replaces the default User-Agent. Leave empty to match the TLS profile. | After a restart |
