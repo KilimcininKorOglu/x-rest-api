@@ -52,10 +52,10 @@ func (p *Pool) underDailyCap(accts []store.Account) []store.Account {
 	if limit <= 0 {
 		return accts
 	}
-	today := store.DailyStamp(time.Now())
+	now := time.Now()
 	out := accts[:0:0]
 	for _, a := range accts {
-		if a.DailyDate == today && a.DailyCount >= limit {
+		if store.OverDailyCap(a, limit, now) {
 			continue
 		}
 		out = append(out, a)

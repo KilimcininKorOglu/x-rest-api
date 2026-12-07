@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -62,7 +63,7 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	avail, err := h.st.ListAvailableAccounts()
+	limit, err := h.dailyLimit()
 	if err != nil {
 		return nil, err
 	}
@@ -86,11 +87,37 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 		"Title":  "Dashboard",
 		"Active": "dashboard",
 		"Stats": map[string]int{
-			"Accounts": len(accs), "Available": len(avail), "Keys": len(keys), "Requests": reqs,
+			"Accounts": len(accs), "Available": readyCount(accs, limit, time.Now()), "Keys": len(keys), "Requests": reqs,
 		},
 		"Recent":        recent,
 		"AccountLabels": accLabels,
 	}, nil
+}
+
+// dailyLimit reads the per-account daily request cap. An unset value means 0,
+// no cap; a stored value that is not a number is an error, not "no cap".
+func (h *Handler) dailyLimit() (int, error) {
+	v, err := h.st.GetSetting(store.SettingDailyRequestLimit, "")
+	if err != nil || v == "" {
+		return 0, err
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("%s holds %q, not a number: %w", store.SettingDailyRequestLimit, v, err)
+	}
+	return n, nil
+}
+
+// readyCount counts the accounts rotation can pick for at least one
+// operation: enabled and not benched by the daily cap.
+func readyCount(accs []store.Account, limit int, now time.Time) int {
+	n := 0
+	for _, a := range accs {
+		if a.Enabled && !store.OverDailyCap(a, limit, now) {
+			n++
+		}
+	}
+	return n
 }
 
 // ---- accounts --------------------------------------------------------------- //

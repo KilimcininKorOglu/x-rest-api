@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -92,6 +93,50 @@ func TestSettingsSaveRejectsBadNumbers(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestReadyCountFollowsRotationRule checks the dashboard's ready count uses
+// the rule rotation uses (Pool.underDailyCap): an enabled account is benched
+// only when its counter is for today's UTC date and has reached the limit, and
+// a limit of 0 means no cap. The old count ignored the cap entirely.
+func TestReadyCountFollowsRotationRule(t *testing.T) {
+	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
+	accs := []store.Account{
+		{ID: 1, Enabled: true}, // never used
+		{ID: 2, Enabled: true, DailyDate: "2026-03-10", DailyCount: 100}, // at the cap today
+		{ID: 3, Enabled: true, DailyDate: "2026-03-10", DailyCount: 99},  // one below
+		{ID: 4, Enabled: true, DailyDate: "2026-03-09", DailyCount: 500}, // yesterday's counter
+		{ID: 5, Enabled: false}, // disabled
+	}
+	cases := []struct {
+		limit int
+		want  int
+	}{
+		{limit: 100, want: 3}, // 1, 3, 4
+		{limit: 0, want: 4},   // no cap: every enabled account
+	}
+	for _, c := range cases {
+		if got := readyCount(accs, c.limit, now); got != c.want {
+			t.Errorf("readyCount(limit=%d) = %d, want %d", c.limit, got, c.want)
+		}
+	}
+}
+
+// TestDashboardFailsOnCorruptDailyLimit checks a stored daily cap that is not
+// a number fails the dashboard instead of being read as "no cap".
+func TestDashboardFailsOnCorruptDailyLimit(t *testing.T) {
+	st := openStore(t)
+	if err := st.SetSetting(store.SettingDailyRequestLimit, "abc"); err != nil {
+		t.Fatalf("SetSetting: %v", err)
+	}
+	h := New(st, nil, nil, nil)
+	rec := httptest.NewRecorder()
+
+	h.dashboard(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 }
 

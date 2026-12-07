@@ -52,17 +52,11 @@ func (s *Store) ListAccounts() ([]Account, error) {
 	return collectAccounts(rows)
 }
 
-// ListAvailableAccounts returns enabled accounts whose cooldown has passed.
-func (s *Store) ListAvailableAccounts() ([]Account, error) {
-	rows, err := s.db.Query(
-		`SELECT `+accountCols+` FROM accounts
-		 WHERE enabled = 1 AND (cooldown_until IS NULL OR cooldown_until < ?)
-		 ORDER BY id`, time.Now().UTC())
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	return collectAccounts(rows)
+// OverDailyCap reports whether a has used up the per-day request cap on the
+// UTC day of now. A limit of 0 or less means no cap. Rotation and the panel
+// both use this, so they agree on which accounts are benched.
+func OverDailyCap(a Account, limit int, now time.Time) bool {
+	return limit > 0 && a.DailyDate == DailyStamp(now) && a.DailyCount >= limit
 }
 
 // FirstEnabledAccount returns the enabled account with the lowest id, or
