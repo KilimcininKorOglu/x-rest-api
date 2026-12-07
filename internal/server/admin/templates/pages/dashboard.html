@@ -1,30 +1,90 @@
 {{define "content"}}
-<h1>Dashboard</h1>
-<div class="grid">
-  <div class="stat"><div class="n">{{.Stats.Accounts}}</div><div class="l">Accounts</div></div>
-  <div class="stat"><div class="n">{{.Stats.Available}}</div><div class="l">Available now</div></div>
-  <div class="stat"><div class="n">{{.Stats.Keys}}</div><div class="l">API Keys</div></div>
-  <div class="stat"><div class="n">{{.Stats.Requests}}</div><div class="l">Logged requests</div></div>
-</div>
+<header class="page-head">
+  <h1>Rotation map</h1>
+  <a class="button" href="/admin/accounts#add">Add account</a>
+</header>
 
-<h2>Recent requests</h2>
-<div class="card">
-  <table>
-    <thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>ms</th><th>Account</th></tr></thead>
+{{template "pool" .}}
+
+<ul class="legend" aria-label="Station states">
+  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-ready"/></svg>Ready</li>
+  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-locked"/></svg>Locked on that operation</li>
+  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-capped"/></svg>Daily cap reached</li>
+  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-disabled"/></svg>Disabled</li>
+</ul>
+
+<section class="panel" aria-labelledby="recent-h">
+  <div class="panel-head">
+    <h2 id="recent-h">Recent requests</h2>
+    <a href="/admin/logs">Full request log</a>
+  </div>
+  <table class="stack">
+    <thead><tr><th scope="col">Time</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col">ms</th><th scope="col">Account</th></tr></thead>
     <tbody>
       {{range .Recent}}
       <tr>
-        <td class="mono">{{ts .TS}}</td>
-        <td>{{.Method}}</td>
-        <td class="mono">{{.Path}}</td>
-        <td class="status-{{statusClass .Status}}">{{.Status}}</td>
-        <td>{{.DurationMS}}</td>
-        <td>{{index $.AccountLabels (did .AccountID)}}</td>
+        <td data-label="Time" class="mono">{{ts .TS}}</td>
+        <td data-label="Request" class="mono request">{{.Method}} {{.Path}}</td>
+        <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
+        <td data-label="ms" class="num">{{.DurationMS}}</td>
+        <td data-label="Account">{{with index $.AccountLabels (did .AccountID)}}@{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
       </tr>
       {{else}}
-      <tr><td colspan="6" class="muted">No requests yet.</td></tr>
+      <tr><td colspan="5" class="muted">No requests yet. Calls to /v1 and /2 appear here.</td></tr>
       {{end}}
     </tbody>
   </table>
-</div>
+</section>
+{{end}}
+
+{{define "pool"}}
+{{$m := .Map}}
+<section id="pool" class="panel pool" hx-get="/admin/railmap" hx-trigger="every 30s" hx-swap="outerHTML" aria-labelledby="pool-h">
+  <h2 id="pool-h" class="sr">Rotation pool</h2>
+  <p class="summary">
+    <span><strong>{{$m.Enabled}}</strong> of {{$m.Accounts}} accounts enabled</span>
+    <span><strong>{{$m.Capped}}</strong> capped today</span>
+    <span><strong>{{$m.LockedOps}}</strong> {{if eq $m.LockedOps 1}}operation{{else}}operations{{end}} locked</span>
+    <span{{if .Fails24h}} class="bad"{{end}}><strong>{{.Fails24h}}</strong> server {{if eq .Fails24h 1}}error{{else}}errors{{end}} in the last 24 hours</span>
+  </p>
+  {{if not $m.Accounts}}
+  <div class="empty">
+    <p>No accounts yet. Each account you add becomes a station on this map.</p>
+    <a class="button" href="/admin/accounts#add">Add account</a>
+  </div>
+  {{else}}
+  <div class="map">
+    {{range $m.Lines}}
+    <div class="line line-{{.Family}}">
+      <h3 class="line-name"><span class="chip" aria-hidden="true"></span><span>{{.Op}}</span>{{if not .Trunk}}<span class="family">{{.FamilyName}}</span>{{end}}</h3>
+      <ol class="track">
+        {{range .Stations}}
+        <li class="st st-{{.State}}{{if .Labeled}} st-labeled{{end}}">
+          <a href="/admin/accounts#account-{{.ID}}" title="@{{.Label}}: {{.State}}">
+            <svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-{{.State}}"/></svg>
+            {{if .Labeled}}
+            <span class="st-text">
+              <span class="st-label">@{{.Label}}</span>
+              {{if eq .State "locked"}}
+              <span class="st-note"><svg class="lockbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="lockbar-bg" width="100" height="4"/><rect width="{{.Pct}}" height="4"/></svg>{{.Left}}, until {{hhmm .Until}}</span>
+              {{else if eq .State "capped"}}
+              <span class="st-note">daily cap reached</span>
+              {{else}}
+              <span class="st-note">disabled</span>
+              {{end}}
+            </span>
+            {{else}}
+            <span class="sr">@{{.Label}}, {{if eq .State "capped"}}daily cap reached{{else}}{{.State}}{{end}}</span>
+            {{end}}
+          </a>
+        </li>
+        {{end}}
+      </ol>
+    </div>
+    {{end}}
+    {{if not $m.LockedOps}}<p class="note">No operation is locked{{if and (eq $m.Enabled $m.Accounts) (not $m.Capped)}}: every account is ready for every operation{{end}}.</p>{{end}}
+  </div>
+  {{end}}
+  <p class="asof">As of <time datetime="{{iso $m.AsOf}}">{{clock $m.AsOf}}</time>. The map refreshes every 30 seconds.</p>
+</section>
 {{end}}

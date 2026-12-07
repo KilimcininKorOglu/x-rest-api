@@ -1,31 +1,39 @@
 {{define "content"}}
-<h1>Settings</h1>
-<div class="card">
-  <form method="post" action="/admin/settings">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <label><input type="checkbox" name="enable_writes" {{if .EnableWrites}}checked{{end}}> Enable write mutations (posts/likes/reposts)</label>
-    <p class="muted">Applies immediately. Writes still require a key with write permission and a specific account.</p>
+<header class="page-head">
+  <h1>Settings</h1>
+</header>
 
-    <label><input type="checkbox" name="enable_public_fallback" {{if .PublicFallback}}checked{{end}}> Enable public no-auth fallback</label>
-    <p class="muted">When every account is exhausted or an account read is rejected (401/403), single-tweet and profile reads are retried without an account. Tweets try x.com's syndication embed, then a guest-token read, then api.fxtwitter.com; profiles try the guest-token read, then api.fxtwitter.com. FxTwitter is always last because it is the only step that sends the queried id or handle to a third party.</p>
+<form method="post" action="/admin/settings" class="form settings">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
 
-    <label>Log retention (days, 0 = keep forever)</label>
-    <input type="number" name="log_retention_days" min="0" value="{{.LogRetention}}">
+  <fieldset class="panel">
+    <legend>Writes and fallback</legend>
+    <p class="hint">These apply at once.</p>
+    <label class="check"><input type="checkbox" name="enable_writes" {{if .EnableWrites}}checked{{end}}> Allow write requests (posts, likes, reposts)</label>
+    <p class="hint">A write also needs a key with write access and a specific account.</p>
+    <label class="check"><input type="checkbox" name="enable_public_fallback" {{if .PublicFallback}}checked{{end}}> Allow the public no-account fallback</label>
+    <p class="hint">When every account is exhausted or an account read is rejected (401/403), single-tweet and profile reads are retried without an account. Tweets try x.com's syndication embed, then a guest-token read, then api.fxtwitter.com; profiles try the guest-token read, then api.fxtwitter.com. FxTwitter is always last because it is the only step that sends the queried id or handle to a third party.</p>
+  </fieldset>
 
-    <label>Daily request cap per account (0 = unlimited)</label>
-    <input type="number" name="daily_request_limit" min="0" value="{{.DailyLimit}}">
+  <fieldset class="panel">
+    <legend>Logging and limits</legend>
+    <p class="hint">These apply at once.</p>
+    <div class="fields">
+      <div class="field"><label for="log-retention">Log retention in days</label><input id="log-retention" type="number" name="log_retention_days" min="0" inputmode="numeric" value="{{.LogRetention}}"><p class="hint">0 keeps every log row.</p></div>
+      <div class="field"><label for="daily-limit">Daily request cap per account</label><input id="daily-limit" type="number" name="daily_request_limit" min="0" inputmode="numeric" value="{{.DailyLimit}}"><p class="hint">0 means no cap. An account at the cap rests until midnight UTC.</p></div>
+    </div>
+  </fieldset>
 
-    <h2>Upstream transport <span class="muted">(applied on restart)</span></h2>
-    <label>Proxy URL</label>
-    <input type="text" name="proxy" value="{{.Proxy}}" placeholder="http://user:pass@host:port">
-    <label>User-Agent override</label>
-    <input type="text" name="user_agent" value="{{.UserAgent}}" placeholder="leave empty for default Chrome UA">
-    <label>TLS client profile (e.g. chrome_154, chrome_146; leave empty for default)</label>
-    <input type="text" name="client_profile" value="{{.ClientProfile}}" placeholder="chrome_154">
-    <label>x-client-transaction-id override (leave empty to auto-generate)</label>
-    <input type="text" name="tx_id" value="{{.TxID}}">
+  <fieldset class="panel">
+    <legend>Upstream transport <span class="tag tag-warn">Applies after a restart</span></legend>
+    <div class="fields fields-wide">
+      <div class="field"><label for="proxy">Proxy URL</label><input id="proxy" type="text" name="proxy" value="{{.Proxy}}" placeholder="http://user:pass@proxy.example.com:8080" spellcheck="false"></div>
+      <div class="field"><label for="ua">User-Agent override</label><input id="ua" type="text" name="user_agent" value="{{.UserAgent}}" placeholder="Empty: built from the TLS profile" spellcheck="false"></div>
+      <div class="field"><label for="profile">TLS client profile</label><input id="profile" type="text" name="client_profile" value="{{.ClientProfile}}" placeholder="Empty: the built-in Chrome profile" spellcheck="false"></div>
+      <div class="field"><label for="txid">x-client-transaction-id override</label><input id="txid" type="text" name="tx_id" value="{{.TxID}}" placeholder="Empty: generated per request" spellcheck="false"></div>
+    </div>
+  </fieldset>
 
-    <div style="margin-top:16px"><button type="submit">Save settings</button></div>
-  </form>
-</div>
+  <div class="actions-row"><button type="submit">Save settings</button></div>
+</form>
 {{end}}

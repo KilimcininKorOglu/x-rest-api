@@ -69,6 +69,7 @@ func (h *Handler) Router() http.Handler {
 		ar.Group(func(pr chi.Router) {
 			pr.Use(h.requireAuth)
 			getHead(pr, "/", h.dashboard)
+			getHead(pr, "/railmap", h.railmapPartial)
 			getHead(pr, "/accounts", h.accountsPage)
 			pr.Post("/accounts", h.accountCreate)
 			pr.Post("/accounts/{id}/toggle", h.accountToggle)

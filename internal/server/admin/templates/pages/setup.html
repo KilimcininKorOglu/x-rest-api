@@ -1,19 +1,14 @@
 {{define "content"}}
-<div class="center">
-  <div class="card auth-card">
-    <img class="auth-logo" src="/favicon.svg" width="56" height="56" alt="">
-    <h1>Initial setup</h1>
-    <p class="muted">No admin exists yet. Create the first admin account.</p>
-    <form method="post" action="/admin/setup">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <label>Username</label>
-      <input type="text" name="username" autocomplete="username" required autofocus>
-      <label>Password</label>
-      <input type="password" name="password" autocomplete="new-password" required>
-      <label>Confirm password</label>
-      <input type="password" name="password2" autocomplete="new-password" required>
-      <div style="margin-top:16px"><button type="submit">Create admin</button></div>
-    </form>
-  </div>
-</div>
+<section class="auth-card" aria-labelledby="auth-h">
+  <img src="/favicon.svg" width="48" height="48" alt="">
+  <h1 id="auth-h">Create the first admin</h1>
+  <p class="hint">No admin exists yet. This account signs in to the panel; it is not an x.com account.</p>
+  <form method="post" action="/admin/setup" class="form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="field"><label for="username">Username</label><input id="username" type="text" name="username" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="new-password" required></div>
+    <div class="field"><label for="password2">Confirm password</label><input id="password2" type="password" name="password2" autocomplete="new-password" required></div>
+    <div class="actions-row"><button type="submit">Create admin</button></div>
+  </form>
+</section>
 {{end}}

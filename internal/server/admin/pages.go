@@ -59,19 +59,7 @@ func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) dashboardData() (map[string]any, error) {
-	accs, err := h.st.ListAccounts()
-	if err != nil {
-		return nil, err
-	}
-	limit, err := h.st.SettingInt(store.SettingDailyRequestLimit)
-	if err != nil {
-		return nil, err
-	}
-	keys, err := h.st.ListAPIKeys()
-	if err != nil {
-		return nil, err
-	}
-	reqs, err := h.st.CountLogs()
+	data, err := h.poolData(time.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -83,44 +71,76 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
-		"Title":  "Dashboard",
-		"Active": "dashboard",
-		"Stats": map[string]int{
-			"Accounts": len(accs), "Available": readyCount(accs, limit, time.Now()), "Keys": len(keys), "Requests": reqs,
-		},
-		"Recent":        recent,
-		"AccountLabels": accLabels,
-	}, nil
+	data["Title"], data["Active"] = "Rotation map", "dashboard"
+	data["Recent"], data["AccountLabels"] = recent, accLabels
+	return data, nil
 }
 
-// readyCount counts the accounts rotation can pick for at least one
-// operation: enabled and not benched by the daily cap.
-func readyCount(accs []store.Account, limit int, now time.Time) int {
-	n := 0
-	for _, a := range accs {
-		if a.Enabled && !store.OverDailyCap(a, limit, now) {
-			n++
-		}
+// railmapPartial serves the rotation map and its summary alone, for the
+// dashboard's 30-second htmx refresh.
+func (h *Handler) railmapPartial(w http.ResponseWriter, r *http.Request) {
+	data, err := h.poolData(time.Now())
+	if err != nil {
+		fail(w, err)
+		return
 	}
-	return n
+	h.renderPartial(w, "dashboard", "pool", data)
+}
+
+// poolData reads what the rotation map and its summary strip show at now.
+func (h *Handler) poolData(now time.Time) (map[string]any, error) {
+	accs, locks, limit, err := h.poolState()
+	if err != nil {
+		return nil, err
+	}
+	fails, err := h.st.CountServerErrorsSince(now.Add(-24 * time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"Map": buildRailMap(accs, locks, limit, now), "Fails24h": fails}, nil
+}
+
+// poolState reads the accounts, their active locks and the daily cap: the
+// inputs rotation itself decides from.
+func (h *Handler) poolState() ([]store.Account, map[int64][]store.AccountLock, int, error) {
+	accs, err := h.st.ListAccounts()
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	locks, err := h.st.ActiveLocksByAccount()
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	limit, err := h.st.SettingInt(store.SettingDailyRequestLimit)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	return accs, locks, limit, nil
 }
 
 // ---- accounts --------------------------------------------------------------- //
 
+// accountRow is one Accounts table row: the account, its state for every
+// operation, and the operations it is locked on.
+type accountRow struct {
+	store.Account
+	State string
+	Locks []LockView
+}
+
 func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
-	accs, err := h.st.ListAccounts()
+	accs, locks, limit, err := h.poolState()
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	locks, err := h.st.ActiveLocksByAccount()
-	if err != nil {
-		fail(w, err)
-		return
+	now := time.Now()
+	rows := make([]accountRow, 0, len(accs))
+	for _, a := range accs {
+		rows = append(rows, accountRow{Account: a, State: baseState(a, limit, now), Locks: lockViews(locks[a.ID], now)})
 	}
 	h.render(w, r, "accounts", map[string]any{
-		"Title": "Accounts", "Active": "accounts", "Accounts": accs, "Locks": locks,
+		"Title": "Accounts", "Active": "accounts", "Accounts": rows,
 	})
 }
 
@@ -223,7 +243,7 @@ func (h *Handler) keysPage(w http.ResponseWriter, r *http.Request) {
 		accLabels[a.ID] = a.Label
 	}
 	data := map[string]any{
-		"Title": "API Keys", "Active": "keys",
+		"Title": "API keys", "Active": "keys",
 		"Keys": keys, "Accounts": accs, "AccountLabels": accLabels,
 	}
 	if c, err := r.Cookie("newkey"); err == nil && c.Value != "" {
@@ -336,7 +356,7 @@ func (h *Handler) logData(r *http.Request) (map[string]any, error) {
 		from = offset + 1
 	}
 	return map[string]any{
-		"Title": "Logs", "Active": "logs",
+		"Title": "Request log", "Active": "logs",
 		"Logs":          logs,
 		"Filter":        map[string]any{"Path": path, "Size": size, "Page": page},
 		"AccountLabels": accLabels,

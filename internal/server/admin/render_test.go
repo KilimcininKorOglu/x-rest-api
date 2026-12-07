@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -68,6 +69,65 @@ func TestExpiredSessionRedirectsHtmxRequests(t *testing.T) {
 	h.Router().ServeHTTP(rec, plain)
 	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/admin/login" {
 		t.Errorf("plain request: status %d Location %q, want 302 to /admin/login", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
+// get serves one GET through the router with the given cookie and headers.
+func get(h *Handler, path string, cookie *http.Cookie, headers map[string]string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	req.AddCookie(cookie)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	h.Router().ServeHTTP(rec, req)
+	return rec
+}
+
+// TestRailmapPartialRefreshesItself checks the 30-second refresh target. htmx
+// swaps it with outerHTML, so the reply must carry the same element with its
+// own hx-get, or the map refreshes once and then freezes. It is a fragment: a
+// full page or a form would be pasted inside the dashboard. An expired session
+// gets HX-Redirect, like every other htmx request.
+func TestRailmapPartialRefreshesItself(t *testing.T) {
+	h := New(seededStore(t), nil, nil, nil)
+
+	rec := get(h, "/railmap", &http.Cookie{Name: sessionCookie, Value: sessionA}, map[string]string{"HX-Request": "true"})
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{`id="pool"`, `hx-get="/admin/railmap"`, `hx-swap="outerHTML"`, "SearchTimeline", `href="/admin/accounts#account-`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("partial lacks %s", want)
+		}
+	}
+	for _, bad := range []string{"<html", "<nav", "<form"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("partial carries %s; it is swapped into the dashboard", bad)
+		}
+	}
+
+	expired := get(h, "/railmap", &http.Cookie{Name: sessionCookie, Value: "no-such-session"}, map[string]string{"HX-Request": "true"})
+	if got := expired.Header().Get("HX-Redirect"); got != "/admin/login" || expired.Code != http.StatusUnauthorized {
+		t.Errorf("expired session: status %d HX-Redirect %q, want 401 and /admin/login", expired.Code, got)
+	}
+}
+
+// TestMapStationsLinkToAccountRows checks a station on the map leads to its
+// account's row on the Accounts page, where Test, Enable and Disable live.
+func TestMapStationsLinkToAccountRows(t *testing.T) {
+	st, accID := signedInStore(t)
+	h := New(st, nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	anchor := fmt.Sprintf("account-%d", accID)
+
+	if body := get(h, "/", cookie, nil).Body.String(); !strings.Contains(body, `href="/admin/accounts#`+anchor+`"`) {
+		t.Errorf("dashboard has no station link to #%s", anchor)
+	}
+	if body := get(h, "/accounts", cookie, nil).Body.String(); !strings.Contains(body, `id="`+anchor+`"`) {
+		t.Errorf("accounts page has no row with id %s", anchor)
 	}
 }
 

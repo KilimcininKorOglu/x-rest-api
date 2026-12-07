@@ -96,11 +96,11 @@ func TestSettingsSaveRejectsBadNumbers(t *testing.T) {
 	}
 }
 
-// TestReadyCountFollowsRotationRule checks the dashboard's ready count uses
+// TestCappedCountFollowsRotationRule checks the dashboard's capped count uses
 // the rule rotation uses (Pool.underDailyCap): an enabled account is benched
 // only when its counter is for today's UTC date and has reached the limit, and
 // a limit of 0 means no cap. The old count ignored the cap entirely.
-func TestReadyCountFollowsRotationRule(t *testing.T) {
+func TestCappedCountFollowsRotationRule(t *testing.T) {
 	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
 	accs := []store.Account{
 		{ID: 1, Enabled: true}, // never used
@@ -110,15 +110,16 @@ func TestReadyCountFollowsRotationRule(t *testing.T) {
 		{ID: 5, Enabled: false}, // disabled
 	}
 	cases := []struct {
-		limit int
-		want  int
+		limit  int
+		capped int
 	}{
-		{limit: 100, want: 3}, // 1, 3, 4
-		{limit: 0, want: 4},   // no cap: every enabled account
+		{limit: 100, capped: 1}, // only 2: 3 is one below, 4's counter is yesterday's
+		{limit: 0, capped: 0},   // no cap
 	}
 	for _, c := range cases {
-		if got := readyCount(accs, c.limit, now); got != c.want {
-			t.Errorf("readyCount(limit=%d) = %d, want %d", c.limit, got, c.want)
+		m := buildRailMap(accs, nil, c.limit, now)
+		if m.Enabled != 4 || m.Capped != c.capped {
+			t.Errorf("limit=%d: enabled=%d capped=%d, want 4 %d", c.limit, m.Enabled, m.Capped, c.capped)
 		}
 	}
 }

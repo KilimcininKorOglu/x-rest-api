@@ -21,6 +21,9 @@ var funcMap = template.FuncMap{
 	"did":         derefID,
 	"deref":       derefInt,
 	"asset":       assetURL,
+	"clock":       func(t time.Time) string { return t.Local().Format("15:04:05") },
+	"hhmm":        func(t time.Time) string { return t.Local().Format("15:04") },
+	"iso":         func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"plus":        func(a, b int) int { return a + b },
 	"minus":       func(a, b int) int { return a - b },
 }

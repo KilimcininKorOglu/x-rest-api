@@ -1,45 +1,54 @@
 {{define "content"}}
-<h1>Accounts</h1>
+<header class="page-head">
+  <h1>Accounts</h1>
+</header>
 
-<div class="card">
-  <h2>Add account</h2>
-  <p class="muted">The label is read from the cookies: x.com is asked which account they belong to, and the handle it reports becomes the label.</p>
-  <form method="post" action="/admin/accounts">
+<section id="add" class="panel" aria-labelledby="add-h">
+  <h2 id="add-h">Add account</h2>
+  <p class="hint">Paste the two cookies of a signed-in x.com session. x.com is asked which account they belong to, and its handle becomes the account's name.</p>
+  <form method="post" action="/admin/accounts" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <div class="row">
-      <div><label>auth_token cookie</label><input type="text" name="auth_token" required></div>
-      <div><label>ct0 cookie</label><input type="text" name="ct0" required></div>
+    <div class="fields">
+      <div class="field"><label for="auth_token">auth_token cookie</label><input id="auth_token" type="text" name="auth_token" autocomplete="off" spellcheck="false" required></div>
+      <div class="field"><label for="ct0">ct0 cookie</label><input id="ct0" type="text" name="ct0" autocomplete="off" spellcheck="false" required></div>
     </div>
-    <label><input type="checkbox" name="enabled" checked> Enabled</label>
-    <div style="margin-top:12px"><button type="submit">Add account</button></div>
+    <label class="check"><input type="checkbox" name="enabled" checked> Use this account in rotation right away</label>
+    <div class="actions-row"><button type="submit">Add account</button></div>
   </form>
-</div>
+</section>
 
-<div class="card">
-  <table>
-    <thead><tr><th>ID</th><th>Label</th><th>Enabled</th><th>Status</th><th>Locked ops</th><th>Last used</th><th></th></tr></thead>
+<section class="panel" aria-labelledby="pool-h">
+  <h2 id="pool-h">Pool</h2>
+  <table class="stack">
+    <thead><tr><th scope="col">Account</th><th scope="col">State</th><th scope="col">Locked operations</th><th scope="col">Last used</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
     <tbody>
       {{range .Accounts}}
-      <tr>
-        <td>{{.ID}}</td>
-        <td class="mono">@{{.Label}}</td>
-        <td>{{if .Enabled}}<span class="badge ok">on</span>{{else}}<span class="badge off">off</span>{{end}}</td>
-        <td>{{.Status}}{{if .ErrorMsg}}<br><span class="muted mono">{{.ErrorMsg}}</span>{{end}}</td>
-        <td class="mono">
-          {{$locks := index $.Locks .ID}}
-          {{if $locks}}{{range $locks}}<div>{{.Op}} <span class="muted">&rarr; {{ts .UnlockUntil}}</span></div>{{end}}{{else}}&mdash;{{end}}
+      <tr id="account-{{.ID}}">
+        <td data-label="Account"><span class="handle">@{{.Label}}</span> <span class="muted num">#{{.ID}}</span></td>
+        <td data-label="State">
+          <span class="state state-{{.State}}"><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-{{.State}}"/></svg>{{if eq .State "ready"}}Ready{{else if eq .State "capped"}}Daily cap reached{{else}}Disabled{{end}}</span>
+          {{if .ErrorMsg}}<span class="err-msg">{{.ErrorMsg}}</span>{{end}}
         </td>
-        <td class="mono">{{tsp .LastUsedAt}}</td>
-        <td class="actions">
-          <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test</button></form>
+        <td data-label="Locked operations">
+          {{if .Locks}}
+          <ul class="locks">
+            {{range .Locks}}
+            <li class="line-{{.Family}}"><span class="mono">{{.Op}}</span><svg class="lockbar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="lockbar-bg" width="100" height="4"/><rect width="{{.Pct}}" height="4"/></svg><span class="muted">{{.Left}}, until {{hhmm .Until}}</span></li>
+            {{end}}
+          </ul>
+          {{else}}<span class="muted">None</span>{{end}}
+        </td>
+        <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
+        <td data-label="Actions" class="actions">
+          <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/delete" onsubmit="return confirm('Delete account @{{.Label}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
         </td>
       </tr>
       {{else}}
-      <tr><td colspan="7" class="muted">No accounts yet.</td></tr>
+      <tr><td colspan="5" class="muted">No accounts yet. Add one above.</td></tr>
       {{end}}
     </tbody>
   </table>
-</div>
+</section>
 {{end}}

@@ -8,24 +8,54 @@
   <link rel="stylesheet" href="{{asset "styles.css"}}">
   <script src="{{asset "htmx.min.js"}}"></script>
 </head>
-<body>
+<body class="{{if .Nav}}app{{else}}auth{{end}}">
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="st-ready" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></symbol>
+  <symbol id="st-locked" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="st-capped" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></symbol>
+  <symbol id="st-disabled" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M3.8 12.2l8.4-8.4" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
 {{if .Nav}}
+<a class="skip" href="#main">Skip to content</a>
+<aside class="rail">
+  <a class="brand" href="/admin"><img src="/favicon.svg" width="28" height="28" alt=""><span>x-rest-api</span></a>
+  {{template "nav" .}}
+  {{template "signout" .}}
+</aside>
 <header class="topbar">
-  <span class="brand">x-rest-api</span>
-  <nav>
-    <a href="/admin" class="{{if eq .Active "dashboard"}}active{{end}}">Dashboard</a>
-    <a href="/admin/accounts" class="{{if eq .Active "accounts"}}active{{end}}">Accounts</a>
-    <a href="/admin/keys" class="{{if eq .Active "keys"}}active{{end}}">API Keys</a>
-    <a href="/admin/logs" class="{{if eq .Active "logs"}}active{{end}}">Logs</a>
-    <a href="/admin/query-ids" class="{{if eq .Active "queryids"}}active{{end}}">Query IDs</a>
-    <a href="/admin/settings" class="{{if eq .Active "settings"}}active{{end}}">Settings</a>
-  </nav>
-  <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">Logout</button></form>
+  <a class="brand" href="/admin"><img src="/favicon.svg" width="28" height="28" alt=""><span>x-rest-api</span></a>
+  <details class="menu">
+    <summary>Menu</summary>
+    <div class="menu-sheet">
+      {{template "nav" .}}
+      {{template "signout" .}}
+    </div>
+  </details>
 </header>
 {{end}}
-<main>
-  {{if .Flash}}<div class="flash {{.Flash.Type}}">{{.Flash.Msg}}</div>{{end}}
+<main id="main">
+  {{if .Flash}}<p class="flash flash-{{.Flash.Type}}" role="{{if eq .Flash.Type "err"}}alert{{else}}status{{end}}">{{.Flash.Msg}}</p>{{end}}
   {{template "content" .}}
 </main>
 </body>
 </html>{{end}}
+
+{{define "nav"}}
+<nav aria-label="Panel">
+  <ul>
+    <li><a href="/admin"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>Rotation map</a></li>
+    <li><a href="/admin/accounts"{{if eq .Active "accounts"}} aria-current="page"{{end}}>Accounts</a></li>
+    <li><a href="/admin/keys"{{if eq .Active "keys"}} aria-current="page"{{end}}>API keys</a></li>
+    <li><a href="/admin/logs"{{if eq .Active "logs"}} aria-current="page"{{end}}>Request log</a></li>
+    <li><a href="/admin/query-ids"{{if eq .Active "queryids"}} aria-current="page"{{end}}>Query IDs</a></li>
+    <li><a href="/admin/settings"{{if eq .Active "settings"}} aria-current="page"{{end}}>Settings</a></li>
+  </ul>
+</nav>
+{{end}}
+
+{{define "signout"}}
+<form class="signout" method="post" action="/admin/logout">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button class="quiet" type="submit">Sign out</button>
+</form>
+{{end}}

@@ -1,58 +1,59 @@
 {{define "content"}}
-<h1>API Keys</h1>
+<header class="page-head">
+  <h1>API keys</h1>
+</header>
 
 {{if .NewKey}}
-<div class="card">
-  <h2>New API key</h2>
-  <p class="muted">Copy it now. It is shown here in full; you can also view it later on this page.</p>
-  <div class="secret mono">{{.NewKey}}</div>
-</div>
+<section class="panel panel-new" aria-labelledby="newkey-h">
+  <h2 id="newkey-h">New API key</h2>
+  <p class="hint">Copy it now. It also stays visible in the table below.</p>
+  <code class="secret">{{.NewKey}}</code>
+</section>
 {{end}}
 
-<div class="card">
-  <h2>Create key</h2>
-  <form method="post" action="/admin/keys">
+<section class="panel" aria-labelledby="create-h">
+  <h2 id="create-h">Create key</h2>
+  <form method="post" action="/admin/keys" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <div class="row">
-      <div><label>Name</label><input type="text" name="name" placeholder="e.g. reader" required></div>
-      <div><label>Bound account (for writes / scoped reads)</label>
-        <select name="bound_account_id">
-          <option value="">none</option>
-          {{range .Accounts}}<option value="{{.ID}}">{{.Label}}</option>{{end}}
+    <div class="fields">
+      <div class="field"><label for="key-name">Name</label><input id="key-name" type="text" name="name" placeholder="reader" required></div>
+      <div class="field"><label for="key-bound">Bound account</label>
+        <select id="key-bound" name="bound_account_id">
+          <option value="">None</option>
+          {{range .Accounts}}<option value="{{.ID}}">@{{.Label}}</option>{{end}}
         </select>
+        <p class="hint">Writes and account-scoped reads use this account.</p>
       </div>
     </div>
-    <label><input type="checkbox" name="can_write"> Allow write mutations</label>
-    <div style="margin-top:12px"><button type="submit">Create key</button></div>
+    <label class="check"><input type="checkbox" name="can_write"> Allow write requests</label>
+    <div class="actions-row"><button type="submit">Create key</button></div>
   </form>
-</div>
+</section>
 
-<div class="card">
-  <table class="fixed">
-    <colgroup>
-      <col style="width:5%"><col style="width:13%"><col style="width:30%"><col style="width:8%">
-      <col style="width:8%"><col style="width:10%"><col style="width:12%"><col style="width:14%">
-    </colgroup>
-    <thead><tr><th>ID</th><th>Name</th><th>Key</th><th>Enabled</th><th>Write</th><th>Bound</th><th>Last used</th><th></th></tr></thead>
+<section class="panel" aria-labelledby="keys-h">
+  <h2 id="keys-h">Keys</h2>
+  <table class="stack">
+    <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Access</th><th scope="col">Bound to</th><th scope="col">Last used</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
     <tbody>
       {{range .Keys}}
       <tr>
-        <td>{{.ID}}</td>
-        <td class="break">{{.Name}}</td>
-        <td class="mono break">{{.Key}}</td>
-        <td>{{if .Enabled}}<span class="badge ok">on</span>{{else}}<span class="badge off">off</span>{{end}}</td>
-        <td>{{if .CanWrite}}<span class="badge warn">write</span>{{else}}<span class="badge off">read</span>{{end}}</td>
-        <td>{{index $.AccountLabels (did .BoundAccountID)}}</td>
-        <td class="mono">{{tsp .LastUsedAt}}</td>
-        <td class="actions">
+        <td data-label="Name" class="wrap">{{.Name}} <span class="muted num">#{{.ID}}</span></td>
+        <td data-label="Key"><code class="key">{{.Key}}</code></td>
+        <td data-label="Access">
+          {{if .Enabled}}<span class="tag tag-on">Enabled</span>{{else}}<span class="tag tag-off">Disabled</span>{{end}}
+          {{if .CanWrite}}<span class="tag tag-write">Read and write</span>{{else}}<span class="tag tag-off">Read only</span>{{end}}
+        </td>
+        <td data-label="Bound to">{{with index $.AccountLabels (did .BoundAccountID)}}@{{.}}{{else}}<span class="muted">None</span>{{end}}</td>
+        <td data-label="Last used" class="mono">{{with tsp .LastUsedAt}}{{.}}{{else}}<span class="muted">Never</span>{{end}}</td>
+        <td data-label="Actions" class="actions">
           <form method="post" action="/admin/keys/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
           <form method="post" action="/admin/keys/{{.ID}}/delete" onsubmit="return confirm('Delete key {{.Name}}?')"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="danger" type="submit">Delete</button></form>
         </td>
       </tr>
       {{else}}
-      <tr><td colspan="8" class="muted">No keys yet.</td></tr>
+      <tr><td colspan="6" class="muted">No keys yet. Every /v1 and /2 request needs one.</td></tr>
       {{end}}
     </tbody>
   </table>
-</div>
+</section>
 {{end}}

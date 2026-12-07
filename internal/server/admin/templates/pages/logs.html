@@ -1,72 +1,71 @@
 {{define "content"}}
-<h1>Request logs</h1>
-<div class="card">
-  <form hx-get="/admin/logs/table" hx-target="#logtable" hx-swap="innerHTML"
+<header class="page-head">
+  <h1>Request log</h1>
+</header>
+
+<section class="panel" aria-label="Filter">
+  <form class="filter" action="/admin/logs" method="get"
+        hx-get="/admin/logs/table" hx-target="#logtable" hx-swap="innerHTML"
         hx-trigger="submit, keyup changed delay:400ms from:input[name=path], change from:select[name=size]">
-    <div class="row">
-      <div><label>Path contains</label><input type="text" name="path" value="{{.Filter.Path}}" placeholder="/v1/users"></div>
-      <div><label>Page size</label>
-        <select name="size">
-          {{$size := .Filter.Size}}
-          {{range .PageSizes}}<option value="{{.}}"{{if eq . $size}} selected{{end}}>{{.}}</option>{{end}}
-        </select>
-      </div>
+    <div class="field"><label for="log-path">Path contains</label><input id="log-path" type="text" name="path" value="{{.Filter.Path}}" placeholder="/v1/users"></div>
+    <div class="field field-narrow"><label for="log-size">Rows per page</label>
+      <select id="log-size" name="size">
+        {{$size := .Filter.Size}}
+        {{range .PageSizes}}<option value="{{.}}"{{if eq . $size}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
     </div>
+    <button class="ghost" type="submit">Filter</button>
   </form>
-</div>
-<div class="card"><div id="logtable">{{template "logstable" .}}</div></div>
+</section>
+
+<section class="panel" aria-label="Requests">
+  <div id="logtable">{{template "logstable" .}}</div>
+</section>
 {{end}}
 
 {{define "logstable"}}
-<table class="fixed">
-  <colgroup>
-    <col style="width:18%"><col style="width:6%"><col style="width:17%"><col style="width:5%">
-    <col style="width:7%"><col style="width:5%"><col style="width:9%"><col style="width:7%">
-    <col style="width:10%"><col style="width:16%">
-  </colgroup>
+<table class="stack">
   <thead><tr>
-    <th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>Upstream</th>
-    <th>ms</th><th>Account</th><th>Key</th><th>IP</th><th>Error</th>
+    <th scope="col">Time</th><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Upstream</th>
+    <th scope="col">ms</th><th scope="col">Account</th><th scope="col">Key</th><th scope="col">Client IP</th><th scope="col">Error</th>
   </tr></thead>
   <tbody>
     {{range .Logs}}
     <tr>
-      <td class="mono nowrap">{{ts .TS}}</td>
-      <td>{{.Method}}</td>
-      <td class="mono break">{{.Path}}{{if .Query}}?{{.Query}}{{end}}</td>
-      <td class="status-{{statusClass .Status}}">{{.Status}}</td>
-      <td>{{if .UpstreamStatus}}{{deref .UpstreamStatus}}{{else}}-{{end}}</td>
-      <td>{{.DurationMS}}</td>
-      <td class="break">{{index $.AccountLabels (did .AccountID)}}</td>
-      <td class="break">{{index $.KeyNames (did .APIKeyID)}}</td>
-      <td class="mono break">{{.RemoteIP}}</td>
-      <td class="muted break">{{.Error}}</td>
+      <td data-label="Time" class="mono nowrap">{{ts .TS}}</td>
+      <td data-label="Request" class="mono request">{{.Method}} {{.Path}}{{if .Query}}?{{.Query}}{{end}}</td>
+      <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
+      <td data-label="Upstream">{{if .UpstreamStatus}}<span class="code code-{{statusClass (deref .UpstreamStatus)}}">{{deref .UpstreamStatus}}</span>{{else}}<span class="muted">none</span>{{end}}</td>
+      <td data-label="ms" class="num">{{.DurationMS}}</td>
+      <td data-label="Account" class="wrap">{{with index $.AccountLabels (did .AccountID)}}@{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
+      <td data-label="Key" class="wrap">{{with index $.KeyNames (did .APIKeyID)}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
+      <td data-label="Client IP" class="mono wrap">{{.RemoteIP}}</td>
+      <td data-label="Error" class="wrap">{{if .Error}}<span class="err-msg">{{.Error}}</span>{{end}}</td>
     </tr>
     {{else}}
-    <tr><td colspan="10" class="muted">No matching requests.</td></tr>
+    <tr><td colspan="9" class="muted">No request matches this filter.</td></tr>
     {{end}}
   </tbody>
 </table>
 
 {{$path := .Filter.Path}}{{$size := .Filter.Size}}{{$page := .Page}}
-<div class="pager">
-  <span class="info">{{if .Total}}{{.From}}-{{.To}} / {{.Total}}{{else}}no records{{end}}</span>
+<nav class="pager" aria-label="Pages">
+  <span class="muted num">{{if .Total}}{{.From}} to {{.To}} of {{.Total}}{{else}}No records{{end}}</span>
   <span class="pages">
     {{if gt $page 1}}
-    <button class="ghost" hx-get="/admin/logs/table?path={{$path | urlquery}}&size={{$size}}&page={{minus $page 1}}"
-            hx-target="#logtable" hx-swap="innerHTML">&lsaquo; Prev</button>
+    <a class="button ghost" href="/admin/logs?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{minus $page 1}}"
+       hx-get="/admin/logs/table?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{minus $page 1}}" hx-target="#logtable" hx-swap="innerHTML">Previous</a>
     {{end}}
     {{range .Pages}}
-      {{if eq . 0}}<span class="gap">&hellip;</span>
-      {{else if eq . $page}}<button class="current" disabled>{{.}}</button>
-      {{else}}<button class="ghost" hx-get="/admin/logs/table?path={{$path | urlquery}}&size={{$size}}&page={{.}}"
-                      hx-target="#logtable" hx-swap="innerHTML">{{.}}</button>{{end}}
+      {{if eq . 0}}<span class="gap" aria-hidden="true">&hellip;</span>
+      {{else if eq . $page}}<span class="button current" aria-current="page">{{.}}</span>
+      {{else}}<a class="button ghost" href="/admin/logs?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{.}}"
+                 hx-get="/admin/logs/table?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{.}}" hx-target="#logtable" hx-swap="innerHTML">{{.}}</a>{{end}}
     {{end}}
     {{if lt $page .LastPage}}
-    <button class="ghost" hx-get="/admin/logs/table?path={{$path | urlquery}}&size={{$size}}&page={{plus $page 1}}"
-            hx-target="#logtable" hx-swap="innerHTML">Next &rsaquo;</button>
+    <a class="button ghost" href="/admin/logs?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{plus $page 1}}"
+       hx-get="/admin/logs/table?path={{$path | urlquery}}&amp;size={{$size}}&amp;page={{plus $page 1}}" hx-target="#logtable" hx-swap="innerHTML">Next</a>
     {{end}}
   </span>
-  <span class="muted">page {{$page}} / {{.LastPage}}</span>
-</div>
+</nav>
 {{end}}
