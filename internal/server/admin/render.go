@@ -15,8 +15,6 @@ import (
 var assets embed.FS
 
 var funcMap = template.FuncMap{
-	"ts":          fmtTime,
-	"tsp":         fmtTimePtr,
 	"statusClass": statusClass,
 	"did":         derefID,
 	"deref":       derefInt,
@@ -82,15 +80,6 @@ func assetURL(name string) string {
 // noStore marks a response uncacheable. The panel serves operator data behind a
 // session cookie, so no cache may keep any of it.
 var noStore = httpcache.NoStoreMiddleware
-
-func fmtTime(t time.Time) string { return t.Local().Format("2006-01-02 15:04:05") }
-
-func fmtTimePtr(t *time.Time) string {
-	if t == nil {
-		return ""
-	}
-	return fmtTime(*t)
-}
 
 func statusClass(status int) string {
 	switch {

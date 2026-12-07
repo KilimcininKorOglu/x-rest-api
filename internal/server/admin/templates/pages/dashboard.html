@@ -16,7 +16,7 @@
     <tbody>
       {{range .Recent}}
       <tr>
-        <td data-label="Time" class="mono">{{ts .TS}}</td>
+        <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="sub">{{day .TS}}</span></time></td>
         <td data-label="Request" class="mono request">{{.Method}} {{range urlParts .Path ""}}{{.}}<wbr>{{end}}</td>
         <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
         <td data-label="ms" class="num">{{.DurationMS}}</td>

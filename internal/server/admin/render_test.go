@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -311,6 +312,25 @@ func TestOperationNamesBreakBetweenWords(t *testing.T) {
 			if !strings.Contains(body, w) {
 				t.Errorf("%s lacks %q", path, w)
 			}
+		}
+	}
+}
+
+// TestTimestampsShowTimeOverDate checks every page writes a timestamp in one
+// shape, the time with the date on a muted line under it, so the columns of
+// the panel's tables line up alike and none is held wide by a one-line stamp.
+func TestTimestampsShowTimeOverDate(t *testing.T) {
+	h := New(seededStore(t), nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	stacked := regexp.MustCompile(`\d{2}:\d{2}:\d{2}<span class="sub">\d{4}-\d{2}-\d{2}</span>`)
+	oneLine := regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
+	for _, path := range []string{"/", "/logs", "/query-ids"} {
+		body := get(h, path, cookie, nil).Body.String()
+		if !stacked.MatchString(body) {
+			t.Errorf("%s has no time over a date", path)
+		}
+		if s := oneLine.FindString(body); s != "" {
+			t.Errorf("%s writes a one-line timestamp %q", path, s)
 		}
 	}
 }

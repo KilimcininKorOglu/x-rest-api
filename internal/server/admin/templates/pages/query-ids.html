@@ -17,7 +17,7 @@
       <tr>
         <td data-label="Operation" class="mono">{{.Operation}}</td>
         <td data-label="queryId"><code class="key">{{.QueryID}}</code></td>
-        <td data-label="Updated" class="mono">{{ts .UpdatedAt}}</td>
+        <td data-label="Updated" class="mono nowrap"><time datetime="{{iso .UpdatedAt}}">{{clock .UpdatedAt}}<span class="sub">{{day .UpdatedAt}}</span></time></td>
       </tr>
       {{else}}
       <tr><td colspan="3" class="muted">No overrides yet, so the built-in queryIds are in use. Refresh to read the current values from x.com.</td></tr>
