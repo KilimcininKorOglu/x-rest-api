@@ -2,7 +2,8 @@
    Light paper ground, dark ink rail, one metro line colour per operation
    family. Every line colour is at least 4.5:1 on white; state is never shown
    by colour alone (each station state has its own shape). Spacing sits on an
-   8px module. */
+   8px module with a 4px sub-step; the map line's 6px top offset is not a gap,
+   it centres the 4px line on the 16px station. */
 
 :root {
   --ground: #f3f5f8;
@@ -148,7 +149,7 @@ body.auth main { padding: 0; width: min(400px, 100%); }
 
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 36px; padding: 6px 16px;
+  min-height: 36px; padding: 8px 16px;
   background: var(--ink); color: var(--surface);
   border: 1px solid var(--ink); border-radius: 6px;
   font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2;
@@ -180,8 +181,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
 input:hover, select:hover { border-color: var(--ink); }
 
 .check { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 500; cursor: pointer; }
-.check input { width: 18px; height: 18px; margin: 0; }
-.check + .hint { margin-left: 26px; }
+.check input { width: 16px; height: 16px; margin: 0; }
+.check + .hint { margin-left: 24px; }
 .actions-row { margin-top: 24px; }
 
 fieldset.panel { min-width: 0; }
@@ -228,7 +229,7 @@ tbody tr:target { background: #eaf2fc; }
 .err-msg { display: block; margin-top: 4px; color: var(--err); font-size: 13px; overflow-wrap: anywhere; }
 
 .code {
-  display: inline-block; padding: 0 6px; border: 1px solid; border-radius: 4px;
+  display: inline-block; padding: 0 4px; border: 1px solid; border-radius: 4px;
   font-family: var(--mono); font-size: 13px; font-weight: 600;
 }
 .code-2xx { color: var(--ok); }
@@ -265,7 +266,7 @@ code.secret {
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.pages .button { min-width: 36px; padding: 6px 10px; }
+.pages .button { min-width: 36px; padding: 8px; }
 .gap { padding: 0 4px; color: var(--muted); }
 
 /* ---- rotation map ------------------------------------------------------ */
@@ -332,7 +333,7 @@ code.secret {
 .st-text { display: flex; flex-direction: column; color: var(--ink); font-size: 12px; white-space: nowrap; }
 .st-label { font-size: 13px; font-weight: 600; }
 .st a:hover .st-label { text-decoration: underline; text-underline-offset: 3px; }
-.st-note { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.st-note { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .st-note .lockbar { width: 40px; }
 
 .note { padding: 16px 0 8px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
@@ -372,7 +373,7 @@ code.secret {
   }
   .menu summary {
     list-style: none; cursor: pointer;
-    padding: 6px 14px; border: 1px solid var(--rail-edge); border-radius: 6px;
+    padding: 8px 16px; border: 1px solid var(--rail-edge); border-radius: 6px;
     color: var(--rail-text); font-weight: 600; font-size: 14px;
   }
   .menu summary::-webkit-details-marker { display: none; }
@@ -410,10 +411,12 @@ code.secret {
   /* A hanging indent: the label floats into the cell's left padding, so every
      wrapped line of the value stays right of it, and the cell is a flow root,
      so a label that wraps to two lines still sets the cell's height. */
-  table.stack td { display: flow-root; padding: 6px 0 6px 120px; border: 0; }
+  table.stack td { display: flow-root; padding: 4px 0 4px 120px; border: 0; }
   table.stack td:not([data-label]) { padding-left: 0; }
   table.stack td[data-label]::before {
-    content: attr(data-label); float: left; width: 108px; margin: 2px 12px 0 -120px;
+    /* The label shares the 21px line box of the 14px value beside it, so the
+       two first lines line up without an offset. */
+    content: attr(data-label); float: left; width: 112px; margin: 0 8px 0 -120px; line-height: 21px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
   }
   table.stack td.actions { padding: 8px 0 4px; white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; }
