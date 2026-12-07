@@ -21,7 +21,7 @@ Kilitli bir durak hesabı, kalan süreyi ve kilidin açılacağı saati gösteri
 
 Bir durağa tıklayınca **Accounts** sayfasında o hesabın satırı açılır.
 
-Haritanın üstündeki özet şunları sayar: etkin hesaplar, bugün sınıra ulaşan hesaplar, kilitli işlemler ve son 24 saatteki sunucu hataları. Harita ve özet 30 saniyede bir yenilenir. Son yenilemenin saati özetin sonunda görünür. Durak şekillerinin açıklaması özet ile harita arasındadır. En son 10 istek aşağıda listelenir.
+Haritanın üstündeki özet şunları sayar: etkin hesaplar, bugün sınıra ulaşan hesaplar, kilitli işlemler ve son 24 saatteki başarısız istekler. Başarısız istek, sunucunun 5xx ile yanıtladığı veya x.com'un hata döndürdüğü istektir. 429 rate limit buna bir örnektir. Sunucunun x.com'a sormadan verdiği 4xx yanıtı, örneğin yanlış bir API key, çağıranın hatasıdır ve sayılmaz. Harita ve özet 30 saniyede bir yenilenir. Son yenilemenin saati özetin sonunda görünür. Durak şekillerinin açıklaması özet ile harita arasındadır. En son 10 istek aşağıda listelenir.
 
 ## Accounts
 

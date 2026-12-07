@@ -86,12 +86,15 @@ func (s *Store) CountLogsFiltered(f LogFilter) (int, error) {
 // column (UTC, second precision), so a bound time compares as text correctly.
 func sqliteStamp(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05") }
 
-// CountServerErrorsSince counts requests answered with a 5xx status at or
-// after since: the failures the service itself caused, not caller mistakes.
-func (s *Store) CountServerErrorsSince(since time.Time) (int, error) {
+// CountFailedSince counts requests at or after since that failed on the
+// service's side: a 5xx answer, or an error from x.com (upstream_status is
+// recorded only then), which fail passes on with x.com's own 4xx status, such
+// as a 429 rate limit. A 4xx the server gave without asking x.com is the
+// caller's mistake and is not counted.
+func (s *Store) CountFailedSince(since time.Time) (int, error) {
 	var n int
 	err := s.db.QueryRow(
-		`SELECT COUNT(*) FROM request_logs WHERE status >= 500 AND ts >= ?`,
+		`SELECT COUNT(*) FROM request_logs WHERE (status >= 500 OR upstream_status IS NOT NULL) AND ts >= ?`,
 		sqliteStamp(since)).Scan(&n)
 	return n, err
 }

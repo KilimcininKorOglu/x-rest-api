@@ -351,7 +351,8 @@ curl -H "Authorization: Bearer $KEY" \
   account, each lock with its time left. A station's shape gives its state
   (ready, locked, capped for the day, disabled), and a click opens that
   account on **Accounts**. A summary counts enabled and capped accounts, locked
-  operations and server errors of the last 24 hours; map and summary refresh
+  operations and failed requests of the last 24 hours (5xx answers and x.com
+  errors such as a 429, not the caller's own 4xx mistakes); map and summary refresh
   every 30 seconds. Recent requests are listed below.
 - **Accounts** — add/enable/disable/delete accounts; shows state and active
   per-op locks (which operations each account is cooling down on). **Test cookies** runs

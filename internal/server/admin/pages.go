@@ -93,7 +93,7 @@ func (h *Handler) poolData(now time.Time) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	fails, err := h.st.CountServerErrorsSince(now.Add(-24 * time.Hour))
+	fails, err := h.st.CountFailedSince(now.Add(-24 * time.Hour))
 	if err != nil {
 		return nil, err
 	}

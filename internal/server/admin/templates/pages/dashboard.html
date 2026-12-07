@@ -38,7 +38,7 @@
     <span><strong>{{$m.Enabled}}</strong> of {{$m.Accounts}} accounts enabled</span>
     <span><strong>{{$m.Capped}}</strong> capped today</span>
     <span><strong>{{$m.LockedOps}}</strong> {{if eq $m.LockedOps 1}}operation{{else}}operations{{end}} locked</span>
-    <span{{if .Fails24h}} class="bad"{{end}}><strong>{{.Fails24h}}</strong> server {{if eq .Fails24h 1}}error{{else}}errors{{end}} in the last 24 hours</span>
+    <span{{if .Fails24h}} class="bad"{{end}}><strong>{{.Fails24h}}</strong> failed {{if eq .Fails24h 1}}request{{else}}requests{{end}} in the last 24 hours</span>
     <span class="asof">As of <time datetime="{{iso $m.AsOf}}">{{clock $m.AsOf}}</time>, refreshed every 30 seconds</span>
   </p>
   {{if not $m.Accounts}}
