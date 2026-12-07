@@ -19,6 +19,9 @@ impersonating Chrome, so the TLS/HTTP2 fingerprint matches a browser. The
 `x-client-transaction-id` header is generated at runtime, so `search` works
 without a captured token.
 
+Documentation, in English and Turkish, with the full `/v1` and `/2` API
+reference: https://xapi.hermestech.uk
+
 ## Quick start
 
 ```bash
