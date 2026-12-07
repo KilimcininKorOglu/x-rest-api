@@ -6,13 +6,6 @@
 
 {{template "pool" .}}
 
-<ul class="legend" aria-label="Station states">
-  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-ready"/></svg>Ready</li>
-  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-locked"/></svg>Locked on that operation</li>
-  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-capped"/></svg>Daily cap reached</li>
-  <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-disabled"/></svg>Disabled</li>
-</ul>
-
 <section class="panel" aria-labelledby="recent-h">
   <div class="panel-head">
     <h2 id="recent-h">Recent requests</h2>
@@ -46,6 +39,7 @@
     <span><strong>{{$m.Capped}}</strong> capped today</span>
     <span><strong>{{$m.LockedOps}}</strong> {{if eq $m.LockedOps 1}}operation{{else}}operations{{end}} locked</span>
     <span{{if .Fails24h}} class="bad"{{end}}><strong>{{.Fails24h}}</strong> server {{if eq .Fails24h 1}}error{{else}}errors{{end}} in the last 24 hours</span>
+    <span class="asof">As of <time datetime="{{iso $m.AsOf}}">{{clock $m.AsOf}}</time>, refreshed every 30 seconds</span>
   </p>
   {{if not $m.Accounts}}
   <div class="empty">
@@ -53,6 +47,12 @@
     <a class="button" href="/admin/accounts#add">Add account</a>
   </div>
   {{else}}
+  <ul class="legend" aria-label="Station states">
+    <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-ready"/></svg>Ready</li>
+    <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-locked"/></svg>Locked on that operation</li>
+    <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-capped"/></svg>Daily cap reached</li>
+    <li><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-disabled"/></svg>Disabled</li>
+  </ul>
   <div class="map">
     {{range $m.Lines}}
     <div class="line line-{{.Family}}">
@@ -85,6 +85,5 @@
     {{if not $m.LockedOps}}<p class="note">No operation is locked{{if and (eq $m.Enabled $m.Accounts) (not $m.Capped)}}: every account is ready for every operation{{end}}.</p>{{end}}
   </div>
   {{end}}
-  <p class="asof">As of <time datetime="{{iso $m.AsOf}}">{{clock $m.AsOf}}</time>. The map refreshes every 30 seconds.</p>
 </section>
 {{end}}

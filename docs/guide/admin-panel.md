@@ -21,7 +21,7 @@ A locked station shows the account, the time left and the time it unlocks. Its b
 
 Click a station to open that account's row on **Accounts**.
 
-Above the map, a summary counts the enabled accounts, the accounts capped today, the locked operations and the server errors of the last 24 hours. The map and the summary refresh every 30 seconds, and the time of the last refresh is shown under the map. The 10 most recent requests are listed below.
+Above the map, a summary counts the enabled accounts, the accounts capped today, the locked operations and the server errors of the last 24 hours. The map and the summary refresh every 30 seconds, and the time of the last refresh ends the summary. A legend of the station shapes sits between the summary and the map. The 10 most recent requests are listed below.
 
 ## Accounts
 

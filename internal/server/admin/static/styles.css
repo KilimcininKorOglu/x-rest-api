@@ -277,6 +277,7 @@ code.secret {
 }
 .summary strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; margin-right: 4px; }
 .summary .bad, .summary .bad strong { color: var(--err); }
+.summary .asof { margin-left: auto; font-size: 14px; }
 
 .map { padding: 8px 24px; container-type: inline-size; }
 .line {
@@ -288,6 +289,17 @@ code.secret {
    full width for its stations. */
 @container (max-width: 760px) {
   .line { grid-template-columns: 1fr; }
+  /* On a phone the trunk keeps each capped or disabled account's name and
+     link but sets the name on the line beside its station, like a station
+     sign, and drops the note (the shape already says which). A trunk row is
+     then one station high, so the op lines with their lock times reach the
+     first screen. The note stays for screen readers. */
+  .line-trunk .st-labeled { padding-right: 8px; }
+  .line-trunk .st-labeled a { flex-direction: row; align-items: center; }
+  .line-trunk .st-label { padding: 0 4px; background: var(--surface); font-size: 12px; line-height: 16px; }
+  .line-trunk .st-note {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
 }
 
 .line-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-family: var(--mono); overflow-wrap: anywhere; }
@@ -318,13 +330,11 @@ code.secret {
 .st-note { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .st-note .lockbar { width: 40px; }
 
-.note, .asof { color: var(--muted); font-size: 14px; }
-.note { padding: 16px 0 8px; border-top: 1px solid var(--rule); }
-.asof { padding: 12px 24px 16px; border-top: 1px solid var(--rule); }
+.note { padding: 16px 0 8px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 .empty { padding: 32px 24px; display: grid; gap: 16px; justify-items: start; }
 
 .legend {
-  list-style: none; margin: -8px 0 24px; padding: 0;
+  list-style: none; margin: 0; padding: 12px 24px; border-bottom: 1px solid var(--rule);
   display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: 14px;
 }
 .legend li { display: flex; align-items: center; gap: 8px; }
@@ -380,7 +390,7 @@ code.secret {
 @media (max-width: 719px) {
   h1 { font-size: 24px; }
   .panel { padding: 16px; }
-  .summary, .map, .asof { padding-left: 16px; padding-right: 16px; }
+  .summary, .map, .legend { padding-left: 16px; padding-right: 16px; }
 }
 
 /* Tables turn into labelled cards when their panel, not the window, is
