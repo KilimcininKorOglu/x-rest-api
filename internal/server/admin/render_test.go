@@ -283,23 +283,30 @@ func TestRequestPathsBreakAtSeparators(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status = %d, want 200", rec.Code)
 			}
-			body := rec.Body.String()
-			if !strings.Contains(body, want) {
-				t.Errorf("request cell lacks %q", want)
-			}
-			if strings.Contains(body, "<script>alert") || strings.Contains(body, `"<wbr>x`) {
-				t.Error("hostile path rendered as markup, not text")
-			}
-			if !strings.Contains(body, "&lt;wbr&gt;x") {
-				t.Error("hostile path missing; its literal <wbr> must show escaped")
-			}
-			if path == "/" {
-				return // the dashboard lists requests without their errors
-			}
-			if strings.Contains(body, "<img src=x") || !strings.Contains(body, "&lt;img src=x") {
-				t.Error("hostile error from x.com not rendered as escaped text")
-			}
+			assertRequestCell(t, path, want, rec.Body.String())
 		})
+	}
+}
+
+// assertRequestCell checks one page body from TestRequestPathsBreakAtSeparators:
+// the request cell breaks at separators, the hostile path renders as escaped
+// text, and, except on the dashboard, so does the hostile error from x.com.
+func assertRequestCell(t *testing.T, path, want, body string) {
+	t.Helper()
+	if !strings.Contains(body, want) {
+		t.Errorf("request cell lacks %q", want)
+	}
+	if strings.Contains(body, "<script>alert") || strings.Contains(body, `"<wbr>x`) {
+		t.Error("hostile path rendered as markup, not text")
+	}
+	if !strings.Contains(body, "&lt;wbr&gt;x") {
+		t.Error("hostile path missing; its literal <wbr> must show escaped")
+	}
+	if path == "/" {
+		return // the dashboard lists requests without their errors
+	}
+	if strings.Contains(body, "<img src=x") || !strings.Contains(body, "&lt;img src=x") {
+		t.Error("hostile error from x.com not rendered as escaped text")
 	}
 }
 
