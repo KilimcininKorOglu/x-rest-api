@@ -1,0 +1,49 @@
+# Hesaplar ve rotasyon
+
+x-rest-api, x.com'u yönetim panelinde eklediğiniz hesapların cookie'leriyle çağırır. Birden fazla hesap varsa okuma istekleri bu hesaplar arasında dağılır.
+
+## Rotasyon
+
+Hesap belirtmeyen bir okuma, sıradaki etkin hesaba gider (round-robin). x.com her GraphQL işlemini ayrı ayrı sınırlar. Bu yüzden sunucu bir hesabı tamamen değil, yalnızca o işlem için kilitler:
+
+| Olay | O işlemdeki kilit süresi |
+|---|---|
+| x.com `429` döndürür | 15 dakika |
+| x.com `404` döndürür | 5 dakika |
+| `x-rate-limit-remaining` `0` olur | `x-rate-limit-reset` zamanına kadar |
+
+Kilitli hesap yalnızca o işlemde atlanır. Aramada beklemeye alınan bir hesap timeline isteklerine yanıt vermeye devam eder. **Accounts** sayfası her hesabın etkin kilitlerini gösterir.
+
+Kullanılabilir hesap kalmadığında yanıt `503` olur.
+
+## Günlük sınır
+
+Settings sayfasındaki **Daily request cap per account** ayarı, bir hesabın UTC gününde yanıtlayacağı okuma sayısını sınırlar. Sınıra ulaşan hesap sonraki UTC gününe kadar dinlenir. `0` sınır olmadığı anlamına gelir.
+
+## Otomatik devre dışı bırakma
+
+x.com cookie'lerin hatalı veya süresi dolmuş olduğunu bildirdiğinde sunucu hesabı devre dışı bırakır. Neden panelde görünür. Bu durum şu yanıtları kapsar: `32` ve `326` hata kodları, limit hâlâ dolmamışken gelen `88` kodu ve gövdesi `OK` olan bir `403`. Cookie'leri yenileyin ve hesabı tekrar etkinleştirin.
+
+`bounce_location` değeri `https://twitter.com/account/access` olan bir `326` hatası, x.com'un hesabı kilitlediğini ve tarayıcıda bir doğrulama istediğini gösterir. Hesabı tekrar kullanmadan önce bu doğrulamayı tarayıcıda tamamlayın.
+
+Eski feature flag'leri bildiren `336` hatası bir query id yenilemesini başlatır. Ayrıntılar için [Yönetim paneli](./admin-panel#query-ids) sayfasına bakın.
+
+## Public fallback
+
+Public fallback varsayılan olarak kapalıdır. Settings sayfasından (**enable public fallback**) açabilirsiniz. Bütün hesaplar tükendiğinde veya kimlik doğrulamalı bir okuma `401` ya da `403` aldığında, üç endpoint kimlik bilgisi gerektirmeyen kaynaklara geçer:
+
+- `GET /v1/users/{handle}` (sayısal olmayan handle)
+- `GET /v1/tweets/{id}`
+- `GET /v1/tweets/{id}/result`
+
+Kaynaklar şu sırayla denenir:
+
+| Sıra | Kaynak | Sunduğu veri |
+|---|---|---|
+| 1 | x.com'un kendi embed endpoint'i (syndication) | Tek bir tweet |
+| 2 | x.com'dan alınan guest token ile guest GraphQL | Tek bir tweet, bir profil |
+| 3 | FxTwitter | Tek bir tweet, bir profil |
+
+İlk iki kaynak x.com'un kendi sunucularında kalır. FxTwitter sonda yer alır, çünkü sorguyu üçüncü bir tarafa gönderen tek kaynak odur.
+
+Fallback ile `/v1/tweets/{id}` yanıtı `{tweet, replies: []}` olur. Çünkü kimlik bilgisi gerektirmeyen hiçbir kaynak yanıt zincirini sunmaz. Timeline'lar ve aramanın fallback'i yoktur: x.com bunları oturum açmamış bir istemciye sunmaz. `/2` katmanında fallback yoktur.

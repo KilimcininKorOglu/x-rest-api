@@ -1,0 +1,51 @@
+# Kimlik doğrulama
+
+Her `/v1` ve `/2` isteği `Authorization` header'ında bir API key ister:
+
+```http
+Authorization: Bearer <key>
+```
+
+Key'leri yönetim panelindeki **API Keys** sayfasında oluşturursunuz. Panel yeni key'i bir kez gösterir. Key'i daha sonra da görüntüleyebilirsiniz.
+
+| Yanıt | Neden |
+|---|---|
+| `401` `missing Authorization Bearer key` | Header yok veya `Bearer <key>` biçiminde değil. |
+| `401` `invalid or disabled API key` | Key yok veya devre dışı. |
+
+## Key seçenekleri
+
+Her key'in iki seçeneği vardır:
+
+- **Write.** Key yazma endpoint'lerini çağırabilir: gönderi paylaşma, beğenme, takip etme, silme ve benzerleri. Bu izni olmayan key `403` `this API key is not allowed to write` yanıtını alır.
+- **Bound account.** İstek bir hesap belirtmediğinde, hesaba özel okumalar ve yazma işlemleri bu hesapla çalışır.
+
+## Hesap seçimi
+
+Her istek tek bir x.com hesabıyla çalışır. Sunucu hesabı şu sırayla seçer:
+
+1. `X-Account` header'ı varsa, hesabı etiketiyle seçer. Etiket, hesabın `@` olmadan yazılmış x.com kullanıcı adıdır:
+
+   ```bash
+   curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" \
+     http://localhost:8430/v1/home
+   ```
+
+2. Hesaba özel bir istekte key'in bağlı olduğu hesabı kullanır.
+3. Sıradan bir okumada rotasyondaki sıradaki hesabı kullanır. Ayrıntılar için [Hesaplar ve rotasyon](./accounts) sayfasına bakın.
+
+Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar arasında ana sayfa timeline'ı, bookmark'lar, DM'ler, bildirimler, taslaklar, analitik ve `/2/users/me` bulunur. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
+
+```json
+{ "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }
+```
+
+## Yazma işlemleri
+
+Bir yazma isteği yalnızca üç koşul birlikte sağlandığında çalışır:
+
+1. Yönetim panelindeki Settings sayfasında **Enable writes** açık olmalıdır. Kapalıysa yanıt `403` `writes are disabled (enable them in the admin panel)` olur.
+2. Key'in yazma izni olmalıdır.
+3. İstek bir hesap belirtmelidir: `X-Account` header'ıyla veya bağlı bir key ile.
+
+Yazma işlemleri rotasyona girmez. Çünkü bir yazma işlemi tek bir kimlik adına yapılır.
