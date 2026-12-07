@@ -12,6 +12,13 @@ Yönetim paneli ve API aynı portu kullanır ve sunucu TLS sonlandırmaz. Docker
 
 Sunucu CORS header'ı göndermez. Bu yüzden başka bir origin'deki web sayfası sunucuyu tarayıcıdan çağıramaz.
 
+## Yönetim paneli oturumları
+
+- Oturum açınca `admin_session` cookie'si 12 saatliğine ayarlanır. Cookie `HttpOnly` ve `SameSite=Lax` flag'lerini taşır. İstek TLS üzerinden veya `X-Forwarded-Proto: https` gönderen bir proxy üzerinden gelirse cookie `Secure` olur.
+- Panelin gönderdiği her form, oturuma bağlı bir token taşır. Token'ı eksik veya yanlış olan bir POST `403` ile reddedilir. Kurulum ve oturum açma formları oturumdan önce gelir. Bu yüzden bu iki form token'ı `SameSite=Strict` flag'li `admin_csrf` cookie'sinden alır.
+- Çıkış, Sign out düğmesinin gönderdiği bir POST isteğidir. Çıkış adresine verilen düz bir bağlantı oturumu kapatmaz.
+- Panel sayfaları `Cache-Control: no-store` ile gönderilir. Bu yüzden hiçbir tarayıcı veya proxy cache'i bu sayfaları saklamaz.
+
 ## Sorumlu kullanım
 
 - API'yi yalnızca kendi hesaplarınızla veya kullanma yetkiniz olan hesaplarla kullanın.

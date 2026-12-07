@@ -12,6 +12,13 @@ The admin panel and the API share one port, and the server terminates no TLS. Th
 
 The server sends no CORS headers, so a web page on another origin cannot call it from a browser.
 
+## Admin panel sessions
+
+- Signing in sets the `admin_session` cookie for 12 hours. It is `HttpOnly` and `SameSite=Lax`, and it is `Secure` when the request arrives over TLS or through a proxy that sends `X-Forwarded-Proto: https`.
+- Every form the panel posts carries a token tied to the session, and the server refuses a POST whose token is missing or wrong with `403`. The setup and sign-in forms come before a session, so they use a token from the `SameSite=Strict` cookie `admin_csrf` instead.
+- Sign out is a POST from the Sign out button. A plain link to the sign-out address does not end the session.
+- Panel pages are sent with `Cache-Control: no-store`, so no browser or proxy cache keeps them.
+
 ## Responsible use
 
 - Use the API only with your own accounts or with accounts you are authorized to use.
