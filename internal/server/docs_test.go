@@ -23,7 +23,7 @@ func TestOpenAPISpec(t *testing.T) {
 	if doc["openapi"] != "3.0.3" {
 		t.Errorf("openapi version = %v, want 3.0.3", doc["openapi"])
 	}
-	assertDescription(t, doc)
+	assertDescription(t, doc, "Authorization: Bearer", `{"data": ...}`, `{"error": {"message": ...}}`)
 
 	paths, ok := doc["paths"].(map[string]any)
 	if !ok || len(paths) == 0 {
@@ -36,10 +36,10 @@ func TestOpenAPISpec(t *testing.T) {
 	assertComponents(t, doc)
 }
 
-// assertDescription checks the introduction names the auth header and both
-// response envelopes, which a reader of the reference needs before any
-// operation.
-func assertDescription(t *testing.T, doc map[string]any) {
+// assertDescription checks the introduction names each of wants (the auth
+// header and the response envelope), which a reader of the reference needs
+// before any operation.
+func assertDescription(t *testing.T, doc map[string]any, wants ...string) {
 	t.Helper()
 	info, ok := doc["info"].(map[string]any)
 	if !ok {
@@ -49,7 +49,7 @@ func assertDescription(t *testing.T, doc map[string]any) {
 	if !ok {
 		t.Fatalf("info.description missing or wrong type: %T", info["description"])
 	}
-	for _, want := range []string{"Authorization: Bearer", `{"data": ...}`, `{"error": {"message": ...}}`} {
+	for _, want := range wants {
 		if !strings.Contains(desc, want) {
 			t.Errorf("info.description %q does not mention %q", desc, want)
 		}

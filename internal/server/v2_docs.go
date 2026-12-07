@@ -98,7 +98,7 @@ func v2Document(ver string) map[string]any {
 		"info": map[string]any{
 			"title":       "x-rest-api (X API v2 compatible)",
 			"version":     ver,
-			"description": "A selective, X API v2 compatible read surface over x.com. Requests and responses mirror the official v2 shape.",
+			"description": "A selective, X API v2 compatible surface over x.com, reads and writes. Paths, `*.fields`/`expansions` selection and the `{data, includes, meta, errors}` envelope mirror the official v2 API, so an existing v2 client needs only a new base URL. Every operation needs `Authorization: Bearer <key>`; writes also need writes enabled, a write key and a specific account.",
 		},
 		"paths":      tagByPath(v2Paths(idParam)),
 		"components": v2Components(),

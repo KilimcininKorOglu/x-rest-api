@@ -72,6 +72,7 @@ func TestV2Spec(t *testing.T) {
 	}
 	assertV2Secured(t, paths)
 	assertV2FieldParams(t, paths)
+	assertDescription(t, doc, "Authorization: Bearer", "{data, includes, meta, errors}", "reads and writes")
 }
 
 // v2SelectionParams are the field-selection parameters of the X API v2 surface,
