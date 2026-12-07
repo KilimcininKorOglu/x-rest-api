@@ -1,0 +1,56 @@
+# Getting started
+
+x-rest-api is a single Go binary. It serves the native API at `/v1`, the X API v2 compatible layer at `/2` and the admin panel at `/admin`, all on one port. It stores its data in one SQLite file.
+
+## Run with Docker
+
+```bash
+git clone https://github.com/KilimcininKorOglu/x-rest-api.git
+cd x-rest-api
+docker compose up -d --build api
+```
+
+The service listens on `127.0.0.1:8430`. The SQLite database is bind-mounted from `./data`, so it survives `docker compose down`.
+
+The port is published on `127.0.0.1` only, because the service terminates no TLS and the database holds plaintext cookies and API keys. Put a TLS reverse proxy in front of it to expose it. See [Security](./security).
+
+## Run the binary
+
+The build needs Go and `make`:
+
+```bash
+make build
+PORT=8430 ./bin/x-rest-api
+```
+
+## First steps
+
+1. Open `http://localhost:8430/admin`. The first visit shows a setup wizard that creates the admin account.
+2. Add one or more x.com accounts. Copy the `auth_token` and `ct0` cookies from your browser's developer tools (Application, Cookies, `x.com`).
+3. Create an API key. Give it write permission or bind it to an account if you need them. See [Authentication](./authentication).
+4. Call the API:
+
+```bash
+curl -H "Authorization: Bearer $KEY" \
+  http://localhost:8430/v1/users/example_user
+```
+
+## Environment
+
+Only two settings come from the environment. Every other setting lives in SQLite and is managed in the admin panel.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8430` | Listen port. The server binds `0.0.0.0`. |
+| `DB_PATH` | `data/x-rest-api.db` | SQLite file. It holds plaintext cookies and keys and is created with mode `0600`. |
+
+## Open endpoints
+
+These paths need no API key:
+
+| Path | Content |
+|---|---|
+| `/health` | Liveness check |
+| `/openapi.json` | OpenAPI document for `/v1`, generated from the route table |
+| `/openapi-v2.json` | OpenAPI document for `/2` |
+| `/docs` | Swagger UI over `/openapi.json`, served from the binary |

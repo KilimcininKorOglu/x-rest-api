@@ -1,0 +1,51 @@
+# Authentication
+
+Every `/v1` and `/2` request needs an API key in the `Authorization` header:
+
+```http
+Authorization: Bearer <key>
+```
+
+Create keys in the admin panel under **API Keys**. The panel shows a new key once and lets you view it later.
+
+| Response | Cause |
+|---|---|
+| `401` `missing Authorization Bearer key` | The header is missing or is not in the form `Bearer <key>`. |
+| `401` `invalid or disabled API key` | The key does not exist or is disabled. |
+
+## Key options
+
+Each key has two options:
+
+- **Write.** The key may call write endpoints (post, like, follow, delete and so on). A key without it gets `403` `this API key is not allowed to write`.
+- **Bound account.** Account-scoped reads and writes use this account when the request does not name one.
+
+## Choosing the account
+
+A request runs as one x.com account. The server picks it in this order:
+
+1. The `X-Account` header names an account by its label, the x.com handle without `@`:
+
+   ```bash
+   curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" \
+     http://localhost:8430/v1/home
+   ```
+
+2. For an account-scoped request, the key's bound account.
+3. For an ordinary read, the next account in the rotation. See [Accounts and rotation](./accounts).
+
+Account-scoped reads act on the logged-in account's own data: home timeline, bookmarks, DMs, notifications, drafts, analytics, `/2/users/me` and similar. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
+
+```json
+{ "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }
+```
+
+## Writes
+
+A write succeeds only when all three conditions hold:
+
+1. **Enable writes** is on in the admin panel Settings. Otherwise the response is `403` `writes are disabled (enable them in the admin panel)`.
+2. The key has write permission.
+3. The request names an account, with `X-Account` or a bound key.
+
+Writes never rotate, because a write acts as one identity.

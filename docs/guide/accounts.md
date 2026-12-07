@@ -1,0 +1,49 @@
+# Accounts and rotation
+
+x-rest-api calls x.com with the cookies of the accounts you add in the admin panel. With several accounts, reads spread across them.
+
+## Rotation
+
+A read that does not name an account goes to the next enabled account, round-robin. x.com rate-limits each GraphQL operation separately, so the server locks an account per operation, not as a whole:
+
+| Event | Lock on that operation |
+|---|---|
+| x.com answers `429` | 15 minutes |
+| x.com answers `404` | 5 minutes |
+| `x-rate-limit-remaining` reaches `0` | Until `x-rate-limit-reset` |
+
+A locked account is skipped for that operation only. An account cooling down on search still serves timelines. The **Accounts** page shows each account's active locks.
+
+When no account is available, the response is `503`.
+
+## Daily cap
+
+**Daily request cap per account** in Settings limits how many reads one account serves per UTC day. When an account reaches the cap, it rests until the next UTC day. `0` means no cap.
+
+## Automatic disabling
+
+When x.com reports bad or expired cookies, the server disables the account and shows the reason in the panel. This covers error codes `32` and `326`, code `88` with budget left, and a `403` with the body `OK`. Replace the cookies and enable the account again.
+
+Error code `326` with a `bounce_location` of `https://twitter.com/account/access` means x.com locked the account and wants a browser check. Clear that check in a browser before you use the account again.
+
+A stale-features error (code `336`) starts a query id refresh. See [Admin panel](./admin-panel#query-ids).
+
+## Public fallback
+
+The public fallback is off by default. Turn it on in Settings (**enable public fallback**). When every account is exhausted, or an authenticated read gets `401` or `403`, three endpoints fall back to credential-free sources:
+
+- `GET /v1/users/{handle}` (non-numeric handle)
+- `GET /v1/tweets/{id}`
+- `GET /v1/tweets/{id}/result`
+
+The sources are tried in this order:
+
+| Order | Source | Serves |
+|---|---|---|
+| 1 | x.com's own embed endpoint (syndication) | A single tweet |
+| 2 | Guest GraphQL with a guest token from x.com | A single tweet, a profile |
+| 3 | FxTwitter | A single tweet, a profile |
+
+The first two stay on x.com's own hosts. FxTwitter is last because it is the only source that sends the query to a third party.
+
+`/v1/tweets/{id}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client. `/2` has no fallback.
