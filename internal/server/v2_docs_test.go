@@ -71,6 +71,40 @@ func TestV2Spec(t *testing.T) {
 		}
 	}
 	assertV2Secured(t, paths)
+	assertV2FieldParams(t, paths)
+}
+
+// v2SelectionParams are the field-selection parameters of the X API v2 surface,
+// each of which apiv2.ParseSelection reads from every /2 read.
+var v2SelectionParams = []string{
+	"tweet.fields", "user.fields", "media.fields", "poll.fields",
+	"place.fields", "list.fields", "space.fields", "expansions",
+}
+
+// assertV2FieldParams checks every GET operation documents every selection
+// parameter the server accepts, so a client reading the spec finds them all.
+func assertV2FieldParams(t *testing.T, paths map[string]any) {
+	t.Helper()
+	for name, item := range paths {
+		get, ok := item.(map[string]any)["get"].(map[string]any)
+		if !ok {
+			continue
+		}
+		have := map[string]bool{}
+		params, ok := get["parameters"].([]any)
+		if !ok {
+			t.Errorf("GET %s: parameters missing or wrong type: %T", name, get["parameters"])
+			continue
+		}
+		for _, p := range params {
+			have[p.(map[string]any)["name"].(string)] = true
+		}
+		for _, want := range v2SelectionParams {
+			if !have[want] {
+				t.Errorf("GET %s: parameter %q not documented", name, want)
+			}
+		}
+	}
 }
 
 // assertV2Secured checks that every operation on every path carries a bearerAuth

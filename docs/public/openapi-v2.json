@@ -214,6 +214,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -382,6 +400,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -510,6 +546,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -713,6 +767,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -821,6 +893,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -905,6 +995,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -1028,6 +1136,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -1176,6 +1302,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1312,6 +1456,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1414,6 +1576,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -1528,6 +1708,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1636,6 +1834,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1720,6 +1936,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -1816,6 +2050,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1906,6 +2158,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -1981,6 +2251,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -2071,6 +2359,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -2274,6 +2580,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -2471,6 +2795,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -2573,6 +2915,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -2776,6 +3136,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -2969,6 +3347,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
@@ -3265,6 +3661,24 @@
             }
           },
           {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Comma-separated expansions selection, matching X API v2.",
             "in": "query",
             "name": "expansions",
@@ -3367,6 +3781,24 @@
             "description": "Comma-separated place.fields selection, matching X API v2.",
             "in": "query",
             "name": "place.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "list.fields",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated space.fields selection, matching X API v2.",
+            "in": "query",
+            "name": "space.fields",
             "required": false,
             "schema": {
               "type": "string"
