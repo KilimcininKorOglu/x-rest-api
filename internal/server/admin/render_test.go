@@ -36,6 +36,41 @@ func seededStore(t *testing.T) *store.Store {
 	return st
 }
 
+// TestExpiredSessionRedirectsHtmxRequests checks a partial refresh from a
+// browser whose session ended is told to navigate to the sign-in page with
+// HX-Redirect (htmx 2 docs: response headers are not processed on 3xx), and
+// not given a 302 whose target htmx would swap into the table. A plain
+// navigation still gets the 302.
+func TestExpiredSessionRedirectsHtmxRequests(t *testing.T) {
+	st, _ := signedInStore(t)
+	h := New(st, nil, nil, nil)
+	expired := &http.Cookie{Name: sessionCookie, Value: "no-such-session"}
+
+	req := httptest.NewRequest(http.MethodGet, "/logs/table", nil)
+	req.Header.Set("HX-Request", "true")
+	req.AddCookie(expired)
+	rec := httptest.NewRecorder()
+	h.Router().ServeHTTP(rec, req)
+
+	if rec.Code >= 300 && rec.Code < 400 {
+		t.Errorf("htmx request got %d; htmx ignores headers on 3xx", rec.Code)
+	}
+	if got := rec.Header().Get("HX-Redirect"); got != "/admin/login" {
+		t.Errorf("HX-Redirect = %q, want /admin/login", got)
+	}
+	if strings.Contains(rec.Body.String(), "<form") {
+		t.Error("htmx response carries a page with a form; it would be swapped into the table")
+	}
+
+	plain := httptest.NewRequest(http.MethodGet, "/logs", nil)
+	plain.AddCookie(expired)
+	rec = httptest.NewRecorder()
+	h.Router().ServeHTTP(rec, plain)
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/admin/login" {
+		t.Errorf("plain request: status %d Location %q, want 302 to /admin/login", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
 // TestPagesRenderEveryPostFormWithSessionToken renders every signed-in page
 // with data and checks each POST form carries this session's CSRF token. A
 // form without it is refused by csrfGuard, so the button it holds would

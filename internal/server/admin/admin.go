@@ -105,15 +105,29 @@ func (h *Handler) requireAuth(next http.Handler) http.Handler {
 			return
 		}
 		if n == 0 {
-			http.Redirect(w, r, "/admin/setup", http.StatusFound)
+			authRedirect(w, r, "/admin/setup")
 			return
 		}
 		if !h.signedIn(r) {
-			http.Redirect(w, r, "/admin/login", http.StatusFound)
+			authRedirect(w, r, "/admin/login")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// authRedirect sends a browser that must sign in to url. An htmx request
+// (a partial refresh) cannot use a 302: the browser follows it inside the XHR
+// and htmx swaps the sign-in page into the table. htmx ignores response
+// headers on 3xx, so it gets a 401 with HX-Redirect, which it acts on before
+// any swap and which leaves the page untouched if it does not.
+func authRedirect(w http.ResponseWriter, r *http.Request, url string) {
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", url)
+		http.Error(w, "sign-in required", http.StatusUnauthorized)
+		return
+	}
+	http.Redirect(w, r, url, http.StatusFound)
 }
 
 func (h *Handler) signedIn(r *http.Request) bool {
