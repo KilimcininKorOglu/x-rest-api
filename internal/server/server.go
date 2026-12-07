@@ -242,6 +242,8 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/lists/{id}/members/{userId}", "Remove a member from a list", writeOK, nil), nil, 200, s.listRemoveMember),
 		writeRoute(route("POST", "/v1/lists/{id}/mute", "Mute a list", writeOK, nil), nil, 200, s.muteList),
 		writeRoute(route("DELETE", "/v1/lists/{id}/mute", "Unmute a list", writeOK, nil), nil, 200, s.unmuteList),
+		writeRoute(route("POST", "/v1/lists/{id}/subscribe", "Subscribe to a list", writeOK, nil), nil, 200, s.subscribeList),
+		writeRoute(route("DELETE", "/v1/lists/{id}/subscribe", "Unsubscribe from a list", writeOK, nil), nil, 200, s.unsubscribeList),
 		with(route("GET", "/v1/communities/search", "Search communities by keyword (raw)", map[string]any{}, []openapi.Param{
 			{Name: "q", In: "query", Type: "string", Desc: "Keyword (required)."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor: the next_cursor of the previous page."},

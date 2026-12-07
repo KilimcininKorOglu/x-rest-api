@@ -40,6 +40,30 @@ func (c *XClient) ListBySlug(owner, slug string) (*List, error) {
 	return l, nil
 }
 
+// SubscribeList subscribes the account to a list.
+func (c *XClient) SubscribeList(id string) error {
+	return c.listSubscription("ListSubscribe", "list_subscribe_v3", id)
+}
+
+// UnsubscribeList removes the account's subscription to a list.
+func (c *XClient) UnsubscribeList(id string) error {
+	return c.listSubscription("ListUnsubscribe", "list", id)
+}
+
+// listSubscription runs a subscribe or unsubscribe op. x.com answers both with
+// the list under data.<key>; a reply without it (an errors-only 200) is a
+// failure, so the caller never reports a change that did not happen.
+func (c *XClient) listSubscription(op, key, id string) error {
+	payload, err := c.call(op, map[string]any{"listId": id})
+	if err != nil {
+		return err
+	}
+	if parseList(asMap(dig(payload, "data", key))) == nil {
+		return fmt.Errorf("%s: %s", op, responseErr(payload))
+	}
+	return nil
+}
+
 // parseList builds a List from a raw list object, or nil when it has no id.
 func parseList(raw map[string]any) *List {
 	if raw == nil {

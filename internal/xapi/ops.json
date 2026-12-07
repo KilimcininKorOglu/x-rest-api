@@ -2264,6 +2264,36 @@
 			"responsive_web_graphql_timeline_navigation_enabled": true
 		}
 	},
+	"ListSubscribe": {
+		"queryId": "k5mwUiaPTQ_Hhr8DNXQ5YA",
+		"method": "POST",
+		"variables": {
+			"listId": ""
+		},
+		"features": {
+			"profile_label_improvements_pcf_label_in_post_enabled": true,
+			"responsive_web_profile_redirect_enabled": true,
+			"rweb_tipjar_consumption_enabled": true,
+			"verified_phone_label_enabled": false,
+			"responsive_web_graphql_skip_user_profile_image_extensions_enabled": false,
+			"responsive_web_graphql_timeline_navigation_enabled": true
+		}
+	},
+	"ListUnsubscribe": {
+		"queryId": "HwX1NRCSksXzmpolnY0Xhw",
+		"method": "POST",
+		"variables": {
+			"listId": ""
+		},
+		"features": {
+			"profile_label_improvements_pcf_label_in_post_enabled": true,
+			"responsive_web_profile_redirect_enabled": true,
+			"rweb_tipjar_consumption_enabled": true,
+			"verified_phone_label_enabled": false,
+			"responsive_web_graphql_skip_user_profile_image_extensions_enabled": false,
+			"responsive_web_graphql_timeline_navigation_enabled": true
+		}
+	},
 	"ListRemoveMember": {
 		"queryId": "B5tMzrMYuFHJex_4EXFTSw",
 		"method": "POST",

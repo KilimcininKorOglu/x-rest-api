@@ -578,6 +578,14 @@ func (s *Server) unmuteList(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "UnmuteList", "unmuted", (*xapi.XClient).UnmuteList)
 }
 
+func (s *Server) subscribeList(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "ListSubscribe", "subscribed", (*xapi.XClient).SubscribeList)
+}
+
+func (s *Server) unsubscribeList(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "ListUnsubscribe", "unsubscribed", (*xapi.XClient).UnsubscribeList)
+}
+
 // scheduleTweetBody is the JSON body for POST /v1/scheduled.
 type scheduleTweetBody struct {
 	Text      string `json:"text"`

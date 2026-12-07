@@ -63,6 +63,50 @@ func TestLiveWriteFavorite(t *testing.T) {
 	}
 }
 
+// TestLiveWriteListSubscribe subscribes to a public list the account does not
+// follow, checks the list reports the account as a follower, then unsubscribes
+// and checks it no longer does. A list the account already follows is left
+// alone, so the test never removes a subscription it did not add.
+func TestLiveWriteListSubscribe(t *testing.T) {
+	c, _ := liveWriteClient(t)
+	id := liveListIDs[len(liveListIDs)-1]
+	before, err := c.ListInfo(id)
+	if err != nil {
+		t.Fatalf("ListInfo: %v", err)
+	}
+	if before.IsFollowing {
+		t.Skipf("account already follows list %s; not touching it", id)
+	}
+	if err := c.SubscribeList(id); err != nil {
+		t.Fatalf("SubscribeList: %v", err)
+	}
+	unsubscribed := false
+	t.Cleanup(func() {
+		if !unsubscribed {
+			if err := c.UnsubscribeList(id); err != nil {
+				t.Errorf("cleanup UnsubscribeList(%s): %v", id, err)
+			}
+		}
+	})
+	assertListFollowing(t, c, id, true)
+	if err := c.UnsubscribeList(id); err != nil {
+		t.Fatalf("UnsubscribeList: %v", err)
+	}
+	unsubscribed = true
+	assertListFollowing(t, c, id, false)
+}
+
+func assertListFollowing(t *testing.T, c *XClient, id string, want bool) {
+	t.Helper()
+	l, err := c.ListInfo(id)
+	if err != nil {
+		t.Fatalf("ListInfo: %v", err)
+	}
+	if l.IsFollowing != want {
+		t.Errorf("list %s following = %v, want %v", id, l.IsFollowing, want)
+	}
+}
+
 // TestLiveWritePin pins one of the account's own tweets that is not pinned
 // yet, checks the profile shows it pinned, then puts back the tweet pinned
 // before (or unpins when there was none), so the profile is left as it was. It
