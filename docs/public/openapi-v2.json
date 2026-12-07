@@ -161,7 +161,7 @@
         ],
         "summary": "Send a direct message",
         "tags": [
-          "x-api-v2"
+          "Direct messages"
         ]
       }
     },
@@ -278,7 +278,7 @@
         ],
         "summary": "The account's direct-message events",
         "tags": [
-          "x-api-v2"
+          "Direct messages"
         ]
       }
     },
@@ -313,7 +313,7 @@
         ],
         "summary": "Create a list",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       }
     },
@@ -349,7 +349,7 @@
         ],
         "summary": "Delete a list",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       },
       "get": {
@@ -455,7 +455,7 @@
         ],
         "summary": "Look up a list by id",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       },
       "put": {
@@ -499,7 +499,7 @@
         ],
         "summary": "Update a list",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       }
     },
@@ -625,7 +625,7 @@
         ],
         "summary": "A list's members",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       },
       "post": {
@@ -669,7 +669,7 @@
         ],
         "summary": "Add a list member",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       }
     },
@@ -714,7 +714,7 @@
         ],
         "summary": "Remove a list member",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       }
     },
@@ -840,7 +840,7 @@
         ],
         "summary": "A list's tweets",
         "tags": [
-          "x-api-v2"
+          "Lists"
         ]
       }
     },
@@ -948,7 +948,7 @@
         ],
         "summary": "Look up a Space by id",
         "tags": [
-          "x-api-v2"
+          "Spaces"
         ]
       }
     },
@@ -1056,7 +1056,7 @@
         ],
         "summary": "Look up tweets by id",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       },
       "post": {
@@ -1089,7 +1089,7 @@
         ],
         "summary": "Create a tweet",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1215,7 +1215,7 @@
         ],
         "summary": "Recent tweet search",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1251,7 +1251,7 @@
         ],
         "summary": "Delete a tweet",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       },
       "get": {
@@ -1357,7 +1357,7 @@
         ],
         "summary": "Look up a tweet by id",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1403,7 +1403,7 @@
         ],
         "summary": "Hide or unhide a reply",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1529,7 +1529,7 @@
         ],
         "summary": "Users who liked a tweet",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1655,7 +1655,7 @@
         ],
         "summary": "Tweets quoting a tweet",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1781,7 +1781,7 @@
         ],
         "summary": "Users who retweeted a tweet",
         "tags": [
-          "x-api-v2"
+          "Tweets"
         ]
       }
     },
@@ -1889,7 +1889,7 @@
         ],
         "summary": "Look up users by id",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -1997,7 +1997,7 @@
         ],
         "summary": "Look up users by username",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2105,7 +2105,7 @@
         ],
         "summary": "Look up a user by username",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2204,7 +2204,7 @@
         ],
         "summary": "The authenticated user's own profile",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2312,7 +2312,7 @@
         ],
         "summary": "Look up a user by id",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2438,7 +2438,7 @@
         ],
         "summary": "The account's blocked users",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       },
       "post": {
@@ -2482,7 +2482,7 @@
         ],
         "summary": "Block a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2527,7 +2527,7 @@
         ],
         "summary": "Unblock a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2653,7 +2653,7 @@
         ],
         "summary": "The account's bookmarks",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       },
       "post": {
@@ -2697,7 +2697,7 @@
         ],
         "summary": "Bookmark a tweet",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2742,7 +2742,7 @@
         ],
         "summary": "Remove a bookmark",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2868,7 +2868,7 @@
         ],
         "summary": "A user's followers",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -2994,7 +2994,7 @@
         ],
         "summary": "Who a user follows",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       },
       "post": {
@@ -3038,7 +3038,7 @@
         ],
         "summary": "Follow a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3083,7 +3083,7 @@
         ],
         "summary": "Unfollow a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3209,7 +3209,7 @@
         ],
         "summary": "Tweets a user liked",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3255,7 +3255,7 @@
         ],
         "summary": "Like a tweet",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3300,7 +3300,7 @@
         ],
         "summary": "Unlike a tweet",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3426,7 +3426,7 @@
         ],
         "summary": "Tweets mentioning a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3472,7 +3472,7 @@
         ],
         "summary": "Mute a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3517,7 +3517,7 @@
         ],
         "summary": "Unmute a user",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3563,7 +3563,7 @@
         ],
         "summary": "Retweet a tweet",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3608,7 +3608,7 @@
         ],
         "summary": "Undo a retweet",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3734,7 +3734,7 @@
         ],
         "summary": "The account's home timeline",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     },
@@ -3860,7 +3860,7 @@
         ],
         "summary": "A user's recent tweets",
         "tags": [
-          "x-api-v2"
+          "Users"
         ]
       }
     }

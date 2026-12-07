@@ -1352,7 +1352,7 @@
         ],
         "summary": "Your own profile (account-scoped)",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1416,7 +1416,7 @@
         ],
         "summary": "Change your password (may rotate the session)",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1480,7 +1480,7 @@
         ],
         "summary": "Update your profile (name/url/location/description)",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1544,7 +1544,7 @@
         ],
         "summary": "Set your banner from base64",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1608,7 +1608,7 @@
         ],
         "summary": "Set your avatar from base64",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1672,7 +1672,7 @@
         ],
         "summary": "Change your @username",
         "tags": [
-          "x"
+          "Account"
         ]
       }
     },
@@ -1769,7 +1769,7 @@
         ],
         "summary": "Account analytics overview (account-scoped)",
         "tags": [
-          "x"
+          "Analytics"
         ]
       }
     },
@@ -1847,7 +1847,7 @@
         ],
         "summary": "Your account analytics overview (account-scoped)",
         "tags": [
-          "x"
+          "Analytics"
         ]
       }
     },
@@ -1919,7 +1919,7 @@
         ],
         "summary": "Blocked accounts (account-scoped)",
         "tags": [
-          "x"
+          "Blocks"
         ]
       }
     },
@@ -2009,7 +2009,7 @@
         ],
         "summary": "Bookmarks (account-scoped)",
         "tags": [
-          "x"
+          "Bookmarks"
         ]
       }
     },
@@ -2070,7 +2070,7 @@
         ],
         "summary": "Bookmark folders (raw, account-scoped)",
         "tags": [
-          "x"
+          "Bookmarks"
         ]
       }
     },
@@ -2168,7 +2168,7 @@
         ],
         "summary": "Tweets in a bookmark folder (account-scoped)",
         "tags": [
-          "x"
+          "Bookmarks"
         ]
       }
     },
@@ -2236,7 +2236,7 @@
         ],
         "summary": "Live video Broadcast by id",
         "tags": [
-          "x"
+          "Broadcasts"
         ]
       }
     },
@@ -2295,7 +2295,7 @@
         ],
         "summary": "A Broadcast's live stream status",
         "tags": [
-          "x"
+          "Broadcasts"
         ]
       }
     },
@@ -2365,7 +2365,7 @@
         ],
         "summary": "Search communities by keyword (raw)",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2434,7 +2434,7 @@
         ],
         "summary": "Community info (raw)",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2540,7 +2540,7 @@
         ],
         "summary": "Community timeline filtered to one hashtag",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2602,7 +2602,7 @@
         ],
         "summary": "Leave a community",
         "tags": [
-          "x"
+          "Communities"
         ]
       },
       "post": {
@@ -2662,7 +2662,7 @@
         ],
         "summary": "Join an open community",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2760,7 +2760,7 @@
         ],
         "summary": "Community media-only timeline",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2858,7 +2858,7 @@
         ],
         "summary": "Community members",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -2956,7 +2956,7 @@
         ],
         "summary": "Community moderators",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -3054,7 +3054,7 @@
         ],
         "summary": "Community timeline",
         "tags": [
-          "x"
+          "Communities"
         ]
       }
     },
@@ -3116,7 +3116,7 @@
         ],
         "summary": "Delete (leave) a DM conversation",
         "tags": [
-          "x"
+          "Direct messages"
         ]
       },
       "get": {
@@ -3182,7 +3182,7 @@
         ],
         "summary": "A DM conversation (account-scoped)",
         "tags": [
-          "x"
+          "Direct messages"
         ]
       }
     },
@@ -3241,7 +3241,7 @@
         ],
         "summary": "Send a direct message",
         "tags": [
-          "x"
+          "Direct messages"
         ]
       }
     },
@@ -3301,7 +3301,7 @@
         ],
         "summary": "Direct message inbox (account-scoped)",
         "tags": [
-          "x"
+          "Direct messages"
         ]
       }
     },
@@ -3353,7 +3353,7 @@
         ],
         "summary": "Your saved draft tweets (raw, account-scoped)",
         "tags": [
-          "x"
+          "Drafts"
         ]
       },
       "post": {
@@ -3415,7 +3415,7 @@
         ],
         "summary": "Save a draft tweet",
         "tags": [
-          "x"
+          "Drafts"
         ]
       }
     },
@@ -3477,7 +3477,7 @@
         ],
         "summary": "Delete a draft tweet",
         "tags": [
-          "x"
+          "Drafts"
         ]
       }
     },
@@ -3567,7 +3567,7 @@
         ],
         "summary": "Explore \"For You\" trends, incl. AI news stories (ExplorePage)",
         "tags": [
-          "x"
+          "Explore"
         ]
       }
     },
@@ -3628,7 +3628,7 @@
         ],
         "summary": "Chat with Grok (account-scoped)",
         "tags": [
-          "x"
+          "Grok"
         ]
       }
     },
@@ -3682,7 +3682,7 @@
         ],
         "summary": "Active hashflag emojis (hashmojis)",
         "tags": [
-          "x"
+          "Hashflags"
         ]
       }
     },
@@ -3781,7 +3781,7 @@
         ],
         "summary": "Home feed (account-scoped)",
         "tags": [
-          "x"
+          "Home"
         ]
       }
     },
@@ -3844,7 +3844,7 @@
         ],
         "summary": "Job location suggestions",
         "tags": [
-          "x"
+          "Jobs"
         ]
       }
     },
@@ -3988,7 +3988,7 @@
         ],
         "summary": "Search X Jobs",
         "tags": [
-          "x"
+          "Jobs"
         ]
       }
     },
@@ -4047,7 +4047,7 @@
         ],
         "summary": "Job details by id",
         "tags": [
-          "x"
+          "Jobs"
         ]
       }
     },
@@ -4119,7 +4119,7 @@
         ],
         "summary": "Your own lists (account-scoped)",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "post": {
@@ -4179,7 +4179,7 @@
         ],
         "summary": "Create a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4248,7 +4248,7 @@
         ],
         "summary": "List metadata by owner handle + slug",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4310,7 +4310,7 @@
         ],
         "summary": "Delete a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "get": {
@@ -4376,7 +4376,7 @@
         ],
         "summary": "List metadata",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "patch": {
@@ -4446,7 +4446,7 @@
         ],
         "summary": "Update a list's name/description/visibility",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4544,7 +4544,7 @@
         ],
         "summary": "List members",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "post": {
@@ -4614,7 +4614,7 @@
         ],
         "summary": "Add a member to a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4684,7 +4684,7 @@
         ],
         "summary": "Remove a member from a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4746,7 +4746,7 @@
         ],
         "summary": "Unmute a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "post": {
@@ -4806,7 +4806,7 @@
         ],
         "summary": "Mute a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4877,7 +4877,7 @@
         ],
         "summary": "List timeline as an RSS 2.0 feed",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -4939,7 +4939,7 @@
         ],
         "summary": "Unsubscribe from a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       },
       "post": {
@@ -4999,7 +4999,7 @@
         ],
         "summary": "Subscribe to a list",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -5097,7 +5097,7 @@
         ],
         "summary": "List subscribers",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -5195,7 +5195,7 @@
         ],
         "summary": "List timeline",
         "tags": [
-          "x"
+          "Lists"
         ]
       }
     },
@@ -5247,7 +5247,7 @@
         ],
         "summary": "Upload media (multipart field 'file'); returns media_id",
         "tags": [
-          "x"
+          "Media"
         ]
       }
     },
@@ -5308,7 +5308,7 @@
         ],
         "summary": "Post a long-form (note) tweet or reply (requires X Premium)",
         "tags": [
-          "x"
+          "Notes"
         ]
       }
     },
@@ -5378,7 +5378,7 @@
         ],
         "summary": "Notifications timeline (raw, account-scoped)",
         "tags": [
-          "x"
+          "Notifications"
         ]
       }
     },
@@ -5430,7 +5430,7 @@
         ],
         "summary": "Your scheduled (unsent) tweets (raw, account-scoped)",
         "tags": [
-          "x"
+          "Scheduled"
         ]
       },
       "post": {
@@ -5490,7 +5490,7 @@
         ],
         "summary": "Schedule a tweet for a future time",
         "tags": [
-          "x"
+          "Scheduled"
         ]
       }
     },
@@ -5552,7 +5552,7 @@
         ],
         "summary": "Cancel a scheduled tweet",
         "tags": [
-          "x"
+          "Scheduled"
         ]
       }
     },
@@ -5939,7 +5939,7 @@
         ],
         "summary": "Keyword/filter search (tweets)",
         "tags": [
-          "x"
+          "Search"
         ]
       }
     },
@@ -6317,7 +6317,7 @@
         ],
         "summary": "Keyword/filter search (users)",
         "tags": [
-          "x"
+          "Search"
         ]
       }
     },
@@ -6695,7 +6695,7 @@
         ],
         "summary": "Search results as an RSS 2.0 feed",
         "tags": [
-          "x"
+          "Search"
         ]
       }
     },
@@ -6749,7 +6749,7 @@
         ],
         "summary": "Live Spaces from your network (account-scoped)",
         "tags": [
-          "x"
+          "Spaces"
         ]
       }
     },
@@ -6817,7 +6817,7 @@
         ],
         "summary": "Space info by id",
         "tags": [
-          "x"
+          "Spaces"
         ]
       }
     },
@@ -6876,7 +6876,7 @@
         ],
         "summary": "A Space's live stream status",
         "tags": [
-          "x"
+          "Spaces"
         ]
       }
     },
@@ -6957,7 +6957,7 @@
         ],
         "summary": "Who-to-follow recommendations (account-scoped)",
         "tags": [
-          "x"
+          "Suggestions"
         ]
       }
     },
@@ -7036,7 +7036,7 @@
         ],
         "summary": "Trends by category (raw)",
         "tags": [
-          "x"
+          "Trends"
         ]
       }
     },
@@ -7099,7 +7099,7 @@
         ],
         "summary": "Personalized \"What's happening\" trends (ExploreSidebar)",
         "tags": [
-          "x"
+          "Trends"
         ]
       }
     },
@@ -7160,7 +7160,7 @@
         ],
         "summary": "Post a tweet, reply, or quote (optional media_ids)",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7232,7 +7232,7 @@
         ],
         "summary": "Look up many tweets by numeric id",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7294,7 +7294,7 @@
         ],
         "summary": "Delete a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       },
       "get": {
@@ -7360,7 +7360,7 @@
         ],
         "summary": "Focal tweet with its reply thread",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7422,7 +7422,7 @@
         ],
         "summary": "Remove a bookmark",
         "tags": [
-          "x"
+          "Tweets"
         ]
       },
       "post": {
@@ -7482,7 +7482,7 @@
         ],
         "summary": "Bookmark a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7580,7 +7580,7 @@
         ],
         "summary": "Hidden replies under a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7642,7 +7642,7 @@
         ],
         "summary": "Unhide a reply",
         "tags": [
-          "x"
+          "Tweets"
         ]
       },
       "post": {
@@ -7702,7 +7702,7 @@
         ],
         "summary": "Hide a reply",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7771,7 +7771,7 @@
         ],
         "summary": "A tweet's edit history (raw)",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7833,7 +7833,7 @@
         ],
         "summary": "Like a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7931,7 +7931,7 @@
         ],
         "summary": "Users who liked a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -7999,7 +7999,7 @@
         ],
         "summary": "Community notes on a tweet, including proposals",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8061,7 +8061,7 @@
         ],
         "summary": "Unpin a tweet from your profile",
         "tags": [
-          "x"
+          "Tweets"
         ]
       },
       "post": {
@@ -8121,7 +8121,7 @@
         ],
         "summary": "Pin one of your tweets to your profile",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8219,7 +8219,7 @@
         ],
         "summary": "Tweets quoting a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8299,7 +8299,7 @@
         ],
         "summary": "Direct replies to a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8367,7 +8367,7 @@
         ],
         "summary": "A single tweet without its thread",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8429,7 +8429,7 @@
         ],
         "summary": "Remove a repost",
         "tags": [
-          "x"
+          "Tweets"
         ]
       },
       "post": {
@@ -8489,7 +8489,7 @@
         ],
         "summary": "Repost a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8587,7 +8587,7 @@
         ],
         "summary": "Users who reposted a tweet",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8667,7 +8667,7 @@
         ],
         "summary": "Tweets in the conversation (self-thread)",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8735,7 +8735,7 @@
         ],
         "summary": "A tweet's machine translation",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8797,7 +8797,7 @@
         ],
         "summary": "Remove a like",
         "tags": [
-          "x"
+          "Tweets"
         ]
       }
     },
@@ -8878,7 +8878,7 @@
         ],
         "summary": "Look up many profiles by numeric id or handle",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -8950,7 +8950,7 @@
         ],
         "summary": "Most recent tweet of each user (by ids or handles)",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9022,7 +9022,7 @@
         ],
         "summary": "Bulk resolve ids to usernames or handles to ids ({id, username})",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9090,7 +9090,7 @@
         ],
         "summary": "Profile by handle or numeric id",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9158,7 +9158,7 @@
         ],
         "summary": "Account origin, username history, identity verification",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9256,7 +9256,7 @@
         ],
         "summary": "A user's business-profile affiliates",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9363,7 +9363,7 @@
         ],
         "summary": "Your own long-form Articles (account-scoped)",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9425,7 +9425,7 @@
         ],
         "summary": "Unblock a user",
         "tags": [
-          "x"
+          "Users"
         ]
       },
       "post": {
@@ -9485,7 +9485,7 @@
         ],
         "summary": "Block a user",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9547,7 +9547,7 @@
         ],
         "summary": "Unfollow a user",
         "tags": [
-          "x"
+          "Users"
         ]
       },
       "post": {
@@ -9607,7 +9607,7 @@
         ],
         "summary": "Follow a user",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9669,7 +9669,7 @@
         ],
         "summary": "Remove a follower",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9767,7 +9767,7 @@
         ],
         "summary": "A user's followers",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9865,7 +9865,7 @@
         ],
         "summary": "Who a user follows",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -9963,7 +9963,7 @@
         ],
         "summary": "A user's highlights",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10022,7 +10022,7 @@
         ],
         "summary": "Resolve one handle or numeric id to {id, username}",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10120,7 +10120,7 @@
         ],
         "summary": "A user's liked posts",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10218,7 +10218,7 @@
         ],
         "summary": "Lists a user owns",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10316,7 +10316,7 @@
         ],
         "summary": "A user's media posts",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10414,7 +10414,7 @@
         ],
         "summary": "Tweets mentioning a user",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10476,7 +10476,7 @@
         ],
         "summary": "Unmute a user",
         "tags": [
-          "x"
+          "Users"
         ]
       },
       "post": {
@@ -10536,7 +10536,7 @@
         ],
         "summary": "Mute a user",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10634,7 +10634,7 @@
         ],
         "summary": "A user's posts and replies",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10732,7 +10732,7 @@
         ],
         "summary": "A user's replies only",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10830,7 +10830,7 @@
         ],
         "summary": "A user's reposts",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10901,7 +10901,7 @@
         ],
         "summary": "A user's posts as an RSS 2.0 feed",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -10999,7 +10999,7 @@
         ],
         "summary": "Creators a user subscribes to",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -11097,7 +11097,7 @@
         ],
         "summary": "A user's posts",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     },
@@ -11195,7 +11195,7 @@
         ],
         "summary": "A user's verified followers",
         "tags": [
-          "x"
+          "Users"
         ]
       }
     }

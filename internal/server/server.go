@@ -175,7 +175,7 @@ func (s *Server) v1Routes() []apiRoute {
 	writeOK := map[string]string{}
 	route := func(m, p, sum string, resp any, params []openapi.Param) apiRoute {
 		return apiRoute{
-			Method: m, Path: p, Summary: sum, Tag: "x", Response: resp,
+			Method: m, Path: p, Summary: sum, Tag: pathTag(p), Response: resp,
 			Params: params, Secured: true,
 		}
 	}
@@ -382,9 +382,31 @@ func with(r apiRoute, h http.HandlerFunc) apiRoute {
 // usersList builds a GET route whose response is a user list with ?count=.
 func usersList(p, sum string, h http.HandlerFunc) apiRoute {
 	return apiRoute{
-		Method: "GET", Path: p, Summary: sum, Tag: "x", Response: []xapi.XUser{},
+		Method: "GET", Path: p, Summary: sum, Tag: pathTag(p), Response: []xapi.XUser{},
 		Params: countParams, Secured: true, Handler: h,
 	}
+}
+
+// tagNames gives a readable group name to path segments that capitalizing
+// alone leaves unclear.
+var tagNames = map[string]string{
+	"dm":               "Direct messages",
+	"dm_events":        "Direct messages",
+	"dm_conversations": "Direct messages",
+}
+
+// pathTag groups an operation by the first path segment after the API prefix
+// (/v1/users/{handle} becomes "Users"), so the OpenAPI document lists one
+// section per resource instead of every operation under one tag.
+func pathTag(p string) string {
+	parts := strings.SplitN(strings.TrimPrefix(p, "/"), "/", 3)
+	if len(parts) < 2 || parts[1] == "" {
+		return "General"
+	}
+	if name, ok := tagNames[parts[1]]; ok {
+		return name
+	}
+	return strings.ToUpper(parts[1][:1]) + parts[1][1:]
 }
 
 // writeRoute sets a write route's request body and success status.

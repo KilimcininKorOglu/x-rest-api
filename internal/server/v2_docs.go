@@ -62,7 +62,6 @@ func v2Op(summary string, extra ...map[string]any) map[string]any {
 	}
 	return map[string]any{
 		"summary":    summary,
-		"tags":       []string{"x-api-v2"},
 		"security":   []any{map[string]any{"bearerAuth": []any{}}},
 		"parameters": params,
 		"responses":  map[string]any{"200": v2EnvelopeResponse()},
@@ -74,7 +73,6 @@ func v2Op(summary string, extra ...map[string]any) map[string]any {
 func v2WriteOp(summary string, hasBody bool, params ...map[string]any) map[string]any {
 	op := map[string]any{
 		"summary":   summary,
-		"tags":      []string{"x-api-v2"},
 		"security":  []any{map[string]any{"bearerAuth": []any{}}},
 		"responses": map[string]any{"200": v2EnvelopeResponse()},
 	}
@@ -102,9 +100,22 @@ func v2Document(ver string) map[string]any {
 			"version":     ver,
 			"description": "A selective, X API v2 compatible read surface over x.com. Requests and responses mirror the official v2 shape.",
 		},
-		"paths":      v2Paths(idParam),
+		"paths":      tagByPath(v2Paths(idParam)),
 		"components": v2Components(),
 	}
+}
+
+// tagByPath tags every operation with its path's group (see pathTag), so the
+// document lists one section per resource. The paths map is built from
+// literals above, so a wrong shape is a programming error and panics at
+// startup.
+func tagByPath(paths map[string]any) map[string]any {
+	for p, item := range paths {
+		for _, op := range item.(map[string]any) {
+			op.(map[string]any)["tags"] = []string{pathTag(p)}
+		}
+	}
+	return paths
 }
 
 // v2Paths builds the path map for the v2 read surface.
