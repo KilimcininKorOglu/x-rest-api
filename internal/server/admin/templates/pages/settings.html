@@ -6,8 +6,8 @@
     <label><input type="checkbox" name="enable_writes" {{if .EnableWrites}}checked{{end}}> Enable write mutations (posts/likes/reposts)</label>
     <p class="muted">Applies immediately. Writes still require a key with write permission and a specific account.</p>
 
-    <label><input type="checkbox" name="enable_public_fallback" {{if .PublicFallback}}checked{{end}}> Enable public no-auth fallback (FxTwitter)</label>
-    <p class="muted">When all accounts are exhausted or rejected, single-tweet and profile reads fall back to api.fxtwitter.com. This leaks the queried id/handle to a third party.</p>
+    <label><input type="checkbox" name="enable_public_fallback" {{if .PublicFallback}}checked{{end}}> Enable public no-auth fallback</label>
+    <p class="muted">When every account is exhausted or an account read is rejected (401/403), single-tweet and profile reads are retried without an account. Tweets try x.com's syndication embed, then a guest-token read, then api.fxtwitter.com; profiles try the guest-token read, then api.fxtwitter.com. FxTwitter is always last because it is the only step that sends the queried id or handle to a third party.</p>
 
     <label>Log retention (days, 0 = keep forever)</label>
     <input type="number" name="log_retention_days" min="0" value="{{.LogRetention}}">
