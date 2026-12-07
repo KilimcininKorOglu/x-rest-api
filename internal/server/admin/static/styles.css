@@ -284,7 +284,10 @@ code.secret {
 .st-icon { display: block; flex: none; }
 
 .locks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* A lock's time always takes its own line under the operation and its bar,
+   so a short operation name never pulls its time up beside it. */
 .locks li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.locks li > .muted { flex-basis: 100%; }
 .lockbar { display: block; width: 48px; height: 4px; flex: none; }
 .lockbar-bg { fill: var(--rule); }
 .lockbar rect:last-child { fill: var(--line, var(--ink)); }
