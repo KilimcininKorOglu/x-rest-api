@@ -229,7 +229,7 @@ tbody tr:target { background: #eaf2fc; }
 th { white-space: nowrap; }
 .toggle { min-width: 88px; }
 .actions { white-space: nowrap; }
-.actions > form:not([popover]) { display: inline-block; vertical-align: top; }
+.actions > form { display: inline-block; vertical-align: top; }
 .actions > * + * { margin-left: 8px; }
 /* Accounts needs 898px for its five columns with every value on one line,
    more than the narrowest panel that shows a table (821px). Between that and
@@ -244,15 +244,16 @@ th { white-space: nowrap; }
 /* Delete asks first without JavaScript: the Delete button opens the sheet
    holding the real submit as a popover. The popover opens in the top layer in
    the middle of the window, so the button the user pressed never moves and no
-   panel clips the sheet. A click outside, Esc or Cancel closes it. The sheet
-   is a popover only while open; the .actions rules must not show it shut. */
+   panel clips the sheet. A click outside, Esc or Cancel closes it. The two
+   state rules carry a pseudo-class so they outrank `.actions > form`, which
+   would otherwise show the shut sheet inline. */
 .confirm-sheet:not(:popover-open) { display: none; }
+.confirm-sheet:popover-open { display: grid; margin: auto; }
 .confirm-sheet {
-  display: grid; gap: 16px; justify-items: start; padding: 24px;
+  gap: 16px; justify-items: start; padding: 24px;
   max-width: min(44ch, calc(100vw - 32px)); border: 1px solid var(--err); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); white-space: normal; font-size: 14px;
 }
-.confirm-sheet:popover-open { margin: auto; }
 .confirm-sheet p { margin: 0; }
 .confirm-sheet::backdrop { background: rgb(20 26 36 / 0.32); }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
