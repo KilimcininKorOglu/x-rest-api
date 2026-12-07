@@ -17,7 +17,7 @@
       {{range .Recent}}
       <tr>
         <td data-label="Time" class="mono">{{ts .TS}}</td>
-        <td data-label="Request" class="mono request">{{.Method}} {{.Path}}</td>
+        <td data-label="Request" class="mono request">{{.Method}} {{range urlParts .Path ""}}{{.}}<wbr>{{end}}</td>
         <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
         <td data-label="ms" class="num">{{.DurationMS}}</td>
         <td data-label="Account">{{with index $.AccountLabels (did .AccountID)}}@{{.}}{{else}}<span class="muted">none</span>{{end}}</td>

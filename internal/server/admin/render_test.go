@@ -236,6 +236,56 @@ func insideDetails(n *html.Node) bool {
 	return false
 }
 
+// TestRequestPathsBreakAtSeparators checks a logged request breaks only after
+// a "/", "?" or "&", never inside a word such as "tweets", on the dashboard,
+// the request log and its htmx table. The path and query come from API
+// callers and the error from x.com, so hostile values must still render as
+// escaped text: no live <script> or <img>, and a literal <wbr> in the path
+// shows as text, not as a break.
+func TestRequestPathsBreakAtSeparators(t *testing.T) {
+	st, accID := signedInStore(t)
+	for _, l := range []store.RequestLog{
+		{Path: "/v1/users/example_user/tweets", Query: "count=20&cursor=abc"},
+		{Path: `/v1/<script>alert(1)</script>"<wbr>x`, Error: `<img src=x onerror=alert(1)>`},
+	} {
+		l.TS, l.AccountID, l.Method, l.Status = time.Now(), &accID, http.MethodGet, 200
+		if err := st.InsertLog(l); err != nil {
+			t.Fatalf("InsertLog: %v", err)
+		}
+	}
+	h := New(st, nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	pages := map[string]string{
+		"/":           "users/<wbr>example_user/<wbr>tweets",
+		"/logs":       "users/<wbr>example_user/<wbr>tweets?<wbr>count=20&amp;<wbr>cursor=abc",
+		"/logs/table": "users/<wbr>example_user/<wbr>tweets?<wbr>count=20&amp;<wbr>cursor=abc",
+	}
+	for path, want := range pages {
+		t.Run(path, func(t *testing.T) {
+			rec := get(h, path, cookie, map[string]string{"HX-Request": "true"})
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			body := rec.Body.String()
+			if !strings.Contains(body, want) {
+				t.Errorf("request cell lacks %q", want)
+			}
+			if strings.Contains(body, "<script>alert") || strings.Contains(body, `"<wbr>x`) {
+				t.Error("hostile path rendered as markup, not text")
+			}
+			if !strings.Contains(body, "&lt;wbr&gt;x") {
+				t.Error("hostile path missing; its literal <wbr> must show escaped")
+			}
+			if path == "/" {
+				return // the dashboard lists requests without their errors
+			}
+			if strings.Contains(body, "<img src=x") || !strings.Contains(body, "&lt;img src=x") {
+				t.Error("hostile error from x.com not rendered as escaped text")
+			}
+		})
+	}
+}
+
 // TestPagesRenderEveryPostFormWithSessionToken renders every signed-in page
 // with data and checks each POST form carries this session's CSRF token. A
 // form without it is refused by csrfGuard, so the button it holds would

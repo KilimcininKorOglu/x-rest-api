@@ -23,9 +23,35 @@ var funcMap = template.FuncMap{
 	"asset":       assetURL,
 	"clock":       func(t time.Time) string { return t.Local().Format("15:04:05") },
 	"hhmm":        func(t time.Time) string { return t.Local().Format("15:04") },
+	"day":         func(t time.Time) string { return t.Local().Format("2006-01-02") },
 	"iso":         func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
 	"plus":        func(a, b int) int { return a + b },
 	"minus":       func(a, b int) int { return a - b },
+	"urlParts":    urlParts,
+}
+
+// urlParts splits a request path and its query into pieces that each end after
+// a "/", "?" or "&". The templates write <wbr> after every piece, so a long
+// path wraps at its separators instead of inside a word. The pieces stay
+// plain strings, so html/template escapes each one: the path comes from API
+// callers.
+func urlParts(path, query string) []string {
+	s := path
+	if query != "" {
+		s += "?" + query
+	}
+	var out []string
+	start := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == '/' || s[i] == '?' || s[i] == '&' {
+			out = append(out, s[start:i+1])
+			start = i + 1
+		}
+	}
+	if start < len(s) {
+		out = append(out, s[start:])
+	}
+	return out
 }
 
 // assetURL returns a panel asset path carrying a content hash, so a browser
