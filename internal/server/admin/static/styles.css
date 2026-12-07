@@ -311,13 +311,18 @@ code.secret {
   font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
 }
 
-.track { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 16px; }
-.st { position: relative; padding: 0 6px; }
+/* Each station draws the line from its own centre (8px padding + half the
+   16px icon) to the next station's centre (16px past its own box). A wrapped
+   row therefore starts exactly at a station and ends with a 16px stub that
+   says the line goes on; the last station draws nothing, so the true end of
+   the line is a station. The track's right padding holds that stub inside
+   the box. */
+.track { list-style: none; margin: 0; padding: 0 16px 0 0; display: flex; flex-wrap: wrap; row-gap: 16px; }
+.st { position: relative; padding: 0 8px; }
 .st::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 4px; background: var(--line);
+  content: ""; position: absolute; left: 16px; right: -16px; top: 6px; height: 4px; background: var(--line);
 }
-.st:first-child::before { left: 6px; }
-.st:last-child::before { right: 6px; }
+.st:last-child::before { display: none; }
 .st a {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
   color: var(--line); text-decoration: none; border-radius: 4px;
