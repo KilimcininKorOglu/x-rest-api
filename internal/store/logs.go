@@ -82,6 +82,20 @@ func (s *Store) CountLogsFiltered(f LogFilter) (int, error) {
 	return n, err
 }
 
+// sqliteStamp formats t the way SQLite's CURRENT_TIMESTAMP writes the ts
+// column (UTC, second precision), so a bound time compares as text correctly.
+func sqliteStamp(t time.Time) string { return t.UTC().Format("2006-01-02 15:04:05") }
+
+// CountServerErrorsSince counts requests answered with a 5xx status at or
+// after since: the failures the service itself caused, not caller mistakes.
+func (s *Store) CountServerErrorsSince(since time.Time) (int, error) {
+	var n int
+	err := s.db.QueryRow(
+		`SELECT COUNT(*) FROM request_logs WHERE status >= 500 AND ts >= ?`,
+		sqliteStamp(since)).Scan(&n)
+	return n, err
+}
+
 // DeleteLogsOlderThan removes logs older than the given number of days. A value
 // of zero or less disables retention and deletes nothing.
 func (s *Store) DeleteLogsOlderThan(days int) (int64, error) {
