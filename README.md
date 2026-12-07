@@ -254,6 +254,10 @@ curl http://localhost:8430/openapi-v2.json
 open http://localhost:8430/docs
 ```
 
+The documentation site in `docs/` (VitePress) keeps copies of both documents in
+`docs/public/`. `make test` fails when they differ from the code; regenerate them
+with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:dev`.
+
 ## X API v2 compatible layer (`/2`)
 
 `/2` mirrors the official X API v2 surface: the same paths, the same
