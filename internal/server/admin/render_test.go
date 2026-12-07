@@ -351,6 +351,71 @@ func TestTimestampsShowTimeOverDate(t *testing.T) {
 	}
 }
 
+// TestHollowStationIconsTakeTheRowGround checks the open part of a locked,
+// capped or disabled station icon reads as empty wherever the icon sits: its
+// circle takes no fixed fill but the --st-hole ground, and every table row
+// state that tints the row background sets --st-hole to that same colour.
+// A fixed white fill shows as a white disc on a hovered or linked row.
+func TestHollowStationIconsTakeTheRowGround(t *testing.T) {
+	h := New(seededStore(t), nil, nil, nil)
+	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
+	doc, err := html.Parse(strings.NewReader(get(h, "/accounts", cookie, nil).Body.String()))
+	if err != nil {
+		t.Fatalf("parse page: %v", err)
+	}
+	for _, id := range []string{"st-locked", "st-capped", "st-disabled"} {
+		c := symbolCircle(doc, id)
+		if c == nil {
+			t.Errorf("symbol %s has no circle", id)
+			continue
+		}
+		if hasAttr(c, "fill") || attrOf(c, "class") != "st-hole" {
+			t.Errorf("%s circle: fill %q, class %q; want no fill and class st-hole", id, attrOf(c, "fill"), attrOf(c, "class"))
+		}
+	}
+	css, err := assets.ReadFile("static/styles.css")
+	if err != nil {
+		t.Fatalf("read styles.css: %v", err)
+	}
+	assertRowGroundsMatch(t, string(css))
+}
+
+// symbolCircle returns the first circle of the SVG symbol with the given id.
+func symbolCircle(doc *html.Node, id string) *html.Node {
+	for n := range doc.Descendants() {
+		if n.Type == html.ElementNode && n.Data == "circle" && n.Parent != nil && attrOf(n.Parent, "id") == id {
+			return n
+		}
+	}
+	return nil
+}
+
+// assertRowGroundsMatch checks every tbody row hover or target rule that sets a
+// background also sets --st-hole to it (a transparent row falls back to the
+// panel surface).
+func assertRowGroundsMatch(t *testing.T, css string) {
+	t.Helper()
+	rules := regexp.MustCompile(`tbody tr:(?:hover|target) \{([^}]*)\}`).FindAllStringSubmatch(css, -1)
+	if len(rules) == 0 {
+		t.Fatal("no tbody row hover or target rule")
+	}
+	bg := regexp.MustCompile(`background:\s*([^;]+);`)
+	hole := regexp.MustCompile(`--st-hole:\s*([^;]+);`)
+	for _, r := range rules {
+		b, o := bg.FindStringSubmatch(r[1]), hole.FindStringSubmatch(r[1])
+		if b == nil {
+			continue
+		}
+		want := b[1]
+		if want == "transparent" {
+			want = "var(--surface)"
+		}
+		if o == nil || o[1] != want {
+			t.Errorf("rule {%s}: --st-hole must be %s", strings.TrimSpace(r[1]), want)
+		}
+	}
+}
+
 // TestPagesRenderEveryPostFormWithSessionToken renders every signed-in page
 // with data and checks each POST form carries this session's CSRF token. A
 // form without it is refused by csrfGuard, so the button it holds would

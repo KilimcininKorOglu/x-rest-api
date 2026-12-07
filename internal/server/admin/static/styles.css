@@ -221,8 +221,11 @@ th {
 }
 td { padding: 12px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #f8f9fb; }
-tbody tr:target { background: #eaf2fc; }
+/* A hollow station icon is filled with the ground it sits on, so its open
+   part reads as empty on a hovered or linked row too; on the map it is the
+   white panel, which also masks the line under a ring. */
+tbody tr:hover { background: #f8f9fb; --st-hole: #f8f9fb; }
+tbody tr:target { background: #eaf2fc; --st-hole: #eaf2fc; }
 
 /* A column name stays on one line, and Enable and Disable share one width
    ("Disable" is 84px), so Delete sits at the same place on every row. */
@@ -296,6 +299,7 @@ code.secret {
 .state-capped { color: var(--warn); }
 .state-disabled { color: var(--muted); }
 .st-icon { display: block; flex: none; }
+.st-hole { fill: var(--st-hole, var(--surface)); }
 
 .locks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 /* A lock reads like a station's note on the map: the operation on its own
@@ -478,7 +482,7 @@ code.secret {
   table.stack td.actions { padding: 8px 0 4px; white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; }
   table.stack td.actions::before { display: none; }
   .actions > * + * { margin-left: 0; }
-  tbody tr:hover { background: transparent; }
+  tbody tr:hover { background: transparent; --st-hole: var(--surface); }
 }
 
 @media (prefers-reduced-motion: reduce) {

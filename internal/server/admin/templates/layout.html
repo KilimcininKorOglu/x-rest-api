@@ -11,9 +11,9 @@
 <body class="{{if .Nav}}app{{else}}auth{{end}}">
 <svg class="defs" aria-hidden="true" focusable="false">
   <symbol id="st-ready" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></symbol>
-  <symbol id="st-locked" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff" stroke="currentColor" stroke-width="3"/></symbol>
-  <symbol id="st-capped" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></symbol>
-  <symbol id="st-disabled" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M3.8 12.2l8.4-8.4" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="st-locked" viewBox="0 0 16 16"><circle class="st-hole" cx="8" cy="8" r="5" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="st-capped" viewBox="0 0 16 16"><circle class="st-hole" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></symbol>
+  <symbol id="st-disabled" viewBox="0 0 16 16"><circle class="st-hole" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M3.8 12.2l8.4-8.4" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 {{if .Nav}}
 <a class="skip" href="#main">Skip to content</a>
