@@ -413,6 +413,9 @@ code.secret {
      so a label that wraps to two lines still sets the cell's height. */
   table.stack td { display: flow-root; padding: 4px 0 4px 120px; border: 0; }
   table.stack td:not([data-label]) { padding-left: 0; }
+  /* A card drops a field with no value (a log row without an error) rather
+     than show its label over nothing. */
+  table.stack td[data-label]:empty { display: none; }
   table.stack td[data-label]::before {
     /* The label shares the 21px line box of the 14px value beside it, so the
        two first lines line up without an offset. */
