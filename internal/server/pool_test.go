@@ -58,6 +58,33 @@ func TestPoolLockErrorIsLogged(t *testing.T) {
 	}
 }
 
+// TestPoolRefusesUnreadableDailyCap checks a stored daily cap that is not a
+// number stops rotation with an error. Read as 0, it would mean "no cap" and
+// hand out an account the operator capped.
+func TestPoolRefusesUnreadableDailyCap(t *testing.T) {
+	st := openPoolStore(t)
+	t.Cleanup(func() {
+		if err := st.Close(); err != nil {
+			t.Errorf("close store: %v", err)
+		}
+	})
+	if _, err := st.CreateAccount("example_user", "at1", "ct1", true); err != nil {
+		t.Fatalf("create account: %v", err)
+	}
+	if err := st.SetSetting(store.SettingDailyRequestLimit, "abc"); err != nil {
+		t.Fatalf("set setting: %v", err)
+	}
+
+	a, err := NewPool(st).Next("UserTweets")
+
+	if err == nil {
+		t.Fatalf("Next served account %d with an unreadable daily cap", a.ID)
+	}
+	if !strings.Contains(err.Error(), store.SettingDailyRequestLimit) {
+		t.Errorf("error %q does not name %s", err, store.SettingDailyRequestLimit)
+	}
+}
+
 // TestPoolLockSuccessIsSilent checks that a successful lock takes the account
 // out of rotation for that op only and logs nothing.
 func TestPoolLockSuccessIsSilent(t *testing.T) {

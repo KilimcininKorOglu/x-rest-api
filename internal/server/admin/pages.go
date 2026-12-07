@@ -63,7 +63,7 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	limit, err := h.dailyLimit()
+	limit, err := h.st.SettingInt(store.SettingDailyRequestLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -92,20 +92,6 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 		"Recent":        recent,
 		"AccountLabels": accLabels,
 	}, nil
-}
-
-// dailyLimit reads the per-account daily request cap. An unset value means 0,
-// no cap; a stored value that is not a number is an error, not "no cap".
-func (h *Handler) dailyLimit() (int, error) {
-	v, err := h.st.GetSetting(store.SettingDailyRequestLimit, "")
-	if err != nil || v == "" {
-		return 0, err
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return 0, fmt.Errorf("%s holds %q, not a number: %w", store.SettingDailyRequestLimit, v, err)
-	}
-	return n, nil
 }
 
 // readyCount counts the accounts rotation can pick for at least one

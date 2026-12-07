@@ -34,7 +34,10 @@ func (p *Pool) Next(op string) (store.Account, error) {
 	if err != nil {
 		return store.Account{}, err
 	}
-	avail = p.underDailyCap(avail)
+	avail, err = p.underDailyCap(avail)
+	if err != nil {
+		return store.Account{}, err
+	}
 	if len(avail) == 0 {
 		return store.Account{}, fmt.Errorf("no available accounts for %s (all disabled, cooling down, or over the daily cap)", op)
 	}
@@ -46,11 +49,15 @@ func (p *Pool) Next(op string) (store.Account, error) {
 }
 
 // underDailyCap drops accounts that already hit the per-day request cap today.
-// A limit of 0 disables the cap and returns the list unchanged.
-func (p *Pool) underDailyCap(accts []store.Account) []store.Account {
-	limit := p.st.GetSettingInt(store.SettingDailyRequestLimit, 0)
+// A limit of 0 disables the cap and returns the list unchanged. A cap that
+// cannot be read is an error: treating it as 0 would lift the cap.
+func (p *Pool) underDailyCap(accts []store.Account) ([]store.Account, error) {
+	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
+	if err != nil {
+		return nil, err
+	}
 	if limit <= 0 {
-		return accts
+		return accts, nil
 	}
 	now := time.Now()
 	out := accts[:0:0]
@@ -60,7 +67,7 @@ func (p *Pool) underDailyCap(accts []store.Account) []store.Account {
 		}
 		out = append(out, a)
 	}
-	return out
+	return out, nil
 }
 
 // Fail locks an account for one op when it hits a rate-limit-style wall, so

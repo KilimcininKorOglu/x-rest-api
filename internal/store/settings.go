@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strconv"
 )
 
@@ -31,6 +32,21 @@ func (s *Store) GetSetting(key, def string) (string, error) {
 		return def, err
 	}
 	return v, nil
+}
+
+// SettingInt returns an integer setting, 0 when it is unset. Unlike
+// GetSettingInt it reports a read error and a stored value that is not a
+// number, for callers where a silent 0 changes behavior (0 is "no cap").
+func (s *Store) SettingInt(key string) (int, error) {
+	v, err := s.GetSetting(key, "")
+	if err != nil || v == "" {
+		return 0, err
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("setting %s holds %q, not a number: %w", key, v, err)
+	}
+	return n, nil
 }
 
 // SetSetting upserts a setting.
