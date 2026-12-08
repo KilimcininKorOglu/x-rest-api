@@ -902,6 +902,9 @@
       },
       "Tweet": {
         "properties": {
+          "advertiser_screen_name": {
+            "type": "string"
+          },
           "article": {
             "$ref": "#/components/schemas/Article"
           },
@@ -988,6 +991,9 @@
           },
           "place": {
             "$ref": "#/components/schemas/Place"
+          },
+          "promoted": {
+            "type": "boolean"
           },
           "quote_count": {
             "type": "integer"

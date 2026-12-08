@@ -461,10 +461,24 @@ func parseTimelineTweets(payload map[string]any) ([]Tweet, string) {
 	var tweets []Tweet
 	for _, it := range itemContents(es) {
 		if tw := parseTweet(asMap(dig(it, "tweet_results", "result"))); tw != nil {
+			markPromoted(tw, it)
 			tweets = append(tweets, *tw)
 		}
 	}
 	return tweets, cursor(es, "Bottom")
+}
+
+// markPromoted flags a tweet x.com placed in a timeline as an ad. The mark sits
+// on the timeline item, not on the tweet: itemContent carries promotedMetadata,
+// and an empty object is no ad. The advertiser handle sits where promoted trends
+// carry it.
+func markPromoted(tw *Tweet, it map[string]any) {
+	pm := asMap(it["promotedMetadata"])
+	if len(pm) == 0 {
+		return
+	}
+	tw.Promoted = true
+	tw.AdvertiserScreenName = asString(dig(pm, "advertiser_results", "result", "core", "screen_name"))
 }
 
 // parseTimelineUsers returns the users and bottom cursor from any user timeline

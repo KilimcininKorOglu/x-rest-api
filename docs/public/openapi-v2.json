@@ -169,7 +169,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -355,7 +355,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -507,7 +507,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -722,7 +722,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -848,7 +848,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -956,7 +956,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1097,7 +1097,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1257,7 +1257,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1411,7 +1411,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1537,7 +1537,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1663,7 +1663,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1789,7 +1789,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -1897,7 +1897,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2005,7 +2005,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2113,7 +2113,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2212,7 +2212,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2320,7 +2320,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2535,7 +2535,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2750,7 +2750,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -2876,7 +2876,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -3091,7 +3091,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -3308,7 +3308,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -3616,7 +3616,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,
@@ -3742,7 +3742,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership.",
+            "description": "Comma-separated tweet.fields selection, matching X API v2. Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name.",
             "in": "query",
             "name": "tweet.fields",
             "required": false,

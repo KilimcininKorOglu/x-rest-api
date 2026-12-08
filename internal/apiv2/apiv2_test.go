@@ -101,6 +101,27 @@ func TestTweetObjectPaidPartnership(t *testing.T) {
 	}
 }
 
+// TestTweetObjectPromoted checks the ad extensions follow the rule of the other
+// extensions: emitted only when tweet.fields names them and the tweet is an ad.
+func TestTweetObjectPromoted(t *testing.T) {
+	ad := xapi.Tweet{RestID: "1", Text: "x", Promoted: true, AdvertiserScreenName: "acmebrand"}
+	obj := TweetObject(ad, parseFrom(t, "tweet.fields=promoted,advertiser_screen_name"))
+	if obj["promoted"] != true || obj["advertiser_screen_name"] != "acmebrand" {
+		t.Errorf("ad fields not emitted when selected: %v", obj)
+	}
+	bare := TweetObject(ad, parseFrom(t, ""))
+	if _, ok := bare["promoted"]; ok {
+		t.Error("promoted emitted without being selected")
+	}
+	if _, ok := bare["advertiser_screen_name"]; ok {
+		t.Error("advertiser_screen_name emitted without being selected")
+	}
+	plain := TweetObject(xapi.Tweet{RestID: "1", Text: "x"}, parseFrom(t, "tweet.fields=promoted,advertiser_screen_name"))
+	if _, ok := plain["promoted"]; ok {
+		t.Error("promoted emitted on a tweet that is no ad")
+	}
+}
+
 func TestTweetObjectIsAI(t *testing.T) {
 	tw := xapi.Tweet{RestID: "1", Text: "x", IsAI: true}
 	obj := TweetObject(tw, parseFrom(t, "tweet.fields=is_ai"))

@@ -39,43 +39,45 @@ type XUser struct {
 // Tweet is a flat post record. Rich fields (media, entities, nested quote/retweet,
 // card) are omitempty so a bare post stays compact.
 type Tweet struct {
-	RestID              string       `json:"rest_id"`
-	AuthorID            string       `json:"author_id,omitempty"`
-	UserScreenName      string       `json:"user_screen_name"`
-	UserName            string       `json:"user_name"`
-	CreatedAt           string       `json:"created_at"`
-	Text                string       `json:"text"`
-	Lang                string       `json:"lang"`
-	ReplyCount          int          `json:"reply_count"`
-	RetweetCount        int          `json:"retweet_count"`
-	LikeCount           int          `json:"like_count"`
-	QuoteCount          int          `json:"quote_count"`
-	ViewCount           int          `json:"view_count"`
-	BookmarkCount       int          `json:"bookmark_count,omitempty"`
-	IsRetweet           bool         `json:"is_retweet"`
-	IsQuote             bool         `json:"is_quote"`
-	IsAI                bool         `json:"is_ai,omitempty"`               // x.com labels the media as AI-generated
-	IsPaidPartnership   bool         `json:"is_paid_partnership,omitempty"` // x.com shows the "Paid partnership" label
-	ConversationID      string       `json:"conversation_id,omitempty"`
-	InReplyToTweetID    string       `json:"in_reply_to_tweet_id,omitempty"`
-	InReplyToUserID     string       `json:"in_reply_to_user_id,omitempty"`
-	InReplyToScreenName string       `json:"in_reply_to_screen_name,omitempty"`
-	Source              string       `json:"source,omitempty"`
-	Hashtags            []string     `json:"hashtags,omitempty"`
-	Cashtags            []string     `json:"cashtags,omitempty"`
-	Mentions            []UserRef    `json:"mentions,omitempty"`
-	Links               []TextLink   `json:"links,omitempty"`
-	Media               *Media       `json:"media,omitempty"`
-	Card                *Card        `json:"card,omitempty"`
-	Article             *Article     `json:"article,omitempty"` // long-form Article carried by this tweet
-	Place               *Place       `json:"place,omitempty"`
-	Coordinates         *Coordinates `json:"coordinates,omitempty"`
-	Quoted              *Tweet       `json:"quoted,omitempty"`
-	Retweeted           *Tweet       `json:"retweeted,omitempty"`
-	CommunityNote       string       `json:"community_note,omitempty"`   // birdwatch_pivot.subtitle.text
-	Attribution         *UserRef     `json:"attribution,omitempty"`      // source account of a re-uploaded video
-	AttributionLink     string       `json:"attribution_link,omitempty"` // original post path for the attributed video
-	URL                 string       `json:"url"`
+	RestID               string       `json:"rest_id"`
+	AuthorID             string       `json:"author_id,omitempty"`
+	UserScreenName       string       `json:"user_screen_name"`
+	UserName             string       `json:"user_name"`
+	CreatedAt            string       `json:"created_at"`
+	Text                 string       `json:"text"`
+	Lang                 string       `json:"lang"`
+	ReplyCount           int          `json:"reply_count"`
+	RetweetCount         int          `json:"retweet_count"`
+	LikeCount            int          `json:"like_count"`
+	QuoteCount           int          `json:"quote_count"`
+	ViewCount            int          `json:"view_count"`
+	BookmarkCount        int          `json:"bookmark_count,omitempty"`
+	IsRetweet            bool         `json:"is_retweet"`
+	IsQuote              bool         `json:"is_quote"`
+	IsAI                 bool         `json:"is_ai,omitempty"`                  // x.com labels the media as AI-generated
+	IsPaidPartnership    bool         `json:"is_paid_partnership,omitempty"`    // x.com shows the "Paid partnership" label
+	Promoted             bool         `json:"promoted,omitempty"`               // x.com placed the tweet in a timeline as an ad
+	AdvertiserScreenName string       `json:"advertiser_screen_name,omitempty"` // handle of the advertiser of a promoted tweet
+	ConversationID       string       `json:"conversation_id,omitempty"`
+	InReplyToTweetID     string       `json:"in_reply_to_tweet_id,omitempty"`
+	InReplyToUserID      string       `json:"in_reply_to_user_id,omitempty"`
+	InReplyToScreenName  string       `json:"in_reply_to_screen_name,omitempty"`
+	Source               string       `json:"source,omitempty"`
+	Hashtags             []string     `json:"hashtags,omitempty"`
+	Cashtags             []string     `json:"cashtags,omitempty"`
+	Mentions             []UserRef    `json:"mentions,omitempty"`
+	Links                []TextLink   `json:"links,omitempty"`
+	Media                *Media       `json:"media,omitempty"`
+	Card                 *Card        `json:"card,omitempty"`
+	Article              *Article     `json:"article,omitempty"` // long-form Article carried by this tweet
+	Place                *Place       `json:"place,omitempty"`
+	Coordinates          *Coordinates `json:"coordinates,omitempty"`
+	Quoted               *Tweet       `json:"quoted,omitempty"`
+	Retweeted            *Tweet       `json:"retweeted,omitempty"`
+	CommunityNote        string       `json:"community_note,omitempty"`   // birdwatch_pivot.subtitle.text
+	Attribution          *UserRef     `json:"attribution,omitempty"`      // source account of a re-uploaded video
+	AttributionLink      string       `json:"attribution_link,omitempty"` // original post path for the attributed video
+	URL                  string       `json:"url"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

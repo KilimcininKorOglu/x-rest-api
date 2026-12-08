@@ -25,8 +25,9 @@ func TweetObject(t xapi.Tweet, sel Selection) map[string]any {
 }
 
 // setTweetScalars fills the flat string fields plus created_at (ISO 8601) and the
-// is_ai / is_paid_partnership flags. Neither flag is an X API v2 field; each is
-// emitted only when tweet.fields asks for it, and only when the label is present.
+// is_ai / is_paid_partnership / promoted flags and advertiser_screen_name. None
+// is an X API v2 field; each is emitted only when tweet.fields asks for it, and
+// only when the value is present.
 func setTweetScalars(out map[string]any, t xapi.Tweet, f map[string]bool) {
 	setStr(out, f, "author_id", t.AuthorID)
 	setStr(out, f, "conversation_id", t.ConversationID)
@@ -39,6 +40,10 @@ func setTweetScalars(out map[string]any, t xapi.Tweet, f map[string]bool) {
 	if t.IsPaidPartnership {
 		set(out, f, "is_paid_partnership", true)
 	}
+	if t.Promoted {
+		set(out, f, "promoted", true)
+	}
+	setStr(out, f, "advertiser_screen_name", t.AdvertiserScreenName)
 	if f["created_at"] {
 		if iso := toISO8601(t.CreatedAt); iso != "" {
 			out["created_at"] = iso
