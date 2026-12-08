@@ -17,7 +17,7 @@ func (s *Store) InsertLog(l RequestLog) error {
 }
 
 // ListLogs returns request logs newest-first, filtered by path substring.
-func (s *Store) ListLogs(f LogFilter) ([]RequestLog, error) {
+func (s *Store) ListLogs(f LogFilter) (_ []RequestLog, err error) {
 	if f.Limit <= 0 {
 		f.Limit = 50
 	}
@@ -31,7 +31,7 @@ func (s *Store) ListLogs(f LogFilter) ([]RequestLog, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 
 	var out []RequestLog
 	for rows.Next() {

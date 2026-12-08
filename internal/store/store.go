@@ -2,7 +2,9 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -32,8 +34,7 @@ func Open(path string) (*Store, error) {
 
 	s := &Store{db: db}
 	if err := s.migrate(); err != nil {
-		_ = db.Close()
-		return nil, err
+		return nil, errors.Join(err, db.Close())
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
 		// Non-fatal: the DB works, but warn since it holds secrets.
@@ -44,3 +45,9 @@ func Open(path string) (*Store, error) {
 
 // Close closes the underlying database.
 func (s *Store) Close() error { return s.db.Close() }
+
+// closeJoin closes c and joins a close error into *err. Deferred on a named
+// error result, it keeps a failed rows.Close from being dropped.
+func closeJoin(c io.Closer, err *error) {
+	*err = errors.Join(*err, c.Close())
+}

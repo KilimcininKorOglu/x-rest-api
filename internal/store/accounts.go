@@ -43,12 +43,12 @@ func (s *Store) CreateAccount(label, authToken, ct0 string, enabled bool) (int64
 }
 
 // ListAccounts returns all accounts ordered by id.
-func (s *Store) ListAccounts() ([]Account, error) {
+func (s *Store) ListAccounts() (_ []Account, err error) {
 	rows, err := s.db.Query(`SELECT ` + accountCols + ` FROM accounts ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	return collectAccounts(rows)
 }
 

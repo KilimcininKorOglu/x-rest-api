@@ -40,12 +40,12 @@ func (s *Store) CreateAPIKey(name, key string, canWrite bool, boundAccountID *in
 }
 
 // ListAPIKeys returns all keys ordered by id.
-func (s *Store) ListAPIKeys() ([]APIKey, error) {
+func (s *Store) ListAPIKeys() (_ []APIKey, err error) {
 	rows, err := s.db.Query(`SELECT ` + apiKeyCols + ` FROM api_keys ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	var out []APIKey
 	for rows.Next() {
 		k, err := scanAPIKey(rows)

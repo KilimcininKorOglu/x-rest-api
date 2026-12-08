@@ -81,12 +81,12 @@ func (s *Store) GetSettingInt(key string, def int) int {
 }
 
 // AllSettings returns every stored setting.
-func (s *Store) AllSettings() (map[string]string, error) {
+func (s *Store) AllSettings() (_ map[string]string, err error) {
 	rows, err := s.db.Query(`SELECT key, value FROM settings`)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	out := map[string]string{}
 	for rows.Next() {
 		var k, v string

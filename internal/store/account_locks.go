@@ -14,7 +14,7 @@ type AccountLock struct {
 
 // ListAvailableAccountsForOp returns enabled accounts that hold no active lock
 // for op, so rotation only skips an account for the op it is cooling down on.
-func (s *Store) ListAvailableAccountsForOp(op string) ([]Account, error) {
+func (s *Store) ListAvailableAccountsForOp(op string) (_ []Account, err error) {
 	rows, err := s.db.Query(
 		`SELECT `+accountCols+` FROM accounts a
 		 WHERE a.enabled = 1
@@ -26,7 +26,7 @@ func (s *Store) ListAvailableAccountsForOp(op string) ([]Account, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	return collectAccounts(rows)
 }
 
@@ -41,14 +41,14 @@ func (s *Store) LockAccountOp(id int64, op string, until time.Time) error {
 
 // ActiveLocksByAccount returns the currently active locks grouped by account id,
 // for the admin accounts view.
-func (s *Store) ActiveLocksByAccount() (map[int64][]AccountLock, error) {
+func (s *Store) ActiveLocksByAccount() (_ map[int64][]AccountLock, err error) {
 	rows, err := s.db.Query(
 		`SELECT account_id, op, unlock_until FROM account_locks
 		 WHERE unlock_until > ? ORDER BY account_id, op`, time.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	out := map[int64][]AccountLock{}
 	for rows.Next() {
 		var id int64

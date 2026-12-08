@@ -24,12 +24,12 @@ func (s *Store) UpsertQueryIDs(ids map[string]string) error {
 }
 
 // AllQueryIDs returns every stored queryId override as operation -> queryId.
-func (s *Store) AllQueryIDs() (map[string]string, error) {
+func (s *Store) AllQueryIDs() (_ map[string]string, err error) {
 	rows, err := s.db.Query(`SELECT operation, query_id FROM query_ids`)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	out := map[string]string{}
 	for rows.Next() {
 		var op, qid string
@@ -42,12 +42,12 @@ func (s *Store) AllQueryIDs() (map[string]string, error) {
 }
 
 // ListQueryIDs returns overrides with timestamps, for the admin view.
-func (s *Store) ListQueryIDs() ([]QueryIDOverride, error) {
+func (s *Store) ListQueryIDs() (_ []QueryIDOverride, err error) {
 	rows, err := s.db.Query(`SELECT operation, query_id, updated_at FROM query_ids ORDER BY operation`)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
+	defer closeJoin(rows, &err)
 	var out []QueryIDOverride
 	for rows.Next() {
 		var o QueryIDOverride
