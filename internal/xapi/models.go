@@ -95,6 +95,10 @@ type Tweet struct {
 	// with no v2 value keeps x.com's name. Empty when the source carries no
 	// reply information (FxTwitter).
 	ReplySettings string `json:"reply_settings,omitempty"`
+	// Tombstone is the sentence x.com shows in place of a tweet it withholds
+	// (deleted, or from an account that limits who sees its posts). Such an item
+	// carries only rest_id. Only the reply list of /v1/tweets/{id} holds them.
+	Tombstone string `json:"tombstone,omitempty"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

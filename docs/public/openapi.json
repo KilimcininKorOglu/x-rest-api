@@ -1048,6 +1048,9 @@
           "text": {
             "type": "string"
           },
+          "tombstone": {
+            "type": "string"
+          },
           "url": {
             "type": "string"
           },

@@ -679,7 +679,7 @@ func (c *XClient) GetTweet(tweetID string) (*TweetThread, error) {
 	if err != nil {
 		return nil, err
 	}
-	tweets, _ := parseTimelineTweets(payload)
+	tweets := parseDetailTweets(payload)
 	thread := &TweetThread{Replies: []Tweet{}}
 	for i := range tweets {
 		if tweets[i].RestID == tweetID {

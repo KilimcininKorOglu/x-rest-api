@@ -207,10 +207,27 @@ func entryNode(entry any) map[string]any {
 // (items[].item.itemContent).
 func itemContents(es []any) []map[string]any {
 	var out []map[string]any
+	for _, it := range entryItems(es) {
+		out = append(out, it.content)
+	}
+	return out
+}
+
+// entryItem is one itemContent with the entryId of the entry or module item it
+// came under.
+type entryItem struct {
+	id      string
+	content map[string]any
+}
+
+// entryItems yields every itemContent with its entryId, unwrapping module
+// entries (items[].item.itemContent).
+func entryItems(es []any) []entryItem {
+	var out []entryItem
 	for _, entry := range es {
 		node := entryNode(entry)
 		if it := asMap(node["itemContent"]); it != nil {
-			out = append(out, it)
+			out = append(out, entryItem{asString(asMap(entry)["entryId"]), it})
 		}
 		for _, sub := range asSlice(node["items"]) {
 			sm := asMap(sub)
@@ -219,7 +236,7 @@ func itemContents(es []any) []map[string]any {
 				si = asMap(sm["itemContent"])
 			}
 			if si != nil {
-				out = append(out, si)
+				out = append(out, entryItem{asString(sm["entryId"]), si})
 			}
 		}
 	}

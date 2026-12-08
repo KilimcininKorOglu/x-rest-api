@@ -178,7 +178,9 @@ with media or links; on `/2` it is the standard `tweet.fields=possibly_sensitive
 `tweet.fields=edit_controls`), `reply_settings` with the X API v2 value of who can
 reply (`everyone`, `mentionedUsers`, `following`, `subscribers` or `verified`; a
 policy with no v2 value keeps x.com's name on `/v1` and is left out on `/2`;
-absent when the tweet came from the FxTwitter fallback), and richer profile fields. Endpoints marked "raw GQL" have
+absent when the tweet came from the FxTwitter fallback), `tombstone` with the
+sentence x.com shows in place of a deleted or protected tweet (only in the reply
+list of `/v1/tweets/{id}`; such an item carries only `rest_id`), and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a
