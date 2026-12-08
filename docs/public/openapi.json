@@ -4958,7 +4958,7 @@
             }
           },
           {
-            "description": "Items in the feed (default 40, max 200).",
+            "description": "Items to read for the feed (default 40, max 200). Pages come back whole, so a feed can hold more.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11280,7 +11280,7 @@
             }
           },
           {
-            "description": "Items in the feed (default 40, max 200).",
+            "description": "Items to read for the feed (default 40, max 200). Pages come back whole, so a feed can hold more.",
             "in": "query",
             "name": "count",
             "required": false,

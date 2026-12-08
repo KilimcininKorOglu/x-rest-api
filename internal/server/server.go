@@ -103,7 +103,7 @@ var analyticsParams = []openapi.Param{
 // rssParams documents the ?count= query on RSS feed endpoints (raw/csv/cursor do
 // not apply; the feed is always the first page as RSS 2.0 XML).
 var rssParams = []openapi.Param{
-	{Name: "count", In: "query", Type: "integer", Desc: "Items in the feed (default 40, max 200)."},
+	{Name: "count", In: "query", Type: "integer", Desc: "Items to read for the feed (default 40, max 200). Pages come back whole, so a feed can hold more."},
 }
 
 // sortParams documents the ?sort= reply ranking plus ?raw= on replies.
