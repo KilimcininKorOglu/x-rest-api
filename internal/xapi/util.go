@@ -11,7 +11,8 @@ import (
 )
 
 // UpstreamError is returned when x.com replies with a non-2xx status, or with a
-// 2xx GraphQL reply that holds only a transient error (Code -1). It carries
+// 2xx GraphQL reply that holds only a transient error (Code -1) or refuses the
+// account (Refused). It carries
 // the HTTP status so the layer can mirror rate limits, plus the first x.com error
 // Code/Msg and an HTML flag so the pool can tell a ban from a rate limit from a
 // Cloudflare block.
@@ -22,6 +23,9 @@ type UpstreamError struct {
 	Code   int    // first x.com error code (0 when none), e.g. 32, 88, 326, 336, -1
 	Msg    string // first x.com error message
 	HTML   bool   // body was HTML (Cloudflare/anti-bot block, not a GraphQL error)
+	// Refused marks a 2xx reply in which x.com refused this account for the op
+	// (a refused search), so the pool cools the account like a rate limit.
+	Refused bool
 }
 
 func (e *UpstreamError) Error() string {
@@ -53,6 +57,39 @@ func parseXErrors(body []byte) (int, string) {
 		return r.Errors[0].Code, r.Errors[0].Message
 	}
 	return 0, ""
+}
+
+// replyError returns the failure x.com reported inside a 2xx GraphQL reply, or
+// nil when the reply is a result (full, partial or empty). A transient error gets
+// Code -1, the class the pool retries on another account; a refused search gets
+// Refused, which cools the account for the op.
+func replyError(op string, status int, body []byte, payload map[string]any) error {
+	if msg, busy := transientReplyError(payload); busy {
+		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Code: -1, Msg: msg}
+	}
+	if msg, refused := searchRefused(payload); refused {
+		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Msg: msg, Refused: true}
+	}
+	return nil
+}
+
+// searchRefused reports x.com's refusal of an account's search: a 2xx reply whose
+// search_timeline is empty and whose error points into search_by_raw_query, as in
+// {"data":{"search_by_raw_query":{"search_timeline":{}}},"errors":[{"message":
+// "Internal server error","path":["search_by_raw_query","search_timeline",
+// "timeline"]}]}. x.com sends it to that account for every query, so it is a
+// refusal of the account, not an empty result. It returns the error message.
+func searchRefused(payload map[string]any) (string, bool) {
+	if len(asMap(dig(payload, "data", "search_by_raw_query", "search_timeline"))) > 0 {
+		return "", false
+	}
+	for _, e := range asSlice(payload["errors"]) {
+		m := asMap(e)
+		if path := asSlice(m["path"]); len(path) > 0 && asString(path[0]) == "search_by_raw_query" {
+			return asString(m["message"]), true
+		}
+	}
+	return "", false
 }
 
 // transientErrors are the x.com service-level error names that mean the backend

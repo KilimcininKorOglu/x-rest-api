@@ -185,7 +185,11 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 // upstreamStatus is the HTTP status for an upstream error: x.com's own status when
 // it is an error status, else 502. x.com reports some failures inside a 2xx reply,
 // and mirroring that status would hand the caller a success with an error body.
+// A refused search is 429, the same answer the caller gets for a rate limit.
 func upstreamStatus(up *xapi.UpstreamError) int {
+	if up.Refused {
+		return http.StatusTooManyRequests
+	}
 	if up.Status >= 400 {
 		return up.Status
 	}

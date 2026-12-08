@@ -21,6 +21,7 @@ func TestClassifyUpstream(t *testing.T) {
 		{"403 OK", &xapi.UpstreamError{Status: 403, Msg: "OK"}, nil, kindBan},
 		{"features stale 336", &xapi.UpstreamError{Status: 400, Code: 336}, nil, kindFeaturesStale},
 		{"loadshed -1", &xapi.UpstreamError{Status: 503, Code: -1}, nil, kindTransient},
+		{"refused search 200", &xapi.UpstreamError{Op: "SearchTimeline", Status: 200, Msg: "Internal server error", Refused: true}, rlHas, kindRateLimit},
 		{"timed-out 200 reply", &xapi.UpstreamError{Status: 200, Code: -1, Msg: "DeadlineExceeded: Unspecified"}, rlHas, kindTransient},
 		{"http 429", &xapi.UpstreamError{Status: 429}, nil, kindRateLimit},
 		{"remaining 0", &xapi.UpstreamError{Status: 200}, rlZero, kindRateLimit},

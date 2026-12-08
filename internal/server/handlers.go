@@ -357,9 +357,10 @@ func isBanned(up *xapi.UpstreamError, rl *xapi.RateLimit) bool {
 }
 
 // isRateLimited reports whether the op should cool down for this account. A 404
-// counts, because x.com answers a throttled read that way.
+// counts, because x.com answers a throttled read that way, and so does a search
+// x.com refused for this account inside a 200 reply.
 func isRateLimited(up *xapi.UpstreamError, rl *xapi.RateLimit) bool {
-	return up.Status == 429 || up.Status == 404 || up.Code == 88 ||
+	return up.Refused || up.Status == 429 || up.Status == 404 || up.Code == 88 ||
 		(rl != nil && rl.Remaining == 0)
 }
 

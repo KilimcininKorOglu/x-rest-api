@@ -34,6 +34,17 @@ func TestFailNeverAnswersAnUpstreamErrorAsSuccess(t *testing.T) {
 	}
 }
 
+// TestFailAnswersARefusedSearchAsRateLimited checks a search x.com refused for
+// the account inside a 200 reply reaches the caller as 429, like a rate limit.
+func TestFailAnswersARefusedSearchAsRateLimited(t *testing.T) {
+	refused := &xapi.UpstreamError{Op: "SearchTimeline", Status: http.StatusOK, Msg: "Internal server error", Refused: true}
+	rec := httptest.NewRecorder()
+	fail(rec, httptest.NewRequest(http.MethodGet, "/v1/search?q=example", nil), refused)
+	if rec.Code != http.StatusTooManyRequests {
+		t.Errorf("fail wrote %d, want 429", rec.Code)
+	}
+}
+
 func TestV2FailNeverAnswersAnUpstreamErrorAsSuccess(t *testing.T) {
 	for _, c := range upstreamStatusCases {
 		rec := httptest.NewRecorder()
