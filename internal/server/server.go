@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -19,14 +20,20 @@ import (
 // Server serves the /v1 REST API. The /admin panel is mounted as an external
 // handler so both share one port.
 type Server struct {
-	store      *store.Store
-	sess       *xapi.Session
-	pool       *Pool
-	spec       []byte // cached /v1 OpenAPI 3 document, built once in Routes
-	specV2     []byte // cached /2 OpenAPI 3 document, built once in Routes
-	refresh    func() (int, error)
-	refreshing atomic.Bool
+	store       *store.Store
+	sess        *xapi.Session
+	pool        *Pool
+	spec        []byte // cached /v1 OpenAPI 3 document, built once in Routes
+	specV2      []byte // cached /2 OpenAPI 3 document, built once in Routes
+	refresh     func() (int, error)
+	refreshing  atomic.Bool
+	refreshedAt atomic.Int64 // UnixNano of the last successful automatic refresh; 0 before one
 }
+
+// queryIDRefreshGap is the least time between automatic queryId refreshes. An op
+// whose queryId lives in a lazy chunk the refresh does not read keeps answering
+// "Query not found", so without a gap every request to it would scan x.com again.
+const queryIDRefreshGap = 15 * time.Minute
 
 // NewServer builds the REST API server.
 func NewServer(st *store.Store, sess *xapi.Session) *Server {
@@ -38,20 +45,31 @@ func NewServer(st *store.Store, sess *xapi.Session) *Server {
 // "Query not found").
 func (s *Server) SetRefresh(fn func() (int, error)) { s.refresh = fn }
 
-// triggerRefresh runs the queryId refresh once, skipping if one is in flight, so
-// a burst of stale replies does not stampede x.com.
+// triggerRefresh runs the queryId refresh once, skipping if one is in flight or a
+// successful one ran less than queryIDRefreshGap ago, so a burst of stale replies
+// does not stampede x.com. A failed refresh starts no gap. The admin panel's
+// manual refresh calls the refresh function directly and is not limited.
 func (s *Server) triggerRefresh() {
-	if s.refresh == nil || !s.refreshing.CompareAndSwap(false, true) {
+	if s.refresh == nil || s.refreshedRecently() || !s.refreshing.CompareAndSwap(false, true) {
 		return
 	}
 	go func() {
 		defer s.refreshing.Store(false)
-		if n, err := s.refresh(); err != nil {
+		n, err := s.refresh()
+		if err != nil {
 			log.Printf("queryid refresh (triggered by a stale queryId or features): %v", err)
-		} else {
-			log.Printf("queryid refresh (triggered by a stale queryId or features): %d ids", n)
+			return
 		}
+		s.refreshedAt.Store(time.Now().UnixNano())
+		log.Printf("queryid refresh (triggered by a stale queryId or features): %d ids", n)
 	}()
+}
+
+// refreshedRecently reports whether a successful automatic refresh ran less than
+// queryIDRefreshGap ago.
+func (s *Server) refreshedRecently() bool {
+	last := s.refreshedAt.Load()
+	return last != 0 && time.Since(time.Unix(0, last)) < queryIDRefreshGap
 }
 
 // apiRoute is one /v1 operation: its OpenAPI metadata plus the chi handler. The

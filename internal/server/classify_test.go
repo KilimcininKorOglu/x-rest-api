@@ -1,6 +1,8 @@
 package server
 
 import (
+	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,6 +38,55 @@ func TestClassifyUpstream(t *testing.T) {
 		if got := classifyUpstream(c.up, c.rl); got != c.want {
 			t.Errorf("%s: classifyUpstream = %d, want %d", c.name, got, c.want)
 		}
+	}
+}
+
+// refreshCounter is a Server whose refresh counts its calls and returns err.
+func refreshCounter(err error) (*Server, *atomic.Int32) {
+	var calls atomic.Int32
+	s := &Server{}
+	s.SetRefresh(func() (int, error) { calls.Add(1); return 1, err })
+	return s, &calls
+}
+
+// triggerAndWait runs triggerRefresh and waits until no refresh is in flight.
+func triggerAndWait(t *testing.T, s *Server) {
+	t.Helper()
+	s.triggerRefresh()
+	deadline := time.Now().Add(2 * time.Second)
+	for s.refreshing.Load() {
+		if time.Now().After(deadline) {
+			t.Fatal("refresh still running after 2s")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// TestAutomaticRefreshWaitsAfterSuccess checks a second automatic refresh within
+// 15 minutes of a successful one is skipped, and runs again once 15 minutes
+// passed (the gap chosen for the queryId refresh).
+func TestAutomaticRefreshWaitsAfterSuccess(t *testing.T) {
+	s, calls := refreshCounter(nil)
+	triggerAndWait(t, s)
+	triggerAndWait(t, s)
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("refreshes = %d after two triggers within the gap, want 1", got)
+	}
+	s.refreshedAt.Store(time.Now().Add(-16 * time.Minute).UnixNano())
+	triggerAndWait(t, s)
+	if got := calls.Load(); got != 2 {
+		t.Errorf("refreshes = %d after the gap passed, want 2", got)
+	}
+}
+
+// TestFailedRefreshStartsNoGap checks a failed automatic refresh leaves the next
+// trigger free to try again.
+func TestFailedRefreshStartsNoGap(t *testing.T) {
+	s, calls := refreshCounter(errors.New("home page unavailable"))
+	triggerAndWait(t, s)
+	triggerAndWait(t, s)
+	if got := calls.Load(); got != 2 {
+		t.Errorf("refreshes = %d after a failed one, want 2", got)
 	}
 }
 
