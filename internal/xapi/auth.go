@@ -209,11 +209,20 @@ func (s *Session) headers(a Account, lang, txValue string) http.Header {
 	return h
 }
 
-// transactionID returns the x-client-transaction-id for a request. A configured
-// global override wins; otherwise it is generated at runtime from method+path.
-func (s *Session) transactionID(method, path string) (string, error) {
+// transactionID returns the x-client-transaction-id for a request and the gen of
+// the key that made it. A configured global override wins and carries gen 0,
+// because a pinned value has no key to rebuild; otherwise the id is generated at
+// runtime from method+path.
+func (s *Session) transactionID(method, path string) (string, int, error) {
 	if s.txID != "" {
-		return s.txID, nil
+		return s.txID, 0, nil
 	}
 	return s.gen.TransactionID(method, path)
+}
+
+// rebuildTransactionKey asks for a new animation key after x.com refused an id
+// of key gen, and reports whether a newer key is now in use. Gen 0 (a pinned or
+// absent id) never rebuilds.
+func (s *Session) rebuildTransactionKey(gen int) bool {
+	return gen > 0 && s.gen.Rebuild(gen)
 }

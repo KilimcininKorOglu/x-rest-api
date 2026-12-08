@@ -3,8 +3,9 @@ package xapi
 // Runtime generator for the x-client-transaction-id header. x.com
 // enforces this header only on hardened ops (search here). It is derived from the
 // home page's twitter-site-verification key plus the loading-x-anim SVG frames,
-// so it needs no headless browser. The animation key is computed once; the id is
-// then keyed to each request's method+path.
+// so it needs no headless browser. The animation key is built on first use and
+// rebuilt when x.com refuses an id made from it (404); the id is keyed to each
+// request's method+path.
 
 import (
 	"crypto/sha256"
@@ -42,97 +43,134 @@ var (
 // keeps failing; without a retry one failure would last until a restart.
 const txRetryAfter = time.Minute
 
-// txGen builds and caches the animation key, then generates per-request ids.
-type txGen struct {
-	home  func() (string, error)       // loads the x.com home page
-	asset func(string) (string, error) // loads a client asset (the ondemand chunk)
-	now   func() time.Time
-
-	mu      sync.Mutex
-	ready   bool      // the key is built; the fields below never change again
-	lastErr error     // the last build failure, returned until retryAt
-	retryAt time.Time // when a failed build may run again
-
+// txKey is one built animation key. It never changes once built; a rebuild makes
+// a new txKey and swaps it in, so an id is always made from one whole key.
+type txKey struct {
 	keyBytes       []byte
 	animationKey   string
 	rowIndex       int
 	keyByteIndices []int
 }
 
+// txGen builds and caches the animation key, then generates per-request ids.
+type txGen struct {
+	home  func() (string, error)       // loads the x.com home page
+	asset func(string) (string, error) // loads a client asset (the ondemand chunk)
+	now   func() time.Time
+
+	mu        sync.Mutex
+	key       *txKey    // nil until the first build succeeds
+	gen       int       // counts successful builds; an id carries the gen of its key
+	lastErr   error     // the last first-build failure, returned until retryAt
+	retryAt   time.Time // when a failed first build may run again
+	rebuiltAt time.Time // when the last rebuild ran, whether it worked or not
+}
+
 func newTxGen(home func() (string, error), asset func(string) (string, error)) *txGen {
 	return &txGen{home: home, asset: asset, now: time.Now}
 }
 
-// TransactionID returns the header value for method+path, building the animation
-// key on first use. An empty method defaults to GET.
-func (g *txGen) TransactionID(method, path string) (string, error) {
-	if err := g.ensure(); err != nil {
-		return "", err
+// TransactionID returns the header value for method+path and the gen of the key
+// that made it, building the animation key on first use. An empty method
+// defaults to GET.
+func (g *txGen) TransactionID(method, path string) (string, int, error) {
+	k, gen, err := g.ensure()
+	if err != nil {
+		return "", 0, err
 	}
 	if method == "" {
 		method = "GET"
 	}
-	return g.generate(method, path), nil
+	return k.generate(method, path), gen, nil
 }
 
-// ensure builds the animation key unless it is built already. A failed build is
-// returned without a new attempt until txRetryAfter has passed. A failure that
-// sent no request (no account to load the home page yet) starts no wait, so the
-// first account added is used at once.
-func (g *txGen) ensure() error {
+// ensure returns the current key, building it unless it is built already. A
+// failed build is returned without a new attempt until txRetryAfter has passed.
+// A failure that sent no request (no account to load the home page yet) starts
+// no wait, so the first account added is used at once.
+func (g *txGen) ensure() (*txKey, int, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.ready {
-		return nil
+	if g.key != nil {
+		return g.key, g.gen, nil
 	}
 	if g.lastErr != nil && g.now().Before(g.retryAt) {
-		return g.lastErr
+		return nil, 0, g.lastErr
 	}
-	err := g.build()
+	k, err := g.build()
 	if err == nil {
-		g.ready, g.lastErr = true, nil
-		return nil
+		g.key, g.lastErr = k, nil
+		g.gen++
+		return g.key, g.gen, nil
 	}
 	g.lastErr = err
 	if !errors.Is(err, errNoHomeAccount) {
 		g.retryAt = g.now().Add(txRetryAfter)
 		log.Printf("tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
 	}
-	return err
+	return nil, 0, err
 }
 
-// build fetches the home page and ondemand.s file and derives the animation key.
-func (g *txGen) build() error {
+// Rebuild replaces the key whose id x.com refused, and reports whether a newer
+// key than gen is now in use. When another caller already rebuilt it, nothing
+// is built, so many refusals at once cost one build. Rebuilds run at least
+// txRetryAfter apart, counted from the last one whether it worked or not, so
+// 404s with another cause (a dead session, a missing resource) cost at most one
+// home load a minute. A failed rebuild keeps the current key.
+func (g *txGen) Rebuild(gen int) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.key == nil {
+		return false
+	}
+	if gen != g.gen {
+		return true
+	}
+	if !g.rebuiltAt.IsZero() && g.now().Before(g.rebuiltAt.Add(txRetryAfter)) {
+		return false
+	}
+	g.rebuiltAt = g.now()
+	k, err := g.build()
+	if err != nil {
+		log.Printf("tx: key rebuild after a refused id failed, keeping the old key: %v", err)
+		return false
+	}
+	g.key = k
+	g.gen++
+	return true
+}
+
+// build fetches the home page and ondemand.s file and derives a new animation key.
+func (g *txGen) build() (*txKey, error) {
 	home, err := g.home()
 	if err != nil {
-		return fmt.Errorf("tx: fetch home: %w", err)
+		return nil, fmt.Errorf("tx: fetch home: %w", err)
 	}
 	doc, err := html.Parse(strings.NewReader(home))
 	if err != nil {
-		return fmt.Errorf("tx: parse home: %w", err)
+		return nil, fmt.Errorf("tx: parse home: %w", err)
 	}
-	key := metaContent(doc, "twitter-site-verification")
-	if key == "" {
-		return fmt.Errorf("tx: twitter-site-verification key not found")
+	verification := metaContent(doc, "twitter-site-verification")
+	if verification == "" {
+		return nil, fmt.Errorf("tx: twitter-site-verification key not found")
 	}
-	g.keyBytes, err = base64.StdEncoding.DecodeString(key)
-	if err != nil {
-		return fmt.Errorf("tx: decode key: %w", err)
+	k := &txKey{}
+	if k.keyBytes, err = base64.StdEncoding.DecodeString(verification); err != nil {
+		return nil, fmt.Errorf("tx: decode key: %w", err)
 	}
-
 	ondemand, err := g.fetchOndemand(home)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := g.parseIndices(ondemand); err != nil {
-		return err
+	if k.rowIndex, k.keyByteIndices, err = parseIndices(ondemand); err != nil {
+		return nil, err
 	}
-	frameRow, err := frameRow(doc, g.keyBytes, g.rowIndex)
+	row, err := frameRow(doc, k.keyBytes, k.rowIndex)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	g.animationKey = g.animate(frameRow)
-	return nil
+	k.animationKey = k.animate(row)
+	return k, nil
 }
 
 // fetchOndemand resolves the ondemand.s file URL from the home HTML and fetches it.
@@ -152,26 +190,24 @@ func (g *txGen) fetchOndemand(home string) (string, error) {
 }
 
 // parseIndices extracts the row index and key-byte indices from the ondemand file.
-func (g *txGen) parseIndices(ondemand string) error {
+func parseIndices(ondemand string) (int, []int, error) {
 	matches := indicesRe.FindAllStringSubmatch(ondemand, -1)
 	if len(matches) < 2 {
-		return fmt.Errorf("tx: could not get KEY_BYTE indices")
+		return 0, nil, fmt.Errorf("tx: could not get KEY_BYTE indices")
 	}
 	nums := make([]int, 0, len(matches))
 	for _, m := range matches {
 		n, err := strconv.Atoi(m[1])
 		if err != nil {
-			return fmt.Errorf("tx: KEY_BYTE index %q: %w", m[1], err)
+			return 0, nil, fmt.Errorf("tx: KEY_BYTE index %q: %w", m[1], err)
 		}
 		nums = append(nums, n)
 	}
-	g.rowIndex = nums[0]
-	g.keyByteIndices = nums[1:]
-	return nil
+	return nums[0], nums[1:], nil
 }
 
 // generate builds the transaction id for one request.
-func (g *txGen) generate(method, path string) string {
+func (g *txKey) generate(method, path string) string {
 	timeNow := int((time.Now().UnixMilli() - txEpochOffsetSeconds*1000) / 1000)
 	timeBytes := []byte{
 		byte(timeNow & 0xFF), byte((timeNow >> 8) & 0xFF),
@@ -198,7 +234,7 @@ func (g *txGen) generate(method, path string) string {
 }
 
 // animate turns one frame row and the derived target time into the animation key.
-func (g *txGen) animate(frames []int) string {
+func (g *txKey) animate(frames []int) string {
 	fromColor := []float64{float64(frames[0]), float64(frames[1]), float64(frames[2]), 1.0}
 	toColor := []float64{float64(frames[3]), float64(frames[4]), float64(frames[5]), 1.0}
 	fromRotation := []float64{0.0}

@@ -1,6 +1,7 @@
 package xapi
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -14,8 +15,12 @@ import (
 // ondemand.s chunk index and hash, and four loading-x-anim frames whose path
 // row carries the 11 numbers the animation needs. The first 9 characters of
 // the path are skipped by the parser.
-func synthHome() string {
-	key := base64.StdEncoding.EncodeToString(make([]byte, 48))
+func synthHome() string { return synthHomeKey(0) }
+
+// synthHomeKey is synthHome whose 48 verification bytes all hold fill. A fill
+// that is a multiple of 16 still selects frame 0 and row 0.
+func synthHomeKey(fill byte) string {
+	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{fill}, 48))
 	frame := func(i int) string {
 		return fmt.Sprintf(`<svg id="loading-x-anim-%d"><g><path d="x"></path><path d="M 0 0 C 0 10 20 30 40 50 60 70 80 90 100 110"></path></g></svg>`, i)
 	}
@@ -56,16 +61,16 @@ func TestTxGenRetriesAfterWait(t *testing.T) {
 		}
 		return synthHome(), nil
 	})
-	if _, err := g.TransactionID("GET", "/i/api/graphql/x/SearchTimeline"); err == nil {
+	if _, _, err := g.TransactionID("GET", "/i/api/graphql/x/SearchTimeline"); err == nil {
 		t.Fatal("first call: want the build error")
 	}
 	*clock = clock.Add(txRetryAfter - time.Second)
-	if _, err := g.TransactionID("GET", "/p"); err == nil || *calls != 1 {
+	if _, _, err := g.TransactionID("GET", "/p"); err == nil || *calls != 1 {
 		t.Fatalf("inside the wait: err = %v, home loads = %d; want the stored error and 1 load", err, *calls)
 	}
 	fail = false
 	*clock = clock.Add(2 * time.Second)
-	id, err := g.TransactionID("GET", "/p")
+	id, _, err := g.TransactionID("GET", "/p")
 	if err != nil || id == "" || *calls != 2 {
 		t.Fatalf("after the wait: id = %q, err = %v, home loads = %d; want an id and 2 loads", id, err, *calls)
 	}
@@ -75,7 +80,7 @@ func TestTxGenRetriesAfterWait(t *testing.T) {
 func TestTxGenBuildsOnce(t *testing.T) {
 	g, calls, _ := countingGen(func() (string, error) { return synthHome(), nil })
 	for i := range 3 {
-		if _, err := g.TransactionID("GET", "/p"); err != nil {
+		if _, _, err := g.TransactionID("GET", "/p"); err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
 	}
@@ -123,11 +128,11 @@ func TestTxGenNoAccountStartsNoWait(t *testing.T) {
 		}
 		return synthHome(), nil
 	})
-	if _, err := g.TransactionID("GET", "/p"); !errors.Is(err, errNoHomeAccount) {
+	if _, _, err := g.TransactionID("GET", "/p"); !errors.Is(err, errNoHomeAccount) {
 		t.Fatalf("first call: err = %v, want errNoHomeAccount", err)
 	}
 	haveAccount = true
-	if _, err := g.TransactionID("GET", "/p"); err != nil || *calls != 2 {
+	if _, _, err := g.TransactionID("GET", "/p"); err != nil || *calls != 2 {
 		t.Fatalf("second call: err = %v, home loads = %d; want success and 2 loads", err, *calls)
 	}
 }

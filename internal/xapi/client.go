@@ -86,44 +86,81 @@ type TweetThread struct {
 }
 
 // call fills an op template with the dynamic variables and replays the request.
+// When x.com refuses the transaction-id with 404 the key is rebuilt, and a read
+// is sent once more with an id from the new key.
 func (c *XClient) call(op string, variables map[string]any) (map[string]any, error) {
 	r, err := opSpecFor(c.sess, op, variables)
 	if err != nil {
 		return nil, err
 	}
+	send := func() (map[string]any, int, error) { return c.send(r, op) }
+	return sendWithKeyRetry(send, c.sess.rebuildTransactionKey, isReadOp(r.op, op))
+}
+
+// send builds and sends one GraphQL request. It returns the gen of the key that
+// made its transaction-id (0 when it carried none or a pinned one).
+func (c *XClient) send(r resolvedOp, op string) (map[string]any, int, error) {
 	req, err := buildGraphQLRequest(r.op, op, r.vars)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	txValue, err := c.transactionIDFor(r.op, op)
+	txValue, gen, err := c.transactionIDFor(r.op, op)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	req.Header = c.sess.headers(c.acct, "en", txValue)
 
 	resp, err := c.sess.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, gen, fmt.Errorf("%s: %w", op, err)
 	}
 	c.rateLimit = parseRateLimit(resp.Header)
 	payload, _, err := decodeGraphQL(resp, op)
+	return payload, gen, err
+}
+
+// postReads lists the GraphQL reads that x.com serves over POST; every other
+// POST op is a write.
+var postReads = map[string]bool{"HomeTimeline": true, "HomeLatestTimeline": true}
+
+// isReadOp reports whether an op only reads, so sending it twice is harmless.
+func isReadOp(s OpSpec, op string) bool {
+	return s.Method != http.MethodPost || postReads[op]
+}
+
+// sendWithKeyRetry sends a request. When x.com answers 404 to a transaction-id
+// made by a built key, it asks rebuild for a newer key; a read is then sent once
+// more. A write is not repeated, because a 404 is not proof that x.com did not
+// carry it out.
+func sendWithKeyRetry(send func() (map[string]any, int, error), rebuild func(gen int) bool, read bool) (map[string]any, error) {
+	payload, gen, err := send()
+	if gen == 0 || !isNotFound(err) || !rebuild(gen) || !read {
+		return payload, err
+	}
+	payload, _, err = send()
 	return payload, err
 }
 
-// transactionIDFor returns the x-client-transaction-id for an op. x.com attaches
-// one to every request. Some ops (search, bookmark mutations) hard-reject its
-// absence with 404, while others tolerate a missing one, so a generation failure
-// only aborts the ops listed in txRequired.
-func (c *XClient) transactionIDFor(s OpSpec, op string) (string, error) {
+// isNotFound reports whether x.com answered the request with 404.
+func isNotFound(err error) bool {
+	var up *UpstreamError
+	return errors.As(err, &up) && up.Status == http.StatusNotFound
+}
+
+// transactionIDFor returns the x-client-transaction-id for an op and the gen of
+// the key that made it. x.com attaches one to every request. Some ops (search,
+// bookmark mutations) hard-reject its absence with 404, while others tolerate a
+// missing one, so a generation failure only aborts the ops listed in txRequired.
+func (c *XClient) transactionIDFor(s OpSpec, op string) (string, int, error) {
 	path := fmt.Sprintf("/i/api/graphql/%s/%s", s.QueryID, op)
-	txValue, txErr := c.sess.transactionID(s.Method, path)
+	txValue, gen, txErr := c.sess.transactionID(s.Method, path)
 	if (txErr != nil || txValue == "") && txRequired[op] {
 		if txErr != nil {
-			return "", fmt.Errorf("%s: %w", op, txErr)
+			return "", 0, fmt.Errorf("%s: %w", op, txErr)
 		}
-		return "", &TxRequiredError{Op: op}
+		return "", 0, &TxRequiredError{Op: op}
 	}
-	return txValue, nil
+	return txValue, gen, nil
 }
 
 // readBody reads a response body to the end and closes it. A failed close is
@@ -245,15 +282,20 @@ func (c *XClient) callJSONRaw(op, apiURL, txPath, contentType string, payload an
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	tx := ""
+	tx, gen := "", 0
 	if txPath != "" {
-		if tx, err = c.sess.transactionID(http.MethodPost, txPath); err != nil {
+		if tx, gen, err = c.sess.transactionID(http.MethodPost, txPath); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 	req.Header = c.sess.headers(c.acct, "en", tx)
 	req.Header["content-type"] = []string{contentType}
-	return c.doRaw(op, req)
+	body, err := c.doRaw(op, req)
+	if isNotFound(err) {
+		// A refused id gets a new key for the next call; this POST is not repeated.
+		c.sess.rebuildTransactionKey(gen)
+	}
+	return body, err
 }
 
 // callJSON is callJSONRaw (application/json, no transaction-id) with a single
