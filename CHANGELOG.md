@@ -4,6 +4,53 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-08
+
+### Added
+- The admin panel is redesigned around a rotation transit map that shows which accounts are capped, disabled or locked on each operation
+- A new logo: two crossing transit lines
+- A documentation site (VitePress) with Scalar API reference pages and guides in English and Turkish, published to GitHub Pages
+- The `/v1` OpenAPI document describes authentication and response envelopes and groups operations by resource; the site's OpenAPI copies are generated from the code and checked by the tests
+- Translate a tweet into English, or into another language with `?lang=`
+- Save and delete draft tweets, and read saved drafts
+- Join and leave a community, and search communities with `next_cursor` paging
+- Subscribe to and unsubscribe from a list, and read a list's subscribers and a user's owned lists
+- Pin and unpin a tweet on the profile
+- Users carry the website set in their profile
+- Analytics requests every metric when none is named
+- The dashboard counts the failed requests of the last 24 hours
+
+### Changed
+- Every admin panel POST requires a CSRF token, and sign-out is POST only
+- 28 embedded queryIds are updated from the live x.com client bundle
+- The README, the security notes and the product notes describe the new panel, the documentation site and `DB_PATH`; examples use synthetic handles and ids
+- `.dockerignore` keeps the documentation site and agent files out of the image, the Dockerfile builds without BuildKit, and the compose project name is pinned to `x-rest-api`
+- A scheduled workflow deletes leftover build artifacts and the caches of deleted branches
+- Broader tests for log retention, CSRF tokens on forms, lock bar scaling and live reads
+
+### Fixed
+- Security: `github.com/klauspost/compress` and `golang.org/x/net` are upgraded to releases that fix GO-2026-6865 and GO-2026-6860
+- Admin panel layout: tables stack by panel width instead of scrolling, every gap sits on the 8px grid, timestamps show the time over the date, logged requests and operation names wrap between words, and lock bars share one scale per page
+- Delete asks for confirmation without JavaScript and keeps the Delete button in place
+- The dashboard's failed requests include x.com errors passed on as 4xx answers
+- The rotation map draws no line for a lock held only by a capped or disabled account
+- An expired panel session answers htmx requests with `HX-Redirect` instead of a 302
+- Rotation stops when the daily cap cannot be read, and the panel counts ready accounts with the same rule
+- Panel forms refuse bad ids, bad numbers and bound accounts; pages fail on store read errors instead of showing empty views; a failed settings save is reported
+- Settings describes the real public fallback chain
+- The server stops at startup when settings, query ids or an OpenAPI document cannot be read or built
+- `make vet` and `make test` skip the Go packages under `docs/node_modules`
+- The `/2` docs describe reads and writes with their auth and envelope, and list `list.fields` and `space.fields`
+- Translating a tweet that does not exist answers 404
+- The User-Agent matches the TLS profile in use
+- The `/2` user `url` is the profile website
+- User fields x.com moved out of `legacy` are read again
+- Analytics sends a granularity and metric list x.com accepts
+- Community member and moderator lists parse again
+- The transaction id accepts a non-hex ondemand hash, refuses an ambiguous one, and retries a failed key build after a minute
+- x.com/home loads with an enabled account's cookies; client pages that are not 2xx are rejected; a queryId refresh fails when a client bundle cannot be fetched
+- A failed account lock write is logged instead of discarded
+
 ## [1.1.4] - 2026-09-12
 
 ### Added
