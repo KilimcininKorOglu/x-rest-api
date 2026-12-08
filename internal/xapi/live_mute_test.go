@@ -4,6 +4,7 @@ package xapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"testing"
 
@@ -31,8 +32,11 @@ func TestLiveMute(t *testing.T) {
 	}
 	t.Log("Mute: OK")
 
-	if after, err := liveIsMuting(c, target); err == nil {
-		t.Logf("after mute: muting=%v", after)
+	after, err := liveIsMuting(c, target)
+	if err != nil {
+		t.Errorf("show(after mute): %v", err)
+	} else if !after {
+		t.Error("after mute: muting=false, want true")
 	}
 
 	if before {
@@ -62,11 +66,20 @@ func liveIsMuting(c *XClient, target string) (bool, error) {
 		return false, err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return false, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("friendships/show: status %d", resp.StatusCode)
+	}
 	var m map[string]any
 	if err := json.Unmarshal(body, &m); err != nil {
 		return false, err
 	}
-	muting, _ := dig(m, "relationship", "source", "muting").(bool)
+	muting, ok := dig(m, "relationship", "source", "muting").(bool)
+	if !ok {
+		return false, fmt.Errorf("friendships/show: relationship.source.muting is not a boolean")
+	}
 	return muting, nil
 }
