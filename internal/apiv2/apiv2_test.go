@@ -48,6 +48,28 @@ func TestParseSelectionAddsAndTrims(t *testing.T) {
 	}
 }
 
+// TestTweetObjectEditHistory checks edit_history_tweet_ids lists every version
+// of an edited tweet, oldest first, in both versions (the X API v2 edit-posts
+// example lists ["1234567890", "1234567891"] on the original and the edit), and
+// only the tweet's own id when it carries no edit data.
+func TestTweetObjectEditHistory(t *testing.T) {
+	ec := &xapi.EditControl{EditTweetIDs: []string{"11", "12"}}
+	for _, id := range []string{"11", "12"} {
+		got := TweetObject(xapi.Tweet{RestID: id, Text: "x", EditControl: ec}, parseFrom(t, ""))["edit_history_tweet_ids"]
+		if !reflect.DeepEqual(got, []string{"11", "12"}) {
+			t.Errorf("tweet %s edit_history_tweet_ids = %v; want [11 12]", id, got)
+		}
+	}
+	plain := TweetObject(xapi.Tweet{RestID: "13", Text: "y"}, parseFrom(t, ""))["edit_history_tweet_ids"]
+	if !reflect.DeepEqual(plain, []string{"13"}) {
+		t.Errorf("unedited edit_history_tweet_ids = %v; want [13]", plain)
+	}
+	empty := TweetObject(xapi.Tweet{RestID: "14", Text: "z", EditControl: &xapi.EditControl{}}, parseFrom(t, ""))["edit_history_tweet_ids"]
+	if !reflect.DeepEqual(empty, []string{"14"}) {
+		t.Errorf("empty-list edit_history_tweet_ids = %v; want [14]", empty)
+	}
+}
+
 func TestTweetObjectDefaultSet(t *testing.T) {
 	tw := xapi.Tweet{RestID: "123", Text: "hi", CreatedAt: "Wed Oct 10 20:19:24 +0000 2018", Lang: "en"}
 	obj := TweetObject(tw, parseFrom(t, ""))

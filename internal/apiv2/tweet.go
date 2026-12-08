@@ -17,7 +17,7 @@ func TweetObject(t xapi.Tweet, sel Selection) map[string]any {
 	out := map[string]any{
 		"id":                     t.RestID,
 		"text":                   t.Text,
-		"edit_history_tweet_ids": []string{t.RestID},
+		"edit_history_tweet_ids": editHistory(t),
 	}
 	f := sel.Tweet
 	setTweetScalars(out, t, f)
@@ -27,6 +27,15 @@ func TweetObject(t xapi.Tweet, sel Selection) map[string]any {
 	setTweetGeo(out, t, f)
 	setTweetControls(out, t, f)
 	return out
+}
+
+// editHistory returns the ids of every version of t, oldest first, as X API v2
+// edit_history_tweet_ids does. A tweet with no edit data lists only itself.
+func editHistory(t xapi.Tweet) []string {
+	if t.EditControl != nil && len(t.EditControl.EditTweetIDs) > 0 {
+		return t.EditControl.EditTweetIDs
+	}
+	return []string{t.RestID}
 }
 
 // v2ReplySettings is the X API v2 reply_settings value set. A policy x.com
