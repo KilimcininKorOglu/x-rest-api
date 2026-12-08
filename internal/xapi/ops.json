@@ -126,9 +126,7 @@
 			"includePromotedContent": true,
 			"requestContext": "launch",
 			"withCommunity": true,
-			"seenTweetIds": [
-				"2073972023198716307"
-			]
+			"seenTweetIds": []
 		},
 		"features": {
 			"rweb_video_screen_enabled": false,
@@ -1017,9 +1015,7 @@
 			"includePromotedContent": true,
 			"requestContext": "launch",
 			"withCommunity": true,
-			"seenTweetIds": [
-				"2073972023198716307"
-			]
+			"seenTweetIds": []
 		},
 		"features": {
 			"rweb_video_screen_enabled": false,
