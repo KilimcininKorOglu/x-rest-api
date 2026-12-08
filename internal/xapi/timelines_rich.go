@@ -1,6 +1,7 @@
 package xapi
 
 import (
+	"log"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -230,6 +231,23 @@ func bindingString(bv map[string]any, key string) string {
 	return asString(asMap(bv[key])["string_value"])
 }
 
+// bindingInt reads a binding that carries a number as a string (poll counts,
+// selected_choice). An absent binding is 0. A binding that is present but not a
+// number is logged and read as 0, so one bad value does not drop the tweet.
+func bindingInt(bv map[string]any, key string) int {
+	v, ok := bv[key]
+	if !ok {
+		return 0
+	}
+	s := asString(asMap(v)["string_value"])
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		log.Printf("xapi: card binding %s is not a number: %.40q", key, s)
+		return 0
+	}
+	return n
+}
+
 func bindingBool(bv map[string]any, key string) bool {
 	b, _ := asMap(bv[key])["boolean_value"].(bool)
 	return b
@@ -266,16 +284,16 @@ func parsePollCard(card map[string]any) *Poll {
 // account's own vote from selected_choice, which x.com sends only once the
 // account has voted.
 func parsePoll(bv map[string]any) *Poll {
-	p := &Poll{Finished: bindingBool(bv, "counts_are_final")}
-	if n, err := strconv.Atoi(bindingString(bv, "selected_choice")); err == nil {
-		p.SelectedChoice = n
+	p := &Poll{
+		Finished:       bindingBool(bv, "counts_are_final"),
+		SelectedChoice: bindingInt(bv, "selected_choice"),
 	}
 	for i := 1; i <= 4; i++ {
 		label := bindingString(bv, "choice"+strconv.Itoa(i)+"_label")
 		if label == "" {
 			break
 		}
-		votes, _ := strconv.Atoi(bindingString(bv, "choice"+strconv.Itoa(i)+"_count"))
+		votes := bindingInt(bv, "choice"+strconv.Itoa(i)+"_count")
 		p.Options = append(p.Options, PollOption{Label: label, Votes: votes})
 	}
 	return p

@@ -1,10 +1,93 @@
 package xapi
 
 import (
+	"bytes"
 	"errors"
+	"log"
 	"net/url"
+	"strings"
 	"testing"
 )
+
+// captureLog redirects the standard logger into a buffer for one test.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	prevOut, prevFlags := log.Writer(), log.Flags()
+	log.SetOutput(&buf)
+	log.SetFlags(0)
+	t.Cleanup(func() {
+		log.SetOutput(prevOut)
+		log.SetFlags(prevFlags)
+	})
+	return &buf
+}
+
+// malformedPollBindings has one valid count beside counts and a vote that are
+// present but are not numbers: letters, an int overflow, a newline and an
+// oversized value.
+const malformedPollBindings = `{
+  "choice1_label": {"string_value": "Red"}, "choice1_count": {"string_value": "12x"},
+  "choice2_label": {"string_value": "Green"}, "choice2_count": {"string_value": "3"},
+  "choice3_label": {"string_value": "Blue"}, "choice3_count": {"string_value": "99999999999999999999"},
+  "choice4_label": {"string_value": "Gray"}, "choice4_count": {"type": "STRING"},
+  "selected_choice": {"string_value": "2\nforged log line"}
+}`
+
+// TestParsePollLogsMalformedNumbers checks a count or vote that is present but
+// not a number is read as 0 and logged once with its key, quoted and bounded,
+// while the valid count beside it still parses.
+func TestParsePollLogsMalformedNumbers(t *testing.T) {
+	buf := captureLog(t)
+	p := parsePoll(decode(t, malformedPollBindings))
+	if len(p.Options) != 4 {
+		t.Fatalf("options = %+v, want 4", p.Options)
+	}
+	checkFields(t, []fieldCheck{
+		{"Options[0].Votes", p.Options[0].Votes, 0},
+		{"Options[1].Votes", p.Options[1].Votes, 3},
+		{"Options[2].Votes", p.Options[2].Votes, 0},
+		{"Options[3].Votes", p.Options[3].Votes, 0},
+		{"SelectedChoice", p.SelectedChoice, 0},
+	})
+	out := buf.String()
+	if lines := strings.Count(out, "\n"); lines != 4 {
+		t.Errorf("log has %d lines, want one per malformed binding (4):\n%s", lines, out)
+	}
+	for _, want := range []string{`choice1_count is not a number: "12x"`, "choice3_count", "choice4_count", `selected_choice is not a number: "2\nforged log line"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("log lacks %q:\n%s", want, out)
+		}
+	}
+}
+
+// TestParsePollLogsOversizedValueBounded checks a huge non-numeric count is
+// logged cut short, so a hostile card cannot flood the log.
+func TestParsePollLogsOversizedValueBounded(t *testing.T) {
+	buf := captureLog(t)
+	huge := strings.Repeat("a", 5000)
+	parsePoll(map[string]any{
+		"choice1_label": map[string]any{"string_value": "Red"},
+		"choice1_count": map[string]any{"string_value": huge},
+	})
+	if out := buf.String(); !strings.Contains(out, "choice1_count") || len(out) > 200 {
+		t.Errorf("log of %d bytes, want a bounded line naming choice1_count", len(out))
+	}
+}
+
+// TestParsePollAbsentNumbersLogNothing checks a poll without count bindings or
+// a vote, and a poll with valid ones, parse without a log line.
+func TestParsePollAbsentNumbersLogNothing(t *testing.T) {
+	buf := captureLog(t)
+	p := parsePoll(decode(t, `{"choice1_label": {"string_value": "Red"}, "choice2_label": {"string_value": "Green"}}`))
+	if len(p.Options) != 2 || p.Options[0].Votes != 0 || p.SelectedChoice != 0 {
+		t.Errorf("poll = %+v, want two options with no votes and no vote of its own", p)
+	}
+	parsePollCard(decode(t, graphQLPollCard))
+	if buf.Len() != 0 {
+		t.Errorf("log = %q, want nothing for absent or valid numbers", buf.String())
+	}
+}
 
 // graphQLPollCard has the shape of a captured TweetResultByRestId poll card
 // (rest_id and legacy.url carry card://<id>, legacy.name is the card name),
