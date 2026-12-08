@@ -157,10 +157,22 @@ func (s *Server) voteTweet(w http.ResponseWriter, r *http.Request) {
 	poll, err := cli.VotePoll(chi.URLParam(r, "id"), body.Choice)
 	s.pool.Observe(acct.ID, "PollVote", cli.RateLimit())
 	if err != nil {
-		s.failWrite(w, r, acct.ID, "PollVote", err)
+		s.failVote(w, r, acct.ID, err)
 		return
 	}
 	writeData(w, poll)
+}
+
+// failVote answers a failed vote. A tweet x.com does not have is a 404 for the
+// caller and has no effect on the account; every other error takes the shared
+// write failure path.
+func (s *Server) failVote(w http.ResponseWriter, r *http.Request, id int64, err error) {
+	if errors.Is(err, xapi.ErrTweetNotFound) {
+		recordErr(r, err)
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	s.failWrite(w, r, id, "PollVote", err)
 }
 
 func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
