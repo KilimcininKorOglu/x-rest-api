@@ -94,8 +94,8 @@ func TestParseDetailTweetsMarksAds(t *testing.T) {
 }
 
 // TestTimelineTweetsSkipTombstones checks the shared timeline parser still
-// drops withheld tweets, so timelines, search, CSV, RSS and /2 never get an
-// item without an author.
+// drops withheld tweets, so timelines, search, CSV and RSS never get an item
+// without an author.
 func TestTimelineTweetsSkipTombstones(t *testing.T) {
 	tweets, _ := parseTimelineTweets(decode(t, tombstonePage))
 	if got, want := tweetRows(tweets), []string{"3:", "5:"}; !reflect.DeepEqual(got, want) {

@@ -44,13 +44,3 @@ func TestFailAnswersARefusedSearchAsRateLimited(t *testing.T) {
 		t.Errorf("fail wrote %d, want 429", rec.Code)
 	}
 }
-
-func TestV2FailNeverAnswersAnUpstreamErrorAsSuccess(t *testing.T) {
-	for _, c := range upstreamStatusCases {
-		rec := httptest.NewRecorder()
-		writeV2Fail(rec, httptest.NewRequest(http.MethodGet, "/2/users/by/username/example_user", nil), upstreamErr(c.upstream))
-		if rec.Code != c.want {
-			t.Errorf("upstream %d: writeV2Fail wrote %d, want %d", c.upstream, rec.Code, c.want)
-		}
-	}
-}

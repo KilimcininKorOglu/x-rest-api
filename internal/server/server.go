@@ -24,7 +24,6 @@ type Server struct {
 	sess        *xapi.Session
 	pool        *Pool
 	spec        []byte // cached /v1 OpenAPI 3 document, built once in Routes
-	specV2      []byte // cached /2 OpenAPI 3 document, built once in Routes
 	refresh     func() (int, error)
 	refreshing  atomic.Bool
 	refreshedAt atomic.Int64 // UnixNano of the last successful automatic refresh; 0 before one
@@ -415,9 +414,7 @@ func usersList(p, sum string, h http.HandlerFunc) apiRoute {
 // tagNames gives a readable group name to path segments that capitalizing
 // alone leaves unclear.
 var tagNames = map[string]string{
-	"dm":               "Direct messages",
-	"dm_events":        "Direct messages",
-	"dm_conversations": "Direct messages",
+	"dm": "Direct messages",
 }
 
 // pathTag groups an operation by the first path segment after the API prefix
@@ -463,7 +460,6 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	}
 	get("/health", noStore(http.HandlerFunc(s.health)))
 	get("/openapi.json", httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived))
-	get("/openapi-v2.json", httpcache.Bytes(s.specV2, jsonContentType, httpcache.ShortLived))
 	get("/docs", httpcache.Bytes(docsShell(), "text/html; charset=utf-8", httpcache.ShortLived))
 	// The icon sits at the root, so the panel, the docs and a bare tab request
 	// all resolve the same file.
@@ -484,20 +480,10 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 			v.Method(rt.Method, strings.TrimPrefix(rt.Path, "/v1"), rt.Handler)
 		}
 	})
-
-	// /2 mirrors the official X API v2 read surface behind the same Bearer auth
-	// and request logging, rendering the {data, includes, meta, errors} envelope.
-	r.Route("/2", func(v chi.Router) {
-		v.Use(noStore)
-		v.Use(s.requestLog)
-		v.Use(s.apiKeyAuth)
-		s.mountV2(v)
-		s.mountV2Write(v)
-	})
 	return r, nil
 }
 
-// noStore marks a response uncacheable. Every /v1 and /2 response is live
+// noStore marks a response uncacheable. Every /v1 response is live
 // upstream data served under a Bearer key, and /health reports the current
 // state, so no cache may keep any of them.
 var noStore = httpcache.NoStoreMiddleware

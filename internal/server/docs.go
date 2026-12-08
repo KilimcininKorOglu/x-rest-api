@@ -93,17 +93,13 @@ func marshalSpec(doc map[string]any) ([]byte, error) {
 	return b, nil
 }
 
-// buildSpec generates and caches the /v1 and /2 OpenAPI documents.
+// buildSpec generates and caches the /v1 OpenAPI document.
 func (s *Server) buildSpec(routes []apiRoute) error {
 	v1, err := marshalSpec(v1Spec(routes, version.Version, "/"))
 	if err != nil {
 		return err
 	}
-	v2, err := marshalSpec(v2Document(version.Version))
-	if err != nil {
-		return err
-	}
-	s.spec, s.specV2 = v1, v2
+	s.spec = v1
 	return nil
 }
 

@@ -11,9 +11,9 @@ import (
 	"testing"
 )
 
-// updateDocsSpec rewrites the committed documentation copies of the OpenAPI
-// documents instead of comparing them. `make docs-spec` sets it.
-var updateDocsSpec = flag.Bool("update", false, "rewrite docs/public/openapi*.json from the route tables")
+// updateDocsSpec rewrites the committed documentation copy of the OpenAPI
+// document instead of comparing it. `make docs-spec` sets it.
+var updateDocsSpec = flag.Bool("update", false, "rewrite docs/public/openapi.json from the route table")
 
 // docsPublicDir holds the OpenAPI copies the documentation site serves.
 const docsPublicDir = "../../docs/public"
@@ -29,75 +29,65 @@ var docsServer = map[string]any{
 	"description": "Your instance (default PORT 8430)",
 }
 
-// docsSpecs builds the documentation copies of the /v1 and /2 documents:
-// indented, ending in a newline, labelled docsVersionLabel and pointed at
-// docsServer.
-func docsSpecs() (v1, v2 []byte, err error) {
-	d1 := v1Spec((&Server{}).v1Routes(), docsVersionLabel, "")
-	d2 := v2Document(docsVersionLabel)
-	out := make([][]byte, 2)
-	for i, d := range []map[string]any{d1, d2} {
-		d["servers"] = []any{docsServer}
-		b, err := json.MarshalIndent(d, "", "  ")
-		if err != nil {
-			return nil, nil, fmt.Errorf("openapi: marshal docs spec: %w", err)
-		}
-		out[i] = append(b, '\n')
-	}
-	return out[0], out[1], nil
-}
-
-// TestDocsSpecUpToDate fails when a route table changed and the documentation
-// copies of the OpenAPI documents were not regenerated with `make docs-spec`.
-func TestDocsSpecUpToDate(t *testing.T) {
-	v1, v2, err := docsSpecs()
+// docsSpec builds the documentation copy of the /v1 document: indented,
+// ending in a newline, labelled docsVersionLabel and pointed at docsServer.
+func docsSpec() ([]byte, error) {
+	d := v1Spec((&Server{}).v1Routes(), docsVersionLabel, "")
+	d["servers"] = []any{docsServer}
+	b, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
-		t.Fatalf("docsSpecs: %v", err)
+		return nil, fmt.Errorf("openapi: marshal docs spec: %w", err)
 	}
-	files := map[string][]byte{"openapi.json": v1, "openapi-v2.json": v2}
-	for name, want := range files {
-		path := filepath.Join(docsPublicDir, name)
-		if *updateDocsSpec {
-			if err := writeFileAtomic(path, want); err != nil {
-				t.Fatalf("write %s: %v", path, err)
-			}
-			continue
+	return append(b, '\n'), nil
+}
+
+// TestDocsSpecUpToDate fails when the route table changed and the
+// documentation copy of the OpenAPI document was not regenerated with
+// `make docs-spec`.
+func TestDocsSpecUpToDate(t *testing.T) {
+	want, err := docsSpec()
+	if err != nil {
+		t.Fatalf("docsSpec: %v", err)
+	}
+	path := filepath.Join(docsPublicDir, "openapi.json")
+	if *updateDocsSpec {
+		if err := writeFileAtomic(path, want); err != nil {
+			t.Fatalf("write %s: %v", path, err)
 		}
-		got, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("read %s: %v (run `make docs-spec`)", path, err)
-		}
-		if !bytes.Equal(got, want) {
-			t.Errorf("%s is out of date with the route table; run `make docs-spec`", path)
-		}
+		return
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v (run `make docs-spec`)", path, err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s is out of date with the route table; run `make docs-spec`", path)
 	}
 }
 
-// TestDocsSpecsShape checks the documentation copies carry the fixed version
+// TestDocsSpecShape checks the documentation copy carries the fixed version
 // label and the local server (the plan's requirement), never the release
 // version or the relative "/" the running server uses.
-func TestDocsSpecsShape(t *testing.T) {
-	v1, v2, err := docsSpecs()
+func TestDocsSpecShape(t *testing.T) {
+	b, err := docsSpec()
 	if err != nil {
-		t.Fatalf("docsSpecs: %v", err)
+		t.Fatalf("docsSpec: %v", err)
 	}
-	for name, b := range map[string][]byte{"v1": v1, "v2": v2} {
-		var doc struct {
-			Info    struct{ Version string }
-			Servers []struct{ URL string }
-		}
-		if err := json.Unmarshal(b, &doc); err != nil {
-			t.Fatalf("%s: not valid JSON: %v", name, err)
-		}
-		if doc.Info.Version != "latest" {
-			t.Errorf("%s: info.version = %q, want %q", name, doc.Info.Version, "latest")
-		}
-		if len(doc.Servers) != 1 || doc.Servers[0].URL != "http://localhost:8430" {
-			t.Errorf("%s: servers = %+v, want one server http://localhost:8430", name, doc.Servers)
-		}
-		if !bytes.HasSuffix(b, []byte("}\n")) {
-			t.Errorf("%s: document does not end in a newline", name)
-		}
+	var doc struct {
+		Info    struct{ Version string }
+		Servers []struct{ URL string }
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("not valid JSON: %v", err)
+	}
+	if doc.Info.Version != "latest" {
+		t.Errorf("info.version = %q, want %q", doc.Info.Version, "latest")
+	}
+	if len(doc.Servers) != 1 || doc.Servers[0].URL != "http://localhost:8430" {
+		t.Errorf("servers = %+v, want one server http://localhost:8430", doc.Servers)
+	}
+	if !bytes.HasSuffix(b, []byte("}\n")) {
+		t.Error("document does not end in a newline")
 	}
 }
 

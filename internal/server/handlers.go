@@ -433,8 +433,8 @@ const (
 // applyUpstreamEffect performs the pool/account side effects for an upstream error
 // (disable a banned account, cool a rate-limited op, refresh stale features) and
 // returns how the caller should finish: retry to rotate, fail to write the error,
-// or a dedicated HTML-block response. It writes no response, so read layers with
-// different envelopes (v1, v2) share the effects but render their own bodies.
+// or a dedicated HTML-block response. It writes no response; handleUpstream
+// renders the body.
 func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) upstreamOutcome {
 	switch classifyUpstream(up, rl) {
 	case kindBan:

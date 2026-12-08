@@ -10,17 +10,15 @@ import (
 // producing an empty or panicking tag.
 func TestPathTag(t *testing.T) {
 	cases := map[string]string{
-		"/v1/users/{handle}/tweets":         "Users",
-		"/v1/tweets/{id}":                   "Tweets",
-		"/v1/search":                        "Search",
-		"/v1/dm/inbox":                      "Direct messages",
-		"/2/dm_events":                      "Direct messages",
-		"/2/dm_conversations/{id}/messages": "Direct messages",
-		"/2/tweets/search/recent":           "Tweets",
-		"":                                  "General",
-		"/":                                 "General",
-		"/v1":                               "General",
-		"/v1/":                              "General",
+		"/v1/users/{handle}/tweets":          "Users",
+		"/v1/tweets/{id}":                    "Tweets",
+		"/v1/search":                         "Search",
+		"/v1/dm/inbox":                       "Direct messages",
+		"/v1/dm/conversations/{id}/messages": "Direct messages",
+		"":                                   "General",
+		"/":                                  "General",
+		"/v1":                                "General",
+		"/v1/":                               "General",
 	}
 	for in, want := range cases {
 		if got := pathTag(in); got != want {
@@ -29,8 +27,8 @@ func TestPathTag(t *testing.T) {
 	}
 }
 
-// TestSpecTagsByResource checks both served documents group operations by
-// resource: no operation keeps the old catch-all tags, and sample operations
+// TestSpecTagsByResource checks the served document groups operations by
+// resource: no operation keeps the old catch-all tag, and sample operations
 // sit in the group their path names.
 func TestSpecTagsByResource(t *testing.T) {
 	s := &Server{}
@@ -38,24 +36,21 @@ func TestSpecTagsByResource(t *testing.T) {
 		t.Fatalf("buildSpec: %v", err)
 	}
 	want := map[string]string{
-		"get /v1/tweets/{id}":      "Tweets",
-		"get /v1/dm/inbox":         "Direct messages",
-		"post /v1/lists":           "Lists",
-		"get /2/dm_events":         "Direct messages",
-		"post /2/users/{id}/likes": "Users",
-		"get /2/spaces/{id}":       "Spaces",
+		"get /v1/tweets/{id}":       "Tweets",
+		"post /v1/tweets/{id}/like": "Tweets",
+		"get /v1/dm/inbox":          "Direct messages",
+		"post /v1/lists":            "Lists",
+		"get /v1/spaces/{id}":       "Spaces",
 	}
 	got := map[string]string{}
-	for _, b := range [][]byte{s.spec, s.specV2} {
-		collectTags(t, b, got)
-	}
+	collectTags(t, s.spec, got)
 	for op, tag := range want {
 		if got[op] != tag {
 			t.Errorf("%s: tag = %q, want %q", op, got[op], tag)
 		}
 	}
 	for op, tag := range got {
-		if tag == "x" || tag == "x-api-v2" || tag == "" {
+		if tag == "x" || tag == "" {
 			t.Errorf("%s: catch-all or empty tag %q", op, tag)
 		}
 	}

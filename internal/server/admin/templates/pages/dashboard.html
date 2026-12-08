@@ -23,7 +23,7 @@
         <td data-label="Account">{{with index $.AccountLabels (did .AccountID)}}@{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
       </tr>
       {{else}}
-      <tr><td colspan="5" class="muted">No requests yet. Calls to /v1 and /2 appear here.</td></tr>
+      <tr><td colspan="5" class="muted">No requests yet. Calls to /v1 appear here.</td></tr>
       {{end}}
     </tbody>
   </table>

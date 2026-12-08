@@ -70,8 +70,7 @@ func (s *Server) clientFor(acct store.Account) *xapi.XClient {
 
 // applyWriteEffect reacts to a write's upstream error (writes are pinned, so never
 // rotate): a ban disables the account, a rate limit cools it for the op, stale
-// features trigger a refresh. It writes no response, so v1 and v2 write layers
-// share the effects.
+// features trigger a refresh. It writes no response; the caller writes it.
 func (s *Server) applyWriteEffect(id int64, op string, err error) {
 	if up := asUpstream(err); up != nil {
 		switch classifyUpstream(up, nil) {
