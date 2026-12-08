@@ -8,7 +8,6 @@ package xapi
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"time"
 
@@ -63,8 +62,7 @@ func (s *Session) mintGuestToken() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("guest: activate: %w", err)
 	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return "", err
 	}

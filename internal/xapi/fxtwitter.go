@@ -8,7 +8,6 @@ package xapi
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 
 	http "github.com/bogdanfinn/fhttp"
 )
@@ -131,8 +130,7 @@ func (s *Session) getPublicJSON(label, url string, out any) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", label, err)
 	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return err
 	}

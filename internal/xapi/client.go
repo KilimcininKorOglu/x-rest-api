@@ -3,6 +3,7 @@ package xapi
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -125,12 +126,22 @@ func (c *XClient) transactionIDFor(s OpSpec, op string) (string, error) {
 	return txValue, nil
 }
 
+// readBody reads a response body to the end and closes it. A failed close is
+// returned with any read error, so no transport error is dropped.
+func readBody(body io.ReadCloser) ([]byte, error) {
+	data, readErr := io.ReadAll(body)
+	closeErr := body.Close()
+	if err := errors.Join(readErr, closeErr); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
 // decodeGraphQL closes the response, maps a non-2xx onto UpstreamError and
 // decodes the body. It also reports the HTTP status, which the guest path needs
 // to decide whether re-minting its token is worth a retry.
 func decodeGraphQL(resp *http.Response, op string) (map[string]any, int, error) {
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return nil, resp.StatusCode, fmt.Errorf("%s: read body: %w", op, err)
 	}
@@ -186,9 +197,8 @@ func (c *XClient) doRaw(op string, req *http.Request) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer func() { _ = resp.Body.Close() }()
 	c.rateLimit = parseRateLimit(resp.Header)
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: read body: %w", op, err)
 	}

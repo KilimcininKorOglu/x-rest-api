@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"mime/multipart"
 	"net/url"
 	"strconv"
@@ -181,9 +180,8 @@ func (c *XClient) doUpload(op string, req *http.Request) (map[string]any, error)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer func() { _ = resp.Body.Close() }()
 	c.rateLimit = parseRateLimit(resp.Header)
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: read body: %w", op, err)
 	}
