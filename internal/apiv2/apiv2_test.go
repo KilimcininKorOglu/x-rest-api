@@ -126,6 +126,27 @@ func TestTweetObjectViewerFlags(t *testing.T) {
 	}
 }
 
+// TestTweetObjectPossiblySensitive checks the X API v2 tweet field
+// possibly_sensitive (a boolean in the v2 Tweet object): emitted only when
+// tweet.fields names it, false is emitted as false, and an unknown (nil) value,
+// which x.com leaves out on plain text tweets, is left out.
+func TestTweetObjectPossiblySensitive(t *testing.T) {
+	yes, no := true, false
+	sel := parseFrom(t, "tweet.fields=possibly_sensitive")
+	if got := TweetObject(xapi.Tweet{RestID: "1", Text: "x", PossiblySensitive: &yes}, sel)["possibly_sensitive"]; got != true {
+		t.Errorf("possibly_sensitive = %v; want true", got)
+	}
+	if got := TweetObject(xapi.Tweet{RestID: "2", Text: "y", PossiblySensitive: &no}, sel)["possibly_sensitive"]; got != false {
+		t.Errorf("possibly_sensitive = %v; want false", got)
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "3", Text: "z"}, sel)["possibly_sensitive"]; ok {
+		t.Error("possibly_sensitive emitted for an unknown value")
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "4", Text: "w", PossiblySensitive: &yes}, parseFrom(t, ""))["possibly_sensitive"]; ok {
+		t.Error("possibly_sensitive emitted without being selected")
+	}
+}
+
 // TestTweetObjectPromoted checks the ad extensions follow the rule of the other
 // extensions: emitted only when tweet.fields names them and the tweet is an ad.
 func TestTweetObjectPromoted(t *testing.T) {
@@ -164,8 +185,8 @@ func TestTweetObjectIsAI(t *testing.T) {
 
 func TestTweetObjectUnknownFieldIgnored(t *testing.T) {
 	tw := xapi.Tweet{RestID: "1", Text: "x"}
-	obj := TweetObject(tw, parseFrom(t, "tweet.fields=possibly_sensitive,context_annotations"))
-	if _, ok := obj["possibly_sensitive"]; ok {
+	obj := TweetObject(tw, parseFrom(t, "tweet.fields=reply_settings,context_annotations"))
+	if _, ok := obj["reply_settings"]; ok {
 		t.Error("field with no source value must not be emitted")
 	}
 	if len(obj) != 3 {

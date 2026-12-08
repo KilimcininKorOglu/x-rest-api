@@ -72,6 +72,7 @@ type synTweet struct {
 	Lang              string `json:"lang"`
 	FavoriteCount     int    `json:"favorite_count"`
 	ConversationCount int    `json:"conversation_count"`
+	PossiblySensitive any    `json:"possibly_sensitive"` // any, so a non-boolean value is dropped, not a decode error
 	User              struct {
 		IDStr      string `json:"id_str"`
 		ScreenName string `json:"screen_name"`
@@ -110,5 +111,7 @@ func synTweetToModel(t synTweet) *Tweet {
 		LikeCount:      t.FavoriteCount,
 		ReplyCount:     t.ConversationCount,
 		URL:            tweetURL(t.User.ScreenName, t.IDStr),
+
+		PossiblySensitive: optBool(t.PossiblySensitive),
 	}
 }

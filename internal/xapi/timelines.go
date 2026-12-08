@@ -343,6 +343,7 @@ func parseTweetDepth(result map[string]any, depth int) *Tweet {
 		ViewerLiked:         optBool(legacy["favorited"]),
 		ViewerRetweeted:     optBool(legacy["retweeted"]),
 		ViewerBookmarked:    optBool(legacy["bookmarked"]),
+		PossiblySensitive:   optBool(legacy["possibly_sensitive"]),
 	}
 	tw.Attribution, tw.AttributionLink = parseAttribution(legacy)
 	if depth < maxNestDepth {

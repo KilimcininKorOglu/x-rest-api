@@ -992,6 +992,9 @@
           "place": {
             "$ref": "#/components/schemas/Place"
           },
+          "possibly_sensitive": {
+            "type": "boolean"
+          },
           "promoted": {
             "type": "boolean"
           },

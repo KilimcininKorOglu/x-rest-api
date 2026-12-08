@@ -170,7 +170,10 @@ AI-generated, an `is_paid_partnership` flag when x.com shows the "Paid
 partnership" label, a `promoted` flag with the `advertiser_screen_name` when
 x.com placed the tweet in a timeline as an ad, `viewer_liked`,
 `viewer_retweeted` and `viewer_bookmarked` for the account that served the read
-(pin one with `X-Account`; absent on guest-token reads), and richer profile fields. Endpoints marked "raw GQL" have
+(pin one with `X-Account`; absent on guest-token reads), `possibly_sensitive`
+when x.com marks the tweet as possibly sensitive (x.com sends it only on tweets
+with media or links; on `/2` it is the standard `tweet.fields=possibly_sensitive`),
+and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a

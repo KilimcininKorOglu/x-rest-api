@@ -39,6 +39,8 @@ type fxTweet struct {
 	CreatedAt string   `json:"created_at"`
 	Lang      string   `json:"lang"`
 	Quote     *fxTweet `json:"quote"`
+	// any, so a non-boolean value is dropped instead of failing the decode.
+	PossiblySensitive any `json:"possibly_sensitive"`
 }
 
 type fxUser struct {
@@ -104,6 +106,8 @@ func fxTweetToModel(t *fxTweet) *Tweet {
 		ViewCount:      t.Views,
 		IsQuote:        t.Quote != nil,
 		URL:            tweetURL(t.Author.ScreenName, t.ID),
+
+		PossiblySensitive: optBool(t.PossiblySensitive),
 	}
 }
 

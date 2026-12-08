@@ -4,7 +4,7 @@ import "x-rest-api/internal/xapi"
 
 // TweetObject renders a tweet into a v2 object holding only the selected fields.
 // id/text/edit_history_tweet_ids are always present (v2 default set). Fields with
-// no source value in our model (possibly_sensitive, reply_settings,
+// no source value in our model (reply_settings,
 // context_annotations, note_tweet, non_public_metrics, ...) are accepted in the
 // parameter but never emitted, since the upstream data does not carry them.
 // attachments (media_keys) is likewise omitted: x.com's parsed media does not
@@ -26,9 +26,9 @@ func TweetObject(t xapi.Tweet, sel Selection) map[string]any {
 
 // setTweetScalars fills the flat string fields plus created_at (ISO 8601) and the
 // is_ai / is_paid_partnership / promoted flags, advertiser_screen_name and the
-// viewer_liked / viewer_retweeted / viewer_bookmarked flags. None is an X API v2
-// field; each is emitted only when tweet.fields asks for it, and only when the
-// value is present.
+// viewer_liked / viewer_retweeted / viewer_bookmarked flags, none of which is an
+// X API v2 field, plus the v2 field possibly_sensitive. Each is emitted only when
+// tweet.fields asks for it, and only when the value is present.
 func setTweetScalars(out map[string]any, t xapi.Tweet, f map[string]bool) {
 	setStr(out, f, "author_id", t.AuthorID)
 	setStr(out, f, "conversation_id", t.ConversationID)
@@ -48,6 +48,7 @@ func setTweetScalars(out map[string]any, t xapi.Tweet, f map[string]bool) {
 	setBoolPtr(out, f, "viewer_liked", t.ViewerLiked)
 	setBoolPtr(out, f, "viewer_retweeted", t.ViewerRetweeted)
 	setBoolPtr(out, f, "viewer_bookmarked", t.ViewerBookmarked)
+	setBoolPtr(out, f, "possibly_sensitive", t.PossiblySensitive)
 	if f["created_at"] {
 		if iso := toISO8601(t.CreatedAt); iso != "" {
 			out["created_at"] = iso

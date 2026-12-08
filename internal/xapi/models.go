@@ -84,6 +84,10 @@ type Tweet struct {
 	ViewerLiked      *bool `json:"viewer_liked,omitempty"`      // legacy.favorited
 	ViewerRetweeted  *bool `json:"viewer_retweeted,omitempty"`  // legacy.retweeted
 	ViewerBookmarked *bool `json:"viewer_bookmarked,omitempty"` // legacy.bookmarked
+	// PossiblySensitive is x.com's sensitive-content flag (legacy.possibly_sensitive).
+	// x.com sends it only on tweets with media or links, so it is nil on a plain
+	// text tweet. It describes the tweet, not the account that served the read.
+	PossiblySensitive *bool `json:"possibly_sensitive,omitempty"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the
