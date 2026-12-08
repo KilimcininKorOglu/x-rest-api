@@ -5,7 +5,6 @@ package xapi
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"testing"
 
 	http "github.com/bogdanfinn/fhttp"
@@ -65,8 +64,7 @@ func liveIsMuting(c *XClient, target string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
 	if err != nil {
 		return false, err
 	}
