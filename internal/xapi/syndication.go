@@ -64,30 +64,26 @@ func base36Uint(n uint64) string {
 }
 
 // synTweet is the subset of the syndication tweet payload this API maps. The
-// endpoint uses its own field names, not the GraphQL ones. The top-level tweet
-// carries conversation_count and no reply_count or retweet_count; a nested
-// quoted_tweet carries reply_count and retweet_count instead. The replied-to
-// tweet (parent) is not decoded: its id is also in in_reply_to_status_id_str.
+// endpoint uses its own field names, not the GraphQL ones. The replied-to tweet
+// (parent) is not decoded: its id is also in in_reply_to_status_id_str.
 type synTweet struct {
-	IDStr             string    `json:"id_str"`
-	Text              string    `json:"text"`
-	CreatedAt         string    `json:"created_at"`
-	Lang              string    `json:"lang"`
-	FavoriteCount     int       `json:"favorite_count"`
-	ConversationCount int       `json:"conversation_count"`
-	ReplyCount        *int      `json:"reply_count"`
-	RetweetCount      int       `json:"retweet_count"`
-	PossiblySensitive any       `json:"possibly_sensitive"` // any, so a non-boolean value is dropped, not a decode error
-	EditControl       any       `json:"edit_control"`
-	Conversation      any       `json:"conversation_control"`
-	NoteTweet         any       `json:"note_tweet"` // set on a long tweet, whose text the endpoint cuts
-	InReplyToStatusID string    `json:"in_reply_to_status_id_str"`
-	InReplyToUserID   string    `json:"in_reply_to_user_id_str"`
-	InReplyToName     string    `json:"in_reply_to_screen_name"`
-	Entities          any       `json:"entities"`     // the GraphQL legacy.entities shape
-	MediaDetails      any       `json:"mediaDetails"` // the GraphQL extended_entities.media shape
-	Card              any       `json:"card"`         // flat {name, url, binding_values keyed by name}
-	QuotedTweet       *synTweet `json:"quoted_tweet"`
+	IDStr             string `json:"id_str"`
+	Text              string `json:"text"`
+	CreatedAt         string `json:"created_at"`
+	Lang              string `json:"lang"`
+	FavoriteCount     int    `json:"favorite_count"`
+	ConversationCount int    `json:"conversation_count"`
+	PossiblySensitive any    `json:"possibly_sensitive"` // any, so a non-boolean value is dropped, not a decode error
+	EditControl       any    `json:"edit_control"`
+	Conversation      any    `json:"conversation_control"`
+	NoteTweet         any    `json:"note_tweet"`   // set on a long tweet, whose text the endpoint cuts
+	QuotedTweet       any    `json:"quoted_tweet"` // set on a quote tweet; a long quoted text is cut with no marker
+	InReplyToStatusID string `json:"in_reply_to_status_id_str"`
+	InReplyToUserID   string `json:"in_reply_to_user_id_str"`
+	InReplyToName     string `json:"in_reply_to_screen_name"`
+	Entities          any    `json:"entities"`     // the GraphQL legacy.entities shape
+	MediaDetails      any    `json:"mediaDetails"` // the GraphQL extended_entities.media shape
+	Card              any    `json:"card"`         // flat {name, url, binding_values keyed by name}
 	User              struct {
 		IDStr      string `json:"id_str"`
 		ScreenName string `json:"screen_name"`
@@ -116,8 +112,9 @@ func (s *Session) FetchTweetSyndication(id string) (*Tweet, error) {
 // synUsable reports whether a syndication reply can stand for the requested
 // tweet. For a retweet id the endpoint answers with the original tweet, whose
 // id differs and which carries no trace of the retweet. For a long tweet it
-// cuts the text and sends only the id of the full note. Both replies are
-// refused, so the public chain moves on to the guest tier.
+// cuts the text and sends only the id of the full note. For a quote tweet it
+// cuts a long quoted text and marks nothing. All three replies are refused, so
+// the public chain moves on to the guest tier.
 func synUsable(id string, t synTweet) error {
 	if t.IDStr == "" {
 		return fmt.Errorf("syndication: tweet %s: no result", id)
@@ -128,25 +125,22 @@ func synUsable(id string, t synTweet) error {
 	if t.NoteTweet != nil {
 		return fmt.Errorf("syndication: tweet %s: long text is cut", id)
 	}
+	if t.QuotedTweet != nil {
+		return fmt.Errorf("syndication: tweet %s: quoted text may be cut", id)
+	}
 	return nil
 }
 
-// synTweetToModel maps a syndication payload onto the shared Tweet model. The
-// top-level tweet carries no repost, quote or view counter, so those stay zero.
+// synTweetToModel maps a syndication payload onto the shared Tweet model.
+// Entities, media and the card reuse the GraphQL parsers, because the endpoint
+// sends them in the GraphQL shapes. The syndication tweet carries no repost,
+// quote or view counter, so those stay zero.
 func synTweetToModel(t synTweet) *Tweet {
-	return synTweetDepth(t, 0)
-}
-
-// synTweetDepth maps one syndication tweet, following quoted_tweet only while
-// depth is below maxNestDepth, the same bound the GraphQL parser uses. Entities,
-// media and the card reuse the GraphQL parsers, because the endpoint sends them
-// in the GraphQL shapes.
-func synTweetDepth(t synTweet, depth int) *Tweet {
 	legacy := map[string]any{
 		"entities":          t.Entities,
 		"extended_entities": map[string]any{"media": t.MediaDetails},
 	}
-	tw := &Tweet{
+	return &Tweet{
 		RestID:              t.IDStr,
 		AuthorID:            t.User.IDStr,
 		UserScreenName:      t.User.ScreenName,
@@ -155,9 +149,7 @@ func synTweetDepth(t synTweet, depth int) *Tweet {
 		Text:                t.Text,
 		Lang:                t.Lang,
 		LikeCount:           t.FavoriteCount,
-		ReplyCount:          synReplyCount(t),
-		RetweetCount:        t.RetweetCount,
-		IsQuote:             t.QuotedTweet != nil,
+		ReplyCount:          t.ConversationCount,
 		InReplyToTweetID:    t.InReplyToStatusID,
 		InReplyToUserID:     t.InReplyToUserID,
 		InReplyToScreenName: t.InReplyToName,
@@ -173,17 +165,4 @@ func synTweetDepth(t synTweet, depth int) *Tweet {
 		EditControl:       parseEditControl(t.EditControl),
 		ReplySettings:     replySettings(t.Conversation),
 	}
-	if t.QuotedTweet != nil && depth < maxNestDepth {
-		tw.Quoted = synTweetDepth(*t.QuotedTweet, depth+1)
-	}
-	return tw
-}
-
-// synReplyCount reads reply_count, which a nested tweet carries, and falls back
-// to conversation_count, the only reply counter on the top-level tweet.
-func synReplyCount(t synTweet) int {
-	if t.ReplyCount != nil {
-		return *t.ReplyCount
-	}
-	return t.ConversationCount
 }

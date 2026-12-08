@@ -46,6 +46,6 @@ The sources are tried in this order:
 
 The first two stay on x.com's own hosts. FxTwitter is last because it is the only source that sends the query to a third party.
 
-The embed endpoint is skipped when its reply cannot stand for the requested tweet. For a retweet id it returns the original tweet, so the guest source answers instead and returns the retweet. For a long tweet the embed endpoint cuts the text, so the guest source answers with the full text.
+The embed endpoint is skipped when its reply cannot stand for the requested tweet. For a retweet id it returns the original tweet, so the guest source answers instead and returns the retweet. For a long tweet the embed endpoint cuts the text, so the guest source answers with the full text. A quote tweet also goes to the guest source, because the embed endpoint cuts a long quoted text without saying so.
 
 `/v1/tweets/{id}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client.
