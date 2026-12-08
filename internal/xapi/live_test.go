@@ -39,7 +39,7 @@ func TestLiveMedia(t *testing.T) {
 	acct := loadLiveAccount(t)
 	c := NewClientFor(newLiveSession(t, acct), acct)
 
-	mediaID, err := c.UploadMedia(makePNG(), "image/png")
+	mediaID, err := c.UploadMedia(makePNG(t), "image/png")
 	if err != nil {
 		t.Fatalf("UploadMedia: %v", err)
 	}
@@ -97,7 +97,8 @@ func TestLiveQueryIDRefresh(t *testing.T) {
 }
 
 // makePNG returns a small solid-color PNG for the media upload test.
-func makePNG() []byte {
+func makePNG(t *testing.T) []byte {
+	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
 	for y := 0; y < 64; y++ {
 		for x := 0; x < 64; x++ {
@@ -105,7 +106,9 @@ func makePNG() []byte {
 		}
 	}
 	var buf bytes.Buffer
-	_ = png.Encode(&buf, img)
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode PNG: %v", err)
+	}
 	return buf.Bytes()
 }
 
