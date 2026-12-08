@@ -21,7 +21,7 @@
 		"queryId": "fpl-c0_APDI3nZ1CeeBMbg",
 		"method": "GET",
 		"variables": {
-			"userId": "9860682",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": true,
 			"withCommunity": true,
@@ -72,7 +72,7 @@
 		"queryId": "bWzOK-jDN4SYVcF6AQ22Qw",
 		"method": "GET",
 		"variables": {
-			"userId": "9860682",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": true,
 			"withVoice": true
@@ -176,7 +176,7 @@
 		"queryId": "dQDdKtt882nl-Km98FJGSQ",
 		"method": "GET",
 		"variables": {
-			"focalTweetId": "2074086456558272936",
+			"focalTweetId": "",
 			"referrer": "home",
 			"controller_data": "DAACDAABDAABCgABAAAAAAAAAAAKAAoAAAGfN9jZjwgACwAAAAAPAAwDAAAAKAEAAABAAAAAAAABAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAEKABE+RXxZYgZHswAAAAA=",
 			"with_rux_injections": false,
@@ -234,7 +234,7 @@
 		"queryId": "D6z-FJI2pKuwEeYYxVIGbg",
 		"method": "GET",
 		"variables": {
-			"userId": "839423932184870914",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": true,
 			"withQuickPromoteEligibilityTweetFields": true,
@@ -307,7 +307,7 @@
 		"queryId": "AMIBMjtxEEATh4z8V9GtRg",
 		"method": "GET",
 		"variables": {
-			"screen_name": "anatolikopadze",
+			"screen_name": "",
 			"withGrokTranslatedBio": true
 		},
 		"features": {
@@ -330,7 +330,7 @@
 		"queryId": "cW_FuuYQWRl5R6U5UhS7yA",
 		"method": "GET",
 		"variables": {
-			"communityId": "1783990533192651232",
+			"communityId": "",
 			"count": 20,
 			"displayLocation": "Home",
 			"rankingMode": "Relevance",
@@ -382,7 +382,7 @@
 		"queryId": "vLHjqbDv7TPFMBkIIO1nOA",
 		"method": "GET",
 		"variables": {
-			"rawQuery": "quoted_tweet_id:2074090128054858169",
+			"rawQuery": "",
 			"count": 20,
 			"querySource": "tdqt",
 			"product": "Top",
@@ -435,7 +435,7 @@
 		"queryId": "gClaCb5tCk0z2iwAis8CwA",
 		"method": "GET",
 		"variables": {
-			"tweetId": "2074090128054858169",
+			"tweetId": "",
 			"count": 20,
 			"enableRanking": true,
 			"includePromotedContent": true
@@ -535,7 +535,7 @@
 		"queryId": "Iql5aRVyFxNZ-ORcDV_TwQ",
 		"method": "GET",
 		"variables": {
-			"listId": "2010408502053806101",
+			"listId": "",
 			"count": 20
 		},
 		"features": {
@@ -584,7 +584,7 @@
 		"queryId": "U8lc5aomF5krJzZ9vJ9wxg",
 		"method": "GET",
 		"variables": {
-			"tweetId": "2073831358678315489",
+			"tweetId": "",
 			"includePromotedContent": true,
 			"withBirdwatchNotes": true,
 			"includeHasBirdwatchNotes": true,
@@ -635,7 +635,7 @@
 		"queryId": "FmuxExUC21Xn_C2NwtX5sQ",
 		"method": "GET",
 		"variables": {
-			"userId": "9860682",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": true,
 			"withCommunity": true,
@@ -687,7 +687,7 @@
 		"queryId": "vukXwNm6argozncYmHqZDQ",
 		"method": "GET",
 		"variables": {
-			"userId": "9860682",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": true,
 			"withVoice": true
@@ -738,7 +738,7 @@
 		"queryId": "iTSlWbsmD00dAE7Sk9xvIw",
 		"method": "GET",
 		"variables": {
-			"userId": "9860682",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": false,
 			"withClientEventToken": false,
@@ -791,7 +791,7 @@
 		"queryId": "eDqlbOS46zda8jDT8dEQ_Q",
 		"method": "GET",
 		"variables": {
-			"userId": "1432153372363218948",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": false,
 			"withGrokTranslatedBio": true
@@ -842,7 +842,7 @@
 		"queryId": "Xe3y9_ndZ9-RtWz8zd_wpg",
 		"method": "GET",
 		"variables": {
-			"userId": "1432153372363218948",
+			"userId": "",
 			"count": 20,
 			"includePromotedContent": false,
 			"withGrokTranslatedBio": true
