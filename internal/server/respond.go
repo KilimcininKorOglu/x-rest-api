@@ -176,8 +176,18 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	case isTx, errors.Is(err, xapi.ErrBadInput):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case isUp:
-		writeError(w, up.Status, err.Error())
+		writeError(w, upstreamStatus(up), err.Error())
 	default:
 		writeError(w, http.StatusBadGateway, err.Error())
 	}
+}
+
+// upstreamStatus is the HTTP status for an upstream error: x.com's own status when
+// it is an error status, else 502. x.com reports some failures inside a 2xx reply,
+// and mirroring that status would hand the caller a success with an error body.
+func upstreamStatus(up *xapi.UpstreamError) int {
+	if up.Status >= 400 {
+		return up.Status
+	}
+	return http.StatusBadGateway
 }

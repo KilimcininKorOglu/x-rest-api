@@ -75,7 +75,7 @@ func (s *Server) handleV2Upstream(w http.ResponseWriter, r *http.Request, up *xa
 func writeV2Fail(w http.ResponseWriter, r *http.Request, err error) {
 	status := http.StatusBadGateway
 	if up := asUpstream(err); up != nil {
-		status = up.Status
+		status = upstreamStatus(up)
 		if ri := getReqInfo(r); ri != nil {
 			ri.upstreamStatus = &up.Status
 		}
