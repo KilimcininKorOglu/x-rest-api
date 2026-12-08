@@ -8023,6 +8023,74 @@
         ]
       }
     },
+    "/v1/tweets/{id}/note-translation": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GrokTranslation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grok's English translation of the community note the tweet shows; 404 when the tweet shows none",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
     "/v1/tweets/{id}/notes": {
       "get": {
         "parameters": [
@@ -8771,7 +8839,16 @@
             }
           },
           {
-            "description": "Target language code such as de or pt-br (default: English). A code x.com does not translate into is a 400.",
+            "description": "google (default) or grok. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131).",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Target language code (default: English). google: a code such as de or pt-br; a code x.com does not translate into is a 400. grok: one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400.",
             "in": "query",
             "name": "lang",
             "required": false,
@@ -8812,7 +8889,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "A tweet's machine translation",
+        "summary": "A tweet's machine translation, by the web client's Translate post (Google) or by Grok",
         "tags": [
           "Tweets"
         ]
@@ -11146,6 +11223,74 @@
           }
         ],
         "summary": "Creators a user subscribes to",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{handle}/translation": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Target language (default: English): one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GrokTranslation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grok's translation of a user's profile description; 404 when the profile has no description",
         "tags": [
           "Users"
         ]

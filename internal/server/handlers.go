@@ -948,7 +948,19 @@ func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
 		return
 	}
-	lang := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
+	lang := langParam(r)
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("source"))) {
+	case "", "google":
+		s.googleTranslation(w, r, id, lang)
+	case "grok":
+		s.grokTweetTranslation(w, r, id, lang)
+	default:
+		writeError(w, http.StatusBadRequest, "source must be google or grok")
+	}
+}
+
+// googleTranslation serves the web client's "Translate post" translation.
+func (s *Server) googleTranslation(w http.ResponseWriter, r *http.Request, id, lang string) {
 	if lang != "" && !xapi.ValidTranslationLang(lang) {
 		writeError(w, http.StatusBadRequest, "lang must be a language code such as de or pt-br")
 		return

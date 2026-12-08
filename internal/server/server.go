@@ -224,6 +224,9 @@ func (s *Server) v1Routes() []apiRoute {
 		usersList("/v1/users/{handle}/subscriptions", "Creators a user subscribes to", s.readUsers("handle", "UserCreatorSubscriptions", (*xapi.XClient).Subscriptions)),
 		usersList("/v1/users/{handle}/affiliates", "A user's business-profile affiliates", s.readUsers("handle", "UserBusinessProfileTeamTimeline", (*xapi.XClient).Affiliates)),
 		with(route("GET", "/v1/users/{handle}/about", "Account origin, username history, identity verification", xapi.AccountAbout{}, rawOnlyParams), s.userAbout),
+		with(route("GET", "/v1/users/{handle}/translation", "Grok's translation of a user's profile description; 404 when the profile has no description", xapi.GrokTranslation{}, []openapi.Param{
+			{Name: "lang", In: "query", Type: "string", Desc: "Target language (default: English): one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400."},
+		}), s.userTranslation),
 		with(route("GET", "/v1/users/{handle}/rss", "A user's posts as an RSS 2.0 feed", tweets, rssParams), s.rssTweets("handle", "UserTweets", (*xapi.XClient).UserTweets)),
 
 		with(route("GET", "/v1/users/by", "Look up many profiles by numeric id or handle", []xapi.XUser{}, usersByParams), s.usersByIDs),
@@ -238,9 +241,11 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, rawOnlyParams), s.tweetNotes),
 		with(route("GET", "/v1/tweets/{id}/history", "A tweet's edit history (raw)", map[string]any{}, rawOnlyParams), s.tweetHistory),
-		with(route("GET", "/v1/tweets/{id}/translation", "A tweet's machine translation", xapi.Translation{}, []openapi.Param{
-			{Name: "lang", In: "query", Type: "string", Desc: "Target language code such as de or pt-br (default: English). A code x.com does not translate into is a 400."},
+		with(route("GET", "/v1/tweets/{id}/translation", "A tweet's machine translation, by the web client's Translate post (Google) or by Grok", xapi.Translation{}, []openapi.Param{
+			{Name: "source", In: "query", Type: "string", Desc: "google (default) or grok. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131)."},
+			{Name: "lang", In: "query", Type: "string", Desc: "Target language code (default: English). google: a code such as de or pt-br; a code x.com does not translate into is a 400. grok: one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400."},
 		}), s.tweetTranslation),
+		with(route("GET", "/v1/tweets/{id}/note-translation", "Grok's English translation of the community note the tweet shows; 404 when the tweet shows none", xapi.GrokTranslation{}, rawOnlyParams), s.tweetNoteTranslation),
 		usersList("/v1/tweets/{id}/retweeters", "Users who reposted a tweet", s.getRetweeters),
 		usersList("/v1/tweets/{id}/likers", "Users who liked a tweet", s.getLikers),
 		with(route("GET", "/v1/tweets/by", "Look up many tweets by numeric id", tweets, idsParams), s.tweetsByIDs),

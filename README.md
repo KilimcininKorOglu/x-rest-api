@@ -99,6 +99,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/subscriptions`           | creators the user subscribes to                                                   |
 | `/v1/users/{handle}/lists`                   | lists a user owns                                                                 |
 | `/v1/users/{handle}/about`                   | account origin, username history, identity verification                           |
+| `/v1/users/{handle}/translation?lang=`       | Grok's translation of the profile description into `lang` (default English)       |
 | `/v1/users/{handle}/rss`                     | a user's posts as an RSS 2.0 feed                                                 |
 | `/v1/users/by?ids=` / `?handles=`            | batch profile lookup by numeric id or handle (max 100)                            |
 | `/v1/users/resolve?ids=` / `?handles=`       | bulk `{id, username}`: `ids` maps to usernames, `handles` maps to ids (max 100)   |
@@ -108,7 +109,8 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/tweets/{id}/thread`                     | the author's self-thread the tweet belongs to, root first; 404 like `/v1/tweets/{id}` |
 | `/v1/tweets/{id}/replies`                    | direct replies; `?sort=relevance\|recency\|likes`; 404 like `/v1/tweets/{id}` |
 | `/v1/tweets/{id}/history`                    | edit history (raw GQL)                                                            |
-| `/v1/tweets/{id}/translation?lang=`          | the tweet's machine translation into `lang` (for example `de`; default English)   |
+| `/v1/tweets/{id}/translation?lang=&source=`  | the tweet's machine translation into `lang` (for example `de`; default English); `source=google` (default) or `grok` |
+| `/v1/tweets/{id}/note-translation`           | Grok's English translation of the community note the tweet shows; 404 without one |
 | `/v1/tweets/{id}/retweeters`                 | who reposted                                                                      |
 | `/v1/tweets/{id}/likers`                     | who liked                                                                         |
 | `/v1/tweets/{id}/quotes`                     | tweets quoting a tweet                                                            |
