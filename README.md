@@ -92,7 +92,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/verified-followers`      | verified (blue) followers                                                         |
 | `/v1/users/{handle}/subscriptions`           | creators the user subscribes to                                                   |
 | `/v1/users/{handle}/lists`                   | lists a user owns                                                                 |
-| `/v1/users/{handle}/lists/memberships`       | lists a user is a member of; `count` is a minimum, a whole page of about 20 lists comes back (`is_member` there does not describe this user) |
+| `/v1/users/{handle}/lists/memberships`       | lists a user is a member of; whole pages of about 20 lists come back, so the reply can hold more than `count` (`is_member` there does not describe this user) |
 | `/v1/users/{handle}/about`                   | account origin, username history, identity verification                           |
 | `/v1/users/{handle}/translation?lang=`       | Grok's translation of the profile description into `lang` (default English)       |
 | `/v1/users/{handle}/rss`                     | a user's posts as an RSS 2.0 feed                                                 |

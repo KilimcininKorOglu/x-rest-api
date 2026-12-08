@@ -882,9 +882,10 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 // ListMemberships returns the lists a user is a member of (ListMemberships).
 // x.com fills about a fifth of the page size it is sent (measured: 3 gave 0-1
 // lists, 20 gave 2, 100 gave 18-24), and two empty pages end the paging, so
-// every page asks for pageSize. Paging stops once count lists are read, and
-// every list of the pages read is returned, count is a minimum: the cursor
-// points past the last page, so a cut would skip the rest of that page.
+// every page asks for pageSize. A call without a cursor reads pages until it
+// has count lists; a call with a cursor reads one page. Every list of the pages
+// read is returned: the cursor points past the last page, so a cut would skip
+// the rest of that page.
 // A list's is_member does not describe this user: x.com reports false for lists
 // the user is on.
 func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]List, string, error) {

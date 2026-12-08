@@ -10641,7 +10641,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Lists a user is a member of. count is a minimum: every list of the pages read is returned, so following next_cursor skips none. is_member does not describe this user",
+        "summary": "Lists a user is a member of. Without a cursor, pages are read until count lists; with a cursor, one page (about 20 lists). Every list of the pages read is returned, so following next_cursor skips none. is_member does not describe this user",
         "tags": [
           "Users"
         ]
