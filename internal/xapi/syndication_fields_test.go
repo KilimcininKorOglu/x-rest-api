@@ -9,13 +9,14 @@ import (
 // quotes a tweet, with entities, a photo, a video and a summary card. The quoted
 // tweet carries its own quote, a GIF and the nested reply_count/retweet_count.
 const synFull = `{
-  "__typename":"Tweet","id_str":"1001","text":"hello #golang @bob https://t.co/abc",
+  "__typename":"Tweet","id_str":"1001","text":"hello #golang @bob https://t.co/abc $ACME",
   "lang":"en","favorite_count":7,"conversation_count":3,
   "user":{"id_str":"2002","screen_name":"alice","name":"Alice Example"},
   "in_reply_to_status_id_str":"900","in_reply_to_user_id_str":"2003","in_reply_to_screen_name":"bob",
   "parent":{"id_str":"900","text":"the parent","user":{"id_str":"2003","screen_name":"bob"}},
   "entities":{
     "hashtags":[{"text":"golang","indices":[6,13]}],
+    "symbols":[{"text":"ACME","indices":[36,41]}],
     "user_mentions":[{"id_str":"2003","screen_name":"bob","name":"Bob Example","indices":[14,18]}],
     "urls":[{"url":"https://t.co/abc","expanded_url":"https://example.com/post","display_url":"example.com/post","indices":[19,35]}]
   },
@@ -54,16 +55,17 @@ func synDecode(t *testing.T, raw string) *Tweet {
 // reply: the author id, the in_reply_to fields and the three entity lists.
 func TestSynTweetReplyAndEntities(t *testing.T) {
 	tw := synDecode(t, synFull)
-	if len(tw.Mentions) != 1 || len(tw.Links) != 1 || len(tw.Hashtags) != 1 {
-		t.Fatalf("entities: hashtags=%v mentions=%v links=%v", tw.Hashtags, tw.Mentions, tw.Links)
+	if len(tw.Mentions) != 1 || len(tw.Links) != 1 || len(tw.Hashtags) != 1 || len(tw.Cashtags) != 1 {
+		t.Fatalf("entities: hashtags=%v cashtags=%v mentions=%v links=%v", tw.Hashtags, tw.Cashtags, tw.Mentions, tw.Links)
 	}
 	checkFields(t, []fieldCheck{
 		{"AuthorID", tw.AuthorID, "2002"},
-		{"Text", tw.Text, "hello #golang @bob https://t.co/abc"},
+		{"Text", tw.Text, "hello #golang @bob https://t.co/abc $ACME"},
 		{"InReplyToTweetID", tw.InReplyToTweetID, "900"},
 		{"InReplyToUserID", tw.InReplyToUserID, "2003"},
 		{"InReplyToScreenName", tw.InReplyToScreenName, "bob"},
 		{"Hashtag", tw.Hashtags[0], "golang"},
+		{"Cashtag", tw.Cashtags[0], "ACME"},
 		{"Mention", tw.Mentions[0], UserRef{RestID: "2003", ScreenName: "bob", Name: "Bob Example"}},
 		{"Link", tw.Links[0], TextLink{URL: "https://example.com/post", Text: "example.com/post", TCoURL: "https://t.co/abc"}},
 	})
