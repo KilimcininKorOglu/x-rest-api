@@ -126,7 +126,10 @@ func findInstructions(obj any) []any {
 	return nil
 }
 
-// entries flattens AddEntries.entries and AddToModule.moduleItems into one list.
+// entries flattens AddEntries.entries and AddToModule.moduleItems into one list
+// and applies each ReplaceEntry. x.com sends the bottom cursor of a later search
+// page only as a ReplaceEntry, so without it paging stops at the second page.
+// PinEntry also carries a single entry; it stays out on purpose.
 func entries(payload map[string]any) []any {
 	root := any(payload)
 	if d := asMap(payload["data"]); d != nil {
@@ -137,8 +140,31 @@ func entries(payload map[string]any) []any {
 		m := asMap(ins)
 		out = append(out, asSlice(m["entries"])...)
 		out = append(out, asSlice(m["moduleItems"])...)
+		if asString(m["type"]) == "TimelineReplaceEntry" {
+			out = replaceEntry(out, m)
+		}
 	}
 	return out
+}
+
+// replaceEntry applies one TimelineReplaceEntry instruction: its entry takes the
+// place of the entry whose entryId is entry_id_to_replace, or joins the list when
+// no such entry came on this page. An instruction without an entry changes
+// nothing.
+func replaceEntry(es []any, ins map[string]any) []any {
+	e := asMap(ins["entry"])
+	if len(e) == 0 {
+		return es
+	}
+	if id := asString(ins["entry_id_to_replace"]); id != "" {
+		for i, old := range es {
+			if asString(asMap(old)["entryId"]) == id {
+				es[i] = e
+				return es
+			}
+		}
+	}
+	return append(es, e)
 }
 
 // entryNode returns the content|item node of an entry.
