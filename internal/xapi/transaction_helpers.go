@@ -130,9 +130,24 @@ func floatToHex(x float64) string {
 	return strings.Join(result, "")
 }
 
-func atoiSafe(s string) int {
-	n, _ := strconv.Atoi(s)
-	return n
+// pathRows splits an SVG path at each "C" command and reads the digit runs of
+// every segment as integers. A segment without digits stays as a nil row, so
+// the row index keeps its position. A digit run too large for an int is an
+// error, because a wrong number would build a wrong animation key.
+func pathRows(path string) ([][]int, error) {
+	var rows [][]int
+	for seg := range strings.SplitSeq(path, "C") {
+		var row []int
+		for tok := range strings.FieldsSeq(digitsRe.ReplaceAllString(seg, " ")) {
+			n, err := strconv.Atoi(tok)
+			if err != nil {
+				return nil, fmt.Errorf("tx: animation path number %.20q: %w", tok, err)
+			}
+			row = append(row, n)
+		}
+		rows = append(rows, row)
+	}
+	return rows, nil
 }
 
 // ---- HTML traversal --------------------------------------------------------- //
@@ -217,18 +232,9 @@ func frameRow(doc *html.Node, keyBytes []byte, rowIdx int) ([]int, error) {
 		return nil, fmt.Errorf("tx: animation path too short")
 	}
 
-	var arr [][]int
-	for seg := range strings.SplitSeq(d[9:], "C") {
-		cleaned := strings.TrimSpace(digitsRe.ReplaceAllString(seg, " "))
-		if cleaned == "" {
-			arr = append(arr, nil)
-			continue
-		}
-		var row []int
-		for tok := range strings.FieldsSeq(cleaned) {
-			row = append(row, atoiSafe(tok))
-		}
-		arr = append(arr, row)
+	arr, err := pathRows(d[9:])
+	if err != nil {
+		return nil, err
 	}
 
 	rowValue := int(keyBytes[rowIdx]) % 16

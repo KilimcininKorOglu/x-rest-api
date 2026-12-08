@@ -15,6 +15,7 @@ import (
 	"math"
 	"math/rand"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -158,7 +159,11 @@ func (g *txGen) parseIndices(ondemand string) error {
 	}
 	nums := make([]int, 0, len(matches))
 	for _, m := range matches {
-		nums = append(nums, atoiSafe(m[1]))
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return fmt.Errorf("tx: KEY_BYTE index %q: %w", m[1], err)
+		}
+		nums = append(nums, n)
 	}
 	g.rowIndex = nums[0]
 	g.keyByteIndices = nums[1:]
