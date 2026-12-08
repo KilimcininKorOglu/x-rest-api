@@ -17,6 +17,7 @@ const (
 		`"kind":"ServiceLevel","message":"DeadlineExceeded: Unspecified","name":"DeadlineExceeded","path":["user","result"],"source":"Server"}]}`
 	loadShedReply   = `{"errors":[{"code":-1,"message":"LoadShed: Unspecified"}]}`
 	dependencyReply = `{"errors":[{"code":131,"message":"Dependency: Internal error"}]}`
+	genericReply    = `{"data":{},"errors":[{"message":"LoadShed: Unspecified","name":"GenericError"}]}`
 	partialReply    = `{"data":{"user":{"result":{"rest_id":"1"}}},"errors":[{"message":"DeadlineExceeded: Unspecified","name":"DeadlineExceeded"}]}`
 	missingReply    = `{"data":{},"errors":[{"code":144,"message":"_Missing: No status found with that ID.","name":"GenericError"}]}`
 	deniedReply     = `{"errors":[{"message":"Authorization: Denied by access control: unspecified reason"}]}`
@@ -41,6 +42,7 @@ func TestDecodeGraphQLReportsATimedOutReply(t *testing.T) {
 		"name and empty field": {deadlineReply, "DeadlineExceeded: Unspecified"},
 		"message only":         {loadShedReply, "LoadShed: Unspecified"},
 		"own code":             {dependencyReply, "Dependency: Internal error"},
+		"generic name":         {genericReply, "LoadShed: Unspecified"},
 	}
 	for name, c := range cases {
 		payload, err := decode200(t, c.body)

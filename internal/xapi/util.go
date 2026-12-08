@@ -64,7 +64,8 @@ var transientErrors = map[string]bool{"DeadlineExceeded": true, "LoadShed": true
 // timed-out read as {"data":{"user":{}},"errors":[{"name":"DeadlineExceeded",
 // "message":"DeadlineExceeded: Unspecified"}]}; without this check the empty data
 // reads as "not found". A reply that still carries data is a partial result and
-// is returned as is. The name may be missing, so the message prefix counts too.
+// is returned as is. The name may be missing or generic ("GenericError"), so a
+// match on either the name or the message prefix counts.
 func transientReplyError(payload map[string]any) (string, bool) {
 	if hasData(asMap(payload["data"])) {
 		return "", false
@@ -72,11 +73,8 @@ func transientReplyError(payload map[string]any) (string, bool) {
 	for _, e := range asSlice(payload["errors"]) {
 		m := asMap(e)
 		msg := asString(m["message"])
-		name := asString(m["name"])
-		if name == "" {
-			name, _, _ = strings.Cut(msg, ":")
-		}
-		if transientErrors[name] {
+		prefix, _, _ := strings.Cut(msg, ":")
+		if transientErrors[asString(m["name"])] || transientErrors[prefix] {
 			return msg, true
 		}
 	}
