@@ -31,12 +31,34 @@ func TestChunkURLs(t *testing.T) {
 	}
 }
 
+// TestChunkURLsExponentIDs checks the ids the minifier writes in exponent form,
+// as the live page does for chunks 1000 and 9000. The web client looks a chunk
+// up by its number, so 1e3 is chunk 1000 and its unnamed URL starts with 1000;
+// neither id may be read as chunk 3.
+func TestChunkURLsExponentIDs(t *testing.T) {
+	home := `t.u=e=>(({9e3:"loader.SignupModule"})[e]||e)+"."+({1e3:"0123456789abcdef",9e3:"fedcba9876543210",12e3:"00112233aabbccdd"})[e]+"a.js"`
+	cm, err := parseChunkMap(home)
+	if err != nil {
+		t.Fatalf("parseChunkMap: %v", err)
+	}
+	want := []string{
+		"https://abs.twimg.com/responsive-web/client-web/1000.0123456789abcdefa.js",
+		"https://abs.twimg.com/responsive-web/client-web/loader.SignupModule.fedcba9876543210a.js",
+		"https://abs.twimg.com/responsive-web/client-web/12000.00112233aabbccdda.js",
+	}
+	if got := cm.urls(); !slices.Equal(got, want) {
+		t.Errorf("urls = %v, want %v", got, want)
+	}
+}
+
 // TestChunkURLsMissing checks that a page without the builder, such as the
-// logged-out page, or with an empty hash table is an error, not an empty set.
+// logged-out page, with an empty hash table, or with an id whose exponent no
+// real chunk has, is an error, not an empty or invented set.
 func TestChunkURLsMissing(t *testing.T) {
 	pages := map[string]string{
-		"no builder":  `<html><script src="https://abs.twimg.com/responsive-web/client-web/main.1a.js"></script></html>`,
-		"empty table": `t.u=e=>(({})[e]||e)+"."+({})[e]+"a.js"`,
+		"no builder":    `<html><script src="https://abs.twimg.com/responsive-web/client-web/main.1a.js"></script></html>`,
+		"empty table":   `t.u=e=>(({})[e]||e)+"."+({})[e]+"a.js"`,
+		"huge exponent": `t.u=e=>(({})[e]||e)+"."+({1e99:"0123456789abcdef"})[e]+"a.js"`,
 	}
 	for name, page := range pages {
 		if cm, err := parseChunkMap(page); err == nil {

@@ -13,6 +13,8 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -26,8 +28,10 @@ var (
 	// chunkMapRe matches the chunk URL builder in the home page:
 	//   (({<id>:"<name>",...})[e]||e)+"."+({<id>:"<hash>",...})[e]+"a.js"
 	// The first object names some chunks; a chunk without a name uses its id.
-	chunkMapRe   = regexp.MustCompile(`\(\(\{([^{}]*)\}\)\[\w+\]\|\|\w+\)\+"\."\+\(\{([^{}]*)\}\)\[\w+\]\+"a\.js"`)
-	chunkEntryRe = regexp.MustCompile(`(\d+):"([^"]*)"`)
+	chunkMapRe = regexp.MustCompile(`\(\(\{([^{}]*)\}\)\[\w+\]\|\|\w+\)\+"\."\+\(\{([^{}]*)\}\)\[\w+\]\+"a\.js"`)
+	// chunkEntryRe matches one table entry. The minifier writes a round chunk id
+	// in exponent form (1e3 for 1000, 9e3 for 9000), so the key takes one too.
+	chunkEntryRe = regexp.MustCompile(`(\d+(?:e\d+)?):"([^"]*)"`)
 	// relayHeadRe and relayNameRe match a Relay request object, which carries a
 	// persisted query id: params:{id:"<id>",metadata:<value>,name:"<op>",...}.
 	relayHeadRe = regexp.MustCompile(`params:\{id:"([^"]+)",metadata:`)
@@ -49,17 +53,52 @@ func parseChunkMap(home string) (chunkMap, error) {
 		return chunkMap{}, errors.New("queryids: chunk URL map not found in home page")
 	}
 	cm := chunkMap{names: map[string]string{}, hashes: map[string]string{}}
-	for _, e := range chunkEntryRe.FindAllStringSubmatch(m[1], -1) {
-		cm.names[e[1]] = e[2]
+	err := readChunkEntries(m[1], func(id, name string) { cm.names[id] = name })
+	if err != nil {
+		return chunkMap{}, err
 	}
-	for _, e := range chunkEntryRe.FindAllStringSubmatch(m[2], -1) {
-		cm.ids = append(cm.ids, e[1])
-		cm.hashes[e[1]] = e[2]
+	err = readChunkEntries(m[2], func(id, hash string) {
+		cm.ids = append(cm.ids, id)
+		cm.hashes[id] = hash
+	})
+	if err != nil {
+		return chunkMap{}, err
 	}
 	if len(cm.ids) == 0 {
 		return chunkMap{}, errors.New("queryids: chunk URL map lists no chunks")
 	}
 	return cm, nil
+}
+
+// readChunkEntries calls add with the decimal id and value of every entry in
+// one table of the chunk URL builder.
+func readChunkEntries(table string, add func(id, value string)) error {
+	for _, e := range chunkEntryRe.FindAllStringSubmatch(table, -1) {
+		id, err := chunkID(e[1])
+		if err != nil {
+			return err
+		}
+		add(id, e[2])
+	}
+	return nil
+}
+
+// maxChunkIDExp bounds the exponent of a chunk id. Real ids stay in the
+// thousands; a larger exponent would only build a long, useless id.
+const maxChunkIDExp = 6
+
+// chunkID turns a table key into the decimal id the web client puts in a chunk
+// URL: 1e3 becomes 1000 and 12e3 becomes 12000.
+func chunkID(key string) (string, error) {
+	mant, exp, ok := strings.Cut(key, "e")
+	if !ok {
+		return key, nil
+	}
+	n, err := strconv.Atoi(exp)
+	if err != nil || n > maxChunkIDExp {
+		return "", fmt.Errorf("queryids: chunk id %q out of range", key)
+	}
+	return mant + strings.Repeat("0", n), nil
 }
 
 // url builds the URL of chunk id the way the web client does.
