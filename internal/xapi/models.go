@@ -142,9 +142,12 @@ type Media struct {
 	Animated []MediaAnimated `json:"animated,omitempty"`
 }
 
-// MediaPhoto is one still image.
+// MediaPhoto is one still image. AltText, here and on the other media kinds,
+// is the description the author set (x.com's ext_alt_text); x.com sends the
+// key only when one is set, so it is empty otherwise.
 type MediaPhoto struct {
-	URL string `json:"url"`
+	URL     string `json:"url"`
+	AltText string `json:"alt_text,omitempty"`
 }
 
 // MediaVideo is one video attached to a tweet. Variants carries every rendition
@@ -155,6 +158,7 @@ type MediaVideo struct {
 	DurationMS   int            `json:"duration_ms,omitempty"`
 	URL          string         `json:"url,omitempty"`
 	Variants     []MediaVariant `json:"variants,omitempty"`
+	AltText      string         `json:"alt_text,omitempty"`
 }
 
 // MediaVariant is one encoded rendition of a video.
@@ -168,6 +172,7 @@ type MediaVariant struct {
 type MediaAnimated struct {
 	ThumbnailURL string `json:"thumbnail_url,omitempty"`
 	VideoURL     string `json:"video_url"`
+	AltText      string `json:"alt_text,omitempty"`
 }
 
 // Card is a tweet's attached card (summary link preview or poll).

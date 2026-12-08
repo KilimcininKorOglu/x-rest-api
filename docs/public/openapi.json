@@ -725,6 +725,9 @@
       },
       "MediaAnimated": {
         "properties": {
+          "alt_text": {
+            "type": "string"
+          },
           "thumbnail_url": {
             "type": "string"
           },
@@ -736,6 +739,9 @@
       },
       "MediaPhoto": {
         "properties": {
+          "alt_text": {
+            "type": "string"
+          },
           "url": {
             "type": "string"
           }
@@ -758,6 +764,9 @@
       },
       "MediaVideo": {
         "properties": {
+          "alt_text": {
+            "type": "string"
+          },
           "duration_ms": {
             "type": "integer"
           },

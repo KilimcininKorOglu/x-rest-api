@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -270,6 +271,44 @@ func TestParseRichTweetMedia(t *testing.T) {
 		{"len(Videos[0].Variants)", len(tw.Media.Videos[0].Variants), 2},
 		{"Videos[0].URL", tw.Media.Videos[0].URL, "https://v/hi.mp4"},
 	})
+}
+
+// altTextFixture mirrors x.com's extended_entities.media items: ext_alt_text is
+// a string when the author set a description and absent otherwise (measured on
+// live reads); null and a number stand for a malformed reply.
+const altTextFixture = `{"extended_entities": {"media": [
+  {"type": "photo", "media_url_https": "https://pbs/a.jpg", "ext_alt_text": "A gopher at a desk"},
+  {"type": "photo", "media_url_https": "https://pbs/b.jpg"},
+  {"type": "photo", "media_url_https": "https://pbs/c.jpg", "ext_alt_text": null},
+  {"type": "photo", "media_url_https": "https://pbs/d.jpg", "ext_alt_text": 42},
+  {"type": "video", "media_url_https": "https://pbs/v.jpg", "ext_alt_text": "A short clip",
+    "video_info": {"variants": [{"content_type": "video/mp4", "bitrate": 1, "url": "https://v/v.mp4"}]}},
+  {"type": "animated_gif", "media_url_https": "https://pbs/g.jpg", "ext_alt_text": "Waving hand GIF",
+    "video_info": {"variants": [{"content_type": "video/mp4", "url": "https://v/g.mp4"}]}}
+]}}`
+
+// TestParseMediaAltText checks that every media kind carries the author's
+// description and that a missing, null or non-string value leaves it empty.
+func TestParseMediaAltText(t *testing.T) {
+	m := parseMedia(decode(t, altTextFixture))
+	if m == nil || len(m.Photos) != 4 || len(m.Videos) != 1 || len(m.Animated) != 1 {
+		t.Fatalf("media: %+v", m)
+	}
+	checkFields(t, []fieldCheck{
+		{"Photos[0].AltText", m.Photos[0].AltText, "A gopher at a desk"},
+		{"Photos[1].AltText (absent)", m.Photos[1].AltText, ""},
+		{"Photos[2].AltText (null)", m.Photos[2].AltText, ""},
+		{"Photos[3].AltText (number)", m.Photos[3].AltText, ""},
+		{"Videos[0].AltText", m.Videos[0].AltText, "A short clip"},
+		{"Animated[0].AltText", m.Animated[0].AltText, "Waving hand GIF"},
+	})
+	b, err := json.Marshal(m.Photos[1])
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(b), "alt_text") {
+		t.Errorf("a photo without a description must omit alt_text, got %s", b)
+	}
 }
 
 func TestParseRichTweetQuotedAndPoll(t *testing.T) {

@@ -159,7 +159,8 @@ Every list read accepts `?cursor=<c>` for manual paging (the response then carri
 a top-level `next_cursor`), `?raw=true` to return the unparsed GraphQL response
 instead of the flat model, and `?format=csv` to return CSV instead of JSON (the
 next cursor then comes back in the `X-Next-Cursor` header). Parsed tweets/users
-include media (every video variant, plus a `url` picking the best one), entities
+include media (every video variant, plus a `url` picking the best one, and an
+`alt_text` on a photo, video or GIF whose author set a description), entities
 (hashtags/cashtags/mentions/links), nested quote/retweet, cards/polls,
 conversation/reply ids, an `is_ai` flag when x.com labels the media as
 AI-generated, an `is_paid_partnership` flag when x.com shows the "Paid
