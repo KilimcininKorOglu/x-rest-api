@@ -19,7 +19,6 @@ function enSidebar(): DefaultTheme.Sidebar {
         { text: 'Authentication', link: '/guide/authentication' },
         { text: 'Accounts and rotation', link: '/guide/accounts' },
         { text: 'Using /v1', link: '/guide/v1' },
-        { text: 'Using /2 (X API v2)', link: '/guide/v2' },
         { text: 'Admin panel', link: '/guide/admin-panel' },
         { text: 'Security', link: '/guide/security' }
       ]
@@ -27,8 +26,7 @@ function enSidebar(): DefaultTheme.Sidebar {
     {
       text: 'Reference',
       items: [
-        { text: '/v1 API reference', link: '/reference/v1' },
-        { text: '/2 API reference', link: '/reference/v2' }
+        { text: '/v1 API reference', link: '/reference/v1' }
       ]
     },
     { text: 'Release notes', link: '/changelog' }
@@ -44,7 +42,6 @@ function trSidebar(): DefaultTheme.Sidebar {
         { text: 'Kimlik doğrulama', link: '/tr/guide/authentication' },
         { text: 'Hesaplar ve rotasyon', link: '/tr/guide/accounts' },
         { text: '/v1 kullanımı', link: '/tr/guide/v1' },
-        { text: '/2 kullanımı (X API v2)', link: '/tr/guide/v2' },
         { text: 'Yönetim paneli', link: '/tr/guide/admin-panel' },
         { text: 'Güvenlik', link: '/tr/guide/security' }
       ]
@@ -52,8 +49,7 @@ function trSidebar(): DefaultTheme.Sidebar {
     {
       text: 'Referans',
       items: [
-        { text: '/v1 API referansı', link: '/tr/reference/v1' },
-        { text: '/2 API referansı', link: '/tr/reference/v2' }
+        { text: '/v1 API referansı', link: '/tr/reference/v1' }
       ]
     },
     { text: 'Sürüm notları', link: '/tr/changelog' }
@@ -103,7 +99,7 @@ export default defineConfig({
     root: {
       label: 'English',
       lang: 'en',
-      description: 'A REST API and an X API v2 compatible layer over x.com, with an admin panel.',
+      description: 'A REST API over x.com, with an admin panel.',
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
@@ -117,7 +113,7 @@ export default defineConfig({
       label: 'Türkçe',
       lang: 'tr',
       link: '/tr/',
-      description: "x.com için REST API ve X API v2 uyumlu katman, yönetim paneliyle birlikte.",
+      description: "x.com için REST API, yönetim paneliyle birlikte.",
       themeConfig: {
         nav: [
           { text: 'Rehber', link: '/tr/guide/getting-started', activeMatch: '/tr/guide/' },

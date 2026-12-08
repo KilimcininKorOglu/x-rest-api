@@ -1,6 +1,6 @@
 # Authentication
 
-Every `/v1` and `/2` request needs an API key in the `Authorization` header:
+Every `/v1` request needs an API key in the `Authorization` header:
 
 ```http
 Authorization: Bearer <key>
@@ -34,7 +34,7 @@ A request runs as one x.com account. The server picks it in this order:
 2. For an account-scoped request, the key's bound account.
 3. For an ordinary read, the next account in the rotation. See [Accounts and rotation](./accounts).
 
-Account-scoped reads act on the logged-in account's own data: home timeline, bookmarks, DMs, notifications, drafts, analytics, `/2/users/me` and similar. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
+Account-scoped reads act on the logged-in account's own data: home timeline, bookmarks, DMs, notifications, drafts, analytics, `/v1/account/me` and similar. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }

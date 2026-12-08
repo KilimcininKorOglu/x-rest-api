@@ -5,11 +5,10 @@ cookie.txt
 data/
 README.md
 
-# Documentation site: only the two OpenAPI copies enter the build context,
-# because the test stage's TestDocsSpecUpToDate compares them.
+# Documentation site: only the OpenAPI copy enters the build context,
+# because the test stage's TestDocsSpecUpToDate compares it.
 docs/
 !docs/public/openapi.json
-!docs/public/openapi-v2.json
 
 # Standard list.
 .git/

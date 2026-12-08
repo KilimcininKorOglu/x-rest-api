@@ -1,6 +1,6 @@
 # Getting started
 
-x-rest-api is a single Go binary. It serves the native API at `/v1`, the X API v2 compatible layer at `/2` and the admin panel at `/admin`, all on one port. It stores its data in one SQLite file.
+x-rest-api is a single Go binary. It serves the API at `/v1` and the admin panel at `/admin`, both on one port. It stores its data in one SQLite file.
 
 ## Run with Docker
 
@@ -52,5 +52,4 @@ These paths need no API key:
 |---|---|
 | `/health` | Liveness check |
 | `/openapi.json` | OpenAPI document for `/v1`, generated from the route table |
-| `/openapi-v2.json` | OpenAPI document for `/2` |
 | `/docs` | Swagger UI over `/openapi.json`, served from the binary |

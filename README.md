@@ -3,13 +3,7 @@
 Read/write HTTP REST API over x.com (Twitter)'s private GraphQL surface, in Go,
 with an htmx admin panel. Multi-account cookie rotation, API-key
 management, and full request logging. Everything shares one port: `/v1` is the
-native API, `/2` mirrors the official X API v2 request/response shape, and
-`/admin` is the panel.
-
-`/2` renders the official `{data, includes, meta, errors}` envelope with full
-`tweet.fields`/`user.fields`/`expansions` selection, so a client written for
-`api.x.com` reaches this server with only a base-URL change. See
-[X API v2 compatible layer](#x-api-v2-compatible-layer-2).
+API and `/admin` is the panel.
 
 Only the listen port and the SQLite path come from the environment. Every other setting (accounts,
 API keys, proxy, writes, retention) lives in SQLite and is managed from `/admin`.
@@ -19,8 +13,8 @@ impersonating Chrome, so the TLS/HTTP2 fingerprint matches a browser. The
 `x-client-transaction-id` header is generated at runtime, so `search` works
 without a captured token.
 
-Documentation, in English and Turkish, with the full `/v1` and `/2` API
-reference: https://xapi.hermestech.uk
+Documentation, in English and Turkish, with the full `/v1` API reference:
+https://xapi.hermestech.uk
 
 ## Quick start
 
@@ -55,7 +49,7 @@ Then open `http://localhost:8430/admin`:
   label is the account's x.com handle without the `@`; `/admin` reads it from the
   cookies when the account is added and refreshes it on every account test.
 - **Account-scoped reads** (marked "account-scoped" in the tables below, such as
-  `/v1/home`, `/v1/bookmarks`, DMs and `/2/users/me`) read the logged-in
+  `/v1/home`, `/v1/bookmarks`, DMs and `/v1/account/me`) read the logged-in
   account's own data, so they never rotate and need a specific account. The
   server takes `X-Account` first, then the account the API key is bound to;
   with neither it answers 400. A key bound to an account needs no header.
@@ -174,19 +168,17 @@ x.com placed the tweet in a timeline as an ad, `viewer_liked`,
 `viewer_retweeted` and `viewer_bookmarked` for the account that served the read
 (pin one with `X-Account`; absent on guest-token reads), `possibly_sensitive`
 when x.com marks the tweet as possibly sensitive (x.com sends it only on tweets
-with media or links; on `/2` it is the standard `tweet.fields=possibly_sensitive`),
-`edit_control` (`edit_tweet_ids` oldest first, `editable_until`,
-`edits_remaining`, `is_edit_eligible`; on `/2` the standard
-`tweet.fields=edit_controls`), `reply_settings` with the X API v2 value of who can
-reply (`everyone`, `mentionedUsers`, `following`, `subscribers` or `verified`; a
-policy with no v2 value keeps x.com's name on `/v1` and is left out on `/2`;
+with media or links), `edit_control` (`edit_tweet_ids` oldest first,
+`editable_until`, `edits_remaining`, `is_edit_eligible`), `reply_settings` with
+the X API v2 value of who can reply (`everyone`, `mentionedUsers`, `following`,
+`subscribers` or `verified`; a policy with no v2 value keeps x.com's name;
 absent when the tweet came from the FxTwitter fallback), `tombstone` with the
 sentence x.com shows in place of a deleted or protected tweet (only in the reply
 list of `/v1/tweets/{id}`; such an item carries only `rest_id`), `community_id`
 with the Community the tweet was posted in when x.com sends it (x.com sends only
-the id; on `/2` it is the standard `tweet.fields=community_id`), `grok_translation`
-and `community_note_translation` with the English Grok translation x.com attaches
-to some non-English tweets and to their shown community note (`/v1` only), and richer profile fields. Endpoints marked "raw GQL" have
+the id), `grok_translation` and `community_note_translation` with the English
+Grok translation x.com attaches to some non-English tweets and to their shown
+community note, and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a
@@ -271,107 +263,17 @@ curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" http://localho
 
 `/openapi.json` is generated at startup from the `/v1` route table and the real
 Go response types (via reflection), so it never drifts from the code: add a
-route and it appears in the schema. `/openapi-v2.json` is a separate hand-written
-document for the `/2` surface. `/docs` serves Swagger UI (vendored, no CDN)
-against `/openapi.json`. All three are open (no API key), like `/health`.
+route and it appears in the schema. `/docs` serves Swagger UI (vendored, no CDN)
+against `/openapi.json`. Both are open (no API key), like `/health`.
 
 ```bash
 curl http://localhost:8430/openapi.json
-curl http://localhost:8430/openapi-v2.json
 open http://localhost:8430/docs
 ```
 
-The documentation site in `docs/` (VitePress) keeps copies of both documents in
-`docs/public/`. `make test` fails when they differ from the code; regenerate them
+The documentation site in `docs/` (VitePress) keeps a copy of the document in
+`docs/public/`. `make test` fails when it differs from the code; regenerate it
 with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:dev`.
-
-## X API v2 compatible layer (`/2`)
-
-`/2` mirrors the official X API v2 surface: the same paths, the same
-`{data, includes, meta, errors}` envelope, and the same `Authorization: Bearer`
-auth as `/v1`. Point an existing `api.x.com` client at this server, keep its
-Bearer key, and only change the base URL. Custom features stay on `/v1`; they are
-not mirrored to `/2`.
-
-**Field selection** works exactly like X v2: pass `tweet.fields`, `user.fields`,
-`media.fields`, `poll.fields`, `place.fields`, `list.fields`, `space.fields`
-(comma-separated), and `expansions` to pull related objects into `includes`. Each
-`*.fields` set is added to the v2 default set. Fields with no source in the
-upstream payload are omitted (the parameter is still accepted). Seven extensions are
-accepted beyond the X v2 set: `tweet.fields=is_ai` emits `is_ai: true` on a tweet
-whose media x.com labels AI-generated, `tweet.fields=is_paid_partnership` emits
-`is_paid_partnership: true` on a tweet x.com labels "Paid partnership",
-`tweet.fields=promoted,advertiser_screen_name` emits `promoted: true` and the
-advertiser's handle on a tweet x.com placed in a timeline as an ad, and
-`tweet.fields=viewer_liked,viewer_retweeted,viewer_bookmarked` emits `true` or
-`false` for whether the account that served the read liked, retweeted or
-bookmarked the tweet. Timelines use the
-v2 paging params `max_results` and `pagination_token`, and return
-`meta.result_count` / `meta.next_token`.
-
-Reads:
-
-| Endpoint                                              | Description                                  |
-|------------------------------------------------------|----------------------------------------------|
-| `/2/users/by/username/{username}`                    | one user by handle                           |
-| `/2/users/by?usernames=a,b`                          | many users by handle                         |
-| `/2/users/me`                                         | the authenticated user (account-scoped)      |
-| `/2/users/{id}`                                       | one user by numeric id                       |
-| `/2/users?ids=1,2`                                    | many users by numeric id                     |
-| `/2/users/{id}/tweets`                               | a user's posts                               |
-| `/2/users/{id}/mentions`                             | tweets mentioning a user                     |
-| `/2/users/{id}/timelines/reverse_chronological`      | the user's reverse-chronological home        |
-| `/2/users/{id}/liked_tweets`                         | a user's liked tweets                        |
-| `/2/users/{id}/followers`                            | followers                                    |
-| `/2/users/{id}/following`                            | following                                    |
-| `/2/users/{id}/blocking`                             | blocked accounts (account-scoped)            |
-| `/2/users/{id}/bookmarks`                            | bookmarks (account-scoped)                   |
-| `/2/tweets/{id}`                                      | one tweet                                    |
-| `/2/tweets?ids=1,2`                                   | many tweets                                  |
-| `/2/tweets/search/recent?query=`                     | recent tweet search                          |
-| `/2/tweets/{id}/retweeted_by`                        | users who reposted                           |
-| `/2/tweets/{id}/liking_users`                        | users who liked                              |
-| `/2/tweets/{id}/quote_tweets`                        | tweets quoting a tweet                       |
-| `/2/lists/{id}`                                       | list metadata                               |
-| `/2/lists/{id}/tweets`                               | list timeline                                |
-| `/2/lists/{id}/members`                              | list members                                 |
-| `/2/spaces/{id}`                                      | Space by id                                  |
-| `/2/dm_events`                                        | direct message events (account-scoped)       |
-
-Writes (same gate as `/v1`: `enable_writes` on, a write key, and a specific
-account). The v2 write bodies and paths match X v2, and a refusal returns the v2
-problem-details error body:
-
-| Endpoint                                          | Description                        |
-|---------------------------------------------------|------------------------------------|
-| `POST /2/tweets`                                  | post a tweet                       |
-| `DELETE /2/tweets/{id}`                           | delete a tweet                     |
-| `PUT /2/tweets/{id}/hidden`                       | hide/unhide a reply                |
-| `POST /2/users/{id}/likes`                        | like a tweet                       |
-| `DELETE /2/users/{id}/likes/{tweet_id}`           | remove a like                      |
-| `POST /2/users/{id}/retweets`                     | repost a tweet                     |
-| `DELETE /2/users/{id}/retweets/{source_tweet_id}` | remove a repost                    |
-| `POST /2/users/{id}/following`                    | follow a user                      |
-| `DELETE /2/users/{id}/following/{target_id}`      | unfollow a user                    |
-| `POST /2/users/{id}/muting`                       | mute a user                        |
-| `DELETE /2/users/{id}/muting/{target_id}`         | unmute a user                      |
-| `POST /2/users/{id}/blocking`                     | block a user                       |
-| `DELETE /2/users/{id}/blocking/{target_id}`       | unblock a user                     |
-| `POST /2/users/{id}/bookmarks`                    | bookmark a tweet                   |
-| `DELETE /2/users/{id}/bookmarks/{tweet_id}`       | remove a bookmark                  |
-| `POST /2/lists`                                   | create a list                      |
-| `PUT /2/lists/{id}`                               | update a list                      |
-| `DELETE /2/lists/{id}`                            | delete a list                      |
-| `POST /2/lists/{id}/members`                      | add a list member                  |
-| `DELETE /2/lists/{id}/members/{user_id}`          | remove a list member               |
-| `POST /2/dm_conversations/{id}/messages`          | send a direct message             |
-
-```bash
-curl -H "Authorization: Bearer $KEY" \
-  "http://localhost:8430/2/users/by/username/example_user?user.fields=created_at,public_metrics,verified"
-curl -H "Authorization: Bearer $KEY" \
-  "http://localhost:8430/2/tweets/1234567890123456789?tweet.fields=created_at,public_metrics&expansions=author_id&user.fields=username"
-```
 
 ## Admin panel
 
@@ -390,7 +292,7 @@ curl -H "Authorization: Bearer $KEY" \
   account; a transient error or a rate limit leaves it enabled.
 - **API keys** — create (shown at the top once, viewable later in the table),
   toggle, delete; set write permission and bound account.
-- **Request log** — every `/v1` and `/2` request (method, path, status, upstream status, latency,
+- **Request log** — every `/v1` request (method, path, status, upstream status, latency,
   account, key, IP, error) with path filter and paging.
 - **Query IDs** — refresh each operation's `queryId` live from x.com's web
   client (they rotate on web releases). The refresh reads the main client
@@ -503,10 +405,8 @@ internal/xapi            shared transport (Session) + per-account client, parser
                          ops.json, x-client-transaction-id generator,
                          credential-free read tiers (syndication, guest, FxTwitter)
 internal/openapi         OpenAPI 3 generator (reflection-based schema + spec)
-internal/apiv2           X API v2 envelope + field-selection/expansion engine
-internal/server          /v1 and /2 routers, API-key + logging middleware,
-                         rotation pool, /openapi.json + /openapi-v2.json,
-                         vendored Swagger UI /docs
+internal/server          /v1 router, API-key + logging middleware,
+                         rotation pool, /openapi.json, vendored Swagger UI /docs
 internal/server/admin    htmx admin panel and rotation map (templates + static, go:embed)
 ```
 

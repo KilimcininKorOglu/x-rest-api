@@ -15,7 +15,7 @@ run: ## Run the server (PORT and DB_PATH come from the shell; .env is not loaded
 test: ## Run tests with the cache disabled
 	go test -count=1 $(PKG)
 
-docs-spec: ## Regenerate docs/public/openapi*.json from the route tables
+docs-spec: ## Regenerate docs/public/openapi.json from the route table
 	go test -count=1 -run '^TestDocsSpecUpToDate$$' ./internal/server/ -update
 
 vet: ## Run go vet

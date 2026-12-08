@@ -1,6 +1,6 @@
 # Başlarken
 
-x-rest-api tek bir Go binary'sidir. Yerel API `/v1` altında, X API v2 uyumlu katman `/2` altında, yönetim paneli de `/admin` altında çalışır. Üçü de aynı portu kullanır. Veriler tek bir SQLite dosyasında tutulur.
+x-rest-api tek bir Go binary'sidir. API `/v1` altında, yönetim paneli de `/admin` altında çalışır. İkisi de aynı portu kullanır. Veriler tek bir SQLite dosyasında tutulur.
 
 ## Docker ile çalıştırma
 
@@ -52,5 +52,4 @@ Bu path'ler API key istemez:
 |---|---|
 | `/health` | Sunucunun çalıştığını gösteren kontrol |
 | `/openapi.json` | `/v1` için OpenAPI belgesi. Route tablosundan üretilir. |
-| `/openapi-v2.json` | `/2` için OpenAPI belgesi |
 | `/docs` | `/openapi.json` üzerinde Swagger UI. Binary'nin içinden sunulur. |

@@ -8,15 +8,15 @@ web
 
 ## Users
 
-A small team that runs one self-hosted x-rest-api instance and shares its admin panel. They use it from mixed devices: desktop browsers at a desk and phones away from it. API consumers (scripts and services calling `/v1` and `/2` with a Bearer key) never see the panel; they see the documentation site.
+A small team that runs one self-hosted x-rest-api instance and shares its admin panel. They use it from mixed devices: desktop browsers at a desk and phones away from it. API consumers (scripts and services calling `/v1` with a Bearer key) never see the panel; they see the documentation site.
 
 ## Product Purpose
 
-x-rest-api is a single Go binary that exposes x.com's private GraphQL and REST 1.1 surface as a REST API: a native `/v1` API and an X API v2 compatible `/2` layer, on one port. The admin panel at `/admin` is where the team keeps that service working: it holds the x.com accounts whose cookies the API rotates through, the API keys callers use, the request log, the GraphQL query ids, and the runtime settings. Success means the team sees at a glance whether the service can serve requests, and fixes what stops it (an expired cookie, a locked account, a stale query id) without leaving the panel.
+x-rest-api is a single Go binary that exposes x.com's private GraphQL and REST 1.1 surface as a REST API at `/v1`, on one port. The admin panel at `/admin` is where the team keeps that service working: it holds the x.com accounts whose cookies the API rotates through, the API keys callers use, the request log, the GraphQL query ids, and the runtime settings. Success means the team sees at a glance whether the service can serve requests, and fixes what stops it (an expired cookie, a locked account, a stale query id) without leaving the panel.
 
 ## Positioning
 
-The panel is the control room of a multi-account rotation pool. Its distinct facts are per-operation account locks (an account cooling down on search still serves timelines), automatic disabling of accounts whose cookies fail, a live query-id refresh from x.com's client bundle, and a full log of every `/v1` and `/2` request with the upstream status beside the local one.
+The panel is the control room of a multi-account rotation pool. Its distinct facts are per-operation account locks (an account cooling down on search still serves timelines), automatic disabling of accounts whose cookies fail, a live query-id refresh from x.com's client bundle, and a full log of every `/v1` request with the upstream status beside the local one.
 
 ## Operating Context
 

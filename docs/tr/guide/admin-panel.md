@@ -37,7 +37,7 @@ Key oluşturur, etkinleştirir, devre dışı bırakır ve silersiniz. Yeni key 
 
 ## Request log
 
-Her `/v1` ve `/2` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz.
+Her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz.
 
 ## Query IDs
 

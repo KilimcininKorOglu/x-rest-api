@@ -46,4 +46,4 @@ The sources are tried in this order:
 
 The first two stay on x.com's own hosts. FxTwitter is last because it is the only source that sends the query to a third party.
 
-`/v1/tweets/{id}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client. `/2` has no fallback.
+`/v1/tweets/{id}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client.

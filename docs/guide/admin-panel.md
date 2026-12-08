@@ -37,7 +37,7 @@ Create, enable, disable and delete keys. A new key is shown at the top of the pa
 
 ## Request log
 
-Every `/v1` and `/2` request with its method, path, status, x.com status, latency, account, key, client IP and error. Filter by path and page through the records.
+Every `/v1` request with its method, path, status, x.com status, latency, account, key, client IP and error. Filter by path and page through the records.
 
 ## Query IDs
 

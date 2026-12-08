@@ -1,6 +1,6 @@
 # Kimlik doğrulama
 
-Her `/v1` ve `/2` isteği `Authorization` header'ında bir API key ister:
+Her `/v1` isteği `Authorization` header'ında bir API key ister:
 
 ```http
 Authorization: Bearer <key>
@@ -34,7 +34,7 @@ Her istek tek bir x.com hesabıyla çalışır. Sunucu hesabı şu sırayla seç
 2. Hesaba özel bir istekte key'in bağlı olduğu hesabı kullanır.
 3. Sıradan bir okumada rotasyondaki sıradaki hesabı kullanır. Ayrıntılar için [Hesaplar ve rotasyon](./accounts) sayfasına bakın.
 
-Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar arasında ana sayfa timeline'ı, bookmark'lar, DM'ler, bildirimler, taslaklar, analitik ve `/2/users/me` bulunur. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
+Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar arasında ana sayfa timeline'ı, bookmark'lar, DM'ler, bildirimler, taslaklar, analitik ve `/v1/account/me` bulunur. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }

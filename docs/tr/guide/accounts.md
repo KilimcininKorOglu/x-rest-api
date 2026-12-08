@@ -46,4 +46,4 @@ Kaynaklar şu sırayla denenir:
 
 İlk iki kaynak x.com'un kendi sunucularında kalır. FxTwitter sonda yer alır, çünkü sorguyu üçüncü bir tarafa gönderen tek kaynak odur.
 
-Fallback ile `/v1/tweets/{id}` yanıtı `{tweet, replies: []}` olur. Çünkü kimlik bilgisi gerektirmeyen hiçbir kaynak yanıt zincirini sunmaz. Timeline'lar ve aramanın fallback'i yoktur: x.com bunları oturum açmamış bir istemciye sunmaz. `/2` katmanında fallback yoktur.
+Fallback ile `/v1/tweets/{id}` yanıtı `{tweet, replies: []}` olur. Çünkü kimlik bilgisi gerektirmeyen hiçbir kaynak yanıt zincirini sunmaz. Timeline'lar ve aramanın fallback'i yoktur: x.com bunları oturum açmamış bir istemciye sunmaz.
