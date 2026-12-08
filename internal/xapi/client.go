@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"maps"
 	"net/url"
 	"strconv"
@@ -12,19 +13,36 @@ import (
 	http "github.com/bogdanfinn/fhttp"
 )
 
-// parseRateLimit extracts x-rate-limit-* headers, or nil when absent.
+// parseRateLimit extracts the x-rate-limit-* headers. It returns nil unless
+// remaining and reset are both present and valid, because the pool locks an
+// account when remaining reads 0: an absent or unreadable value must not count
+// as an exhausted budget. A present value that is not a non-negative number is
+// logged. An unreadable limit only leaves Limit at 0; nothing decides on it.
 func parseRateLimit(h http.Header) *RateLimit {
-	rem := h.Get("x-rate-limit-remaining")
-	reset := h.Get("x-rate-limit-reset")
-	if rem == "" && reset == "" {
+	rem, reset := h.Get("x-rate-limit-remaining"), h.Get("x-rate-limit-reset")
+	if rem == "" || reset == "" {
 		return nil
 	}
-	toInt := func(s string) int { n, _ := strconv.Atoi(s); return n }
-	return &RateLimit{
-		Limit:     toInt(h.Get("x-rate-limit-limit")),
-		Remaining: toInt(rem),
-		Reset:     int64(toInt(reset)),
+	remaining, err := strconv.Atoi(rem)
+	if err != nil || remaining < 0 {
+		log.Printf("xapi: ignoring rate-limit headers: x-rate-limit-remaining %.20q", rem)
+		return nil
 	}
+	resetAt, err := strconv.ParseInt(reset, 10, 64)
+	if err != nil || resetAt < 0 {
+		log.Printf("xapi: ignoring rate-limit headers: x-rate-limit-reset %.20q", reset)
+		return nil
+	}
+	rl := &RateLimit{Remaining: remaining, Reset: resetAt}
+	if limit := h.Get("x-rate-limit-limit"); limit != "" {
+		n, err := strconv.Atoi(limit)
+		if err != nil || n < 0 {
+			log.Printf("xapi: unreadable x-rate-limit-limit %.20q", limit)
+			return rl
+		}
+		rl.Limit = n
+	}
+	return rl
 }
 
 const (
