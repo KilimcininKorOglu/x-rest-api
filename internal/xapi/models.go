@@ -50,6 +50,10 @@ type XUser struct {
 	ProfessionalType       string `json:"professional_type,omitempty"`        // professional.professional_type: Business or Creator
 	ProfessionalCategory   string `json:"professional_category,omitempty"`    // professional.category[0].name
 	ProfessionalCategoryID int    `json:"professional_category_id,omitempty"` // professional.category[0].id
+	// ParodyCommentaryFanLabel is the label x.com shows on the profile: Parody,
+	// Commentary or Fan. x.com sends None for an account without one; that value
+	// is left out.
+	ParodyCommentaryFanLabel string `json:"parody_commentary_fan_label,omitempty"`
 }
 
 // Tweet is a flat post record. Rich fields (media, entities, nested quote/retweet,

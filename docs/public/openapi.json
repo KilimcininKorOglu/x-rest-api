@@ -1187,6 +1187,9 @@
           "name": {
             "type": "string"
           },
+          "parody_commentary_fan_label": {
+            "type": "string"
+          },
           "pinned_tweet_ids": {
             "items": {
               "type": "string"

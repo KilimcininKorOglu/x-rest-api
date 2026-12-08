@@ -186,7 +186,8 @@ community note, and richer profile fields. Parsed users carry
 one with `X-Account`; absent on guest-token reads). A professional account adds
 `professional_type` (`Business` or `Creator`), `professional_category` and
 `professional_category_id`; x.com sends a category list, and only its first entry
-is kept. Endpoints marked "raw GQL" have
+is kept. `parody_commentary_fan_label` is the profile label `Parody`,
+`Commentary` or `Fan`, left out for an account without one. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a

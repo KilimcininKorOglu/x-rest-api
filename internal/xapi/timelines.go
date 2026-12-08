@@ -511,7 +511,19 @@ func parseUserResult(result map[string]any) *XUser {
 		ViewerCanDM:      optBool(dig(result, "dm_permissions", "can_dm")),
 	}
 	u.ProfessionalType, u.ProfessionalCategory, u.ProfessionalCategoryID = userProfessional(result)
+	u.ParodyCommentaryFanLabel = userLabel(result)
 	return u
+}
+
+// userLabel reads parody_commentary_fan_label from the user node. "None" marks
+// an account without a label and reads as empty; any other text is kept, so a
+// label x.com adds later is not lost.
+func userLabel(result map[string]any) string {
+	label := asString(result["parody_commentary_fan_label"])
+	if label == "None" {
+		return ""
+	}
+	return label
 }
 
 // userProfessional reads the professional account type and its first category
