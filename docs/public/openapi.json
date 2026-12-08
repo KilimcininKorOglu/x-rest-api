@@ -1193,6 +1193,15 @@
             },
             "type": "array"
           },
+          "professional_category": {
+            "type": "string"
+          },
+          "professional_category_id": {
+            "type": "integer"
+          },
+          "professional_type": {
+            "type": "string"
+          },
           "profile_banner_url": {
             "type": "string"
           },

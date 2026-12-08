@@ -480,7 +480,7 @@ func parseUserResult(result map[string]any) *XUser {
 	// The viewer's relationship to the user; x.com sends it only on the newer
 	// schema (no user node in any measured op carries it in legacy).
 	rp := asMap(result["relationship_perspectives"])
-	return &XUser{
+	u := &XUser{
 		RestID:           asString(result["rest_id"]),
 		ScreenName:       screenName,
 		Name:             name,
@@ -510,6 +510,19 @@ func parseUserResult(result map[string]any) *XUser {
 		ViewerMuting:     optBool(rp["muting"]),
 		ViewerCanDM:      optBool(dig(result, "dm_permissions", "can_dm")),
 	}
+	u.ProfessionalType, u.ProfessionalCategory, u.ProfessionalCategoryID = userProfessional(result)
+	return u
+}
+
+// userProfessional reads the professional account type and its first category
+// from the user node's professional object (x.com never puts it in legacy).
+func userProfessional(result map[string]any) (kind, category string, categoryID int) {
+	prof := asMap(result["professional"])
+	var first map[string]any
+	if cats := asSlice(prof["category"]); len(cats) > 0 {
+		first = asMap(cats[0])
+	}
+	return asString(prof["professional_type"]), asString(first["name"]), asInt(first["id"])
 }
 
 // clearUserViewerFlags drops the viewer flags from u. A profile read without an

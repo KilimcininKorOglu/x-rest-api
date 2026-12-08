@@ -44,6 +44,12 @@ type XUser struct {
 	ViewerBlockedBy  *bool `json:"viewer_blocked_by,omitempty"`  // relationship_perspectives.blocked_by
 	ViewerMuting     *bool `json:"viewer_muting,omitempty"`      // relationship_perspectives.muting
 	ViewerCanDM      *bool `json:"viewer_can_dm,omitempty"`      // dm_permissions.can_dm
+	// The professional fields are set only on a professional account. x.com sends
+	// a category list; only the first category is kept, because no measured
+	// account had more than one.
+	ProfessionalType       string `json:"professional_type,omitempty"`        // professional.professional_type: Business or Creator
+	ProfessionalCategory   string `json:"professional_category,omitempty"`    // professional.category[0].name
+	ProfessionalCategoryID int    `json:"professional_category_id,omitempty"` // professional.category[0].id
 }
 
 // Tweet is a flat post record. Rich fields (media, entities, nested quote/retweet,

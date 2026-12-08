@@ -183,7 +183,10 @@ Grok translation x.com attaches to some non-English tweets and to their shown
 community note, and richer profile fields. Parsed users carry
 `viewer_following`, `viewer_followed_by`, `viewer_blocking`, `viewer_blocked_by`,
 `viewer_muting` and `viewer_can_dm` for the account that served the read (pin
-one with `X-Account`; absent on guest-token reads). Endpoints marked "raw GQL" have
+one with `X-Account`; absent on guest-token reads). A professional account adds
+`professional_type` (`Business` or `Creator`), `professional_category` and
+`professional_category_id`; x.com sends a category list, and only its first entry
+is kept. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a
