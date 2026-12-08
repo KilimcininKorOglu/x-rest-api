@@ -82,7 +82,7 @@ type apiRoute struct {
 // countParams documents the shared ?count=/?cursor=/?raw= queries on list endpoints.
 var countParams = []openapi.Param{
 	{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
-	{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page. The response carries next_cursor."},
+	{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends."},
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header)."},
 }

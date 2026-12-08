@@ -2072,7 +2072,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -2231,7 +2231,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -2603,7 +2603,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -2823,7 +2823,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -2921,7 +2921,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -3019,7 +3019,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -3117,7 +3117,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -3630,7 +3630,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -4607,7 +4607,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -5160,7 +5160,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -5258,7 +5258,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -7715,7 +7715,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -8066,7 +8066,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -8413,7 +8413,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -8781,7 +8781,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -9519,7 +9519,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -9626,7 +9626,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10030,7 +10030,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10128,7 +10128,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10226,7 +10226,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10324,7 +10324,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10481,7 +10481,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10579,7 +10579,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10677,7 +10677,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10775,7 +10775,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -10873,7 +10873,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11093,7 +11093,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11191,7 +11191,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11289,7 +11289,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11458,7 +11458,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11624,7 +11624,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -11722,7 +11722,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page. The response carries next_cursor.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
