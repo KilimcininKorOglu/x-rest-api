@@ -4,7 +4,7 @@ package xapi
 
 import (
 	"encoding/json"
-	"io"
+	"fmt"
 	"testing"
 
 	http "github.com/bogdanfinn/fhttp"
@@ -31,8 +31,12 @@ func TestLiveFollow(t *testing.T) {
 	}
 	t.Log("Follow: OK")
 
-	if after, err := liveIsFollowing(c, target); err == nil {
-		t.Logf("after follow: following=%v", after)
+	after, err := liveIsFollowing(c, target)
+	switch {
+	case err != nil:
+		t.Errorf("show(after follow): %v", err)
+	case !after:
+		t.Error("after follow: following=false, want true")
 	}
 
 	if before {
@@ -61,12 +65,20 @@ func liveIsFollowing(c *XClient, target string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, err := readBody(resp.Body)
+	if err != nil {
+		return false, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("friendships/show: status %d", resp.StatusCode)
+	}
 	var m map[string]any
 	if err := json.Unmarshal(body, &m); err != nil {
 		return false, err
 	}
-	following, _ := dig(m, "relationship", "source", "following").(bool)
+	following, ok := dig(m, "relationship", "source", "following").(bool)
+	if !ok {
+		return false, fmt.Errorf("friendships/show: relationship.source.following is not a boolean")
+	}
 	return following, nil
 }
