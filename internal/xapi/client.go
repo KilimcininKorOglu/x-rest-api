@@ -132,13 +132,13 @@ func isReadOp(s OpSpec, op string) bool {
 // made by a built key, it asks rebuild for a newer key; a read is then sent once
 // more. A write is not repeated, because a 404 is not proof that x.com did not
 // carry it out.
-func sendWithKeyRetry(send func() (map[string]any, int, error), rebuild func(gen int) bool, read bool) (map[string]any, error) {
-	payload, gen, err := send()
+func sendWithKeyRetry[T any](send func() (T, int, error), rebuild func(gen int) bool, read bool) (T, error) {
+	reply, gen, err := send()
 	if gen == 0 || !isNotFound(err) || !rebuild(gen) || !read {
-		return payload, err
+		return reply, err
 	}
-	payload, _, err = send()
-	return payload, err
+	reply, _, err = send()
+	return reply, err
 }
 
 // isNotFound reports whether x.com answered the request with 404.
@@ -273,29 +273,34 @@ func (c *XClient) doForm(op string, req *http.Request) (map[string]any, error) {
 // whose payload is a JSON object (DM send) or whose reply is newline-delimited
 // JSON chunks (Grok). A non-empty txPath makes it attach x-client-transaction-id
 // derived from that path, which the grok.x.com API rejects a request without.
+// A 404 to its transaction-id gets a new key for the next call; the POST itself
+// is not repeated.
 func (c *XClient) callJSONRaw(op, apiURL, txPath, contentType string, payload any) ([]byte, error) {
 	b, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("%s: marshal payload: %w", op, err)
 	}
+	send := func() ([]byte, int, error) { return c.postJSON(op, apiURL, txPath, contentType, b) }
+	return sendWithKeyRetry(send, c.sess.rebuildTransactionKey, false)
+}
+
+// postJSON sends one JSON POST for callJSONRaw and returns the gen of the key
+// that made its transaction-id (0 when it carried none).
+func (c *XClient) postJSON(op, apiURL, txPath, contentType string, b []byte) ([]byte, int, error) {
 	req, err := http.NewRequest(http.MethodPost, apiURL, bytes.NewReader(b))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 	tx, gen := "", 0
 	if txPath != "" {
 		if tx, gen, err = c.sess.transactionID(http.MethodPost, txPath); err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
 		}
 	}
 	req.Header = c.sess.headers(c.acct, "en", tx)
 	req.Header["content-type"] = []string{contentType}
 	body, err := c.doRaw(op, req)
-	if isNotFound(err) {
-		// A refused id gets a new key for the next call; this POST is not repeated.
-		c.sess.rebuildTransactionKey(gen)
-	}
-	return body, err
+	return body, gen, err
 }
 
 // callJSON is callJSONRaw (application/json, no transaction-id) with a single
