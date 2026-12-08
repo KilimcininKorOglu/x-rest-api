@@ -76,7 +76,7 @@ func (s *Server) applyWriteEffect(id int64, op string, err error) {
 	if up := asUpstream(err); up != nil {
 		switch classifyUpstream(up, nil) {
 		case kindBan:
-			_ = s.store.DisableAccount(id, banReason(up))
+			s.disableBanned(id, up)
 		case kindRateLimit:
 			s.pool.Fail(id, lockOp(op, up), rlStatus(up))
 		case kindFeaturesStale:

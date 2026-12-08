@@ -37,7 +37,7 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 		return u.ScreenName, false, nil
 	}
 	if up := asUpstream(err); up != nil && isBanned(up, rl) {
-		_ = s.store.DisableAccount(acct.ID, banReason(up))
+		s.disableBanned(acct.ID, up)
 		return "", true, err
 	}
 	return "", false, err

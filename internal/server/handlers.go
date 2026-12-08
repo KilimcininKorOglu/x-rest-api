@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -375,6 +376,15 @@ func banReason(up *xapi.UpstreamError) string {
 	return fmt.Sprintf("x.com code %d: %s (http %d)", up.Code, up.Msg, up.Status)
 }
 
+// disableBanned turns off an account x.com refused. The upstream call has already
+// run, so a failed store write must not change the response; it is logged, because
+// otherwise a banned account stays enabled with no trace.
+func (s *Server) disableBanned(id int64, up *xapi.UpstreamError) {
+	if err := s.store.DisableAccount(id, banReason(up)); err != nil {
+		log.Printf("server: disable banned account %d: %v", id, err)
+	}
+}
+
 // upstreamOutcome is the terminal disposition of an upstream error after its pool
 // and account side effects have been applied.
 type upstreamOutcome int
@@ -393,7 +403,7 @@ const (
 func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) upstreamOutcome {
 	switch classifyUpstream(up, rl) {
 	case kindBan:
-		_ = s.store.DisableAccount(accountID, banReason(up))
+		s.disableBanned(accountID, up)
 		if !pinned {
 			return outcomeRetry
 		}
