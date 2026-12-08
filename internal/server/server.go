@@ -127,7 +127,7 @@ var resolveParams = []openapi.Param{
 // usersByParams documents the batch profile lookup (?ids= or ?handles=).
 var usersByParams = []openapi.Param{
 	{Name: "ids", In: "query", Type: "string", Desc: "Comma-separated numeric ids (max 100)."},
-	{Name: "handles", In: "query", Type: "string", Desc: "Comma-separated @handles (max 100, one lookup each)."},
+	{Name: "handles", In: "query", Type: "string", Desc: "Comma-separated @handles (max 100)."},
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response (ids only)."},
 }
 

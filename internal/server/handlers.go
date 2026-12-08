@@ -875,7 +875,7 @@ func (s *Server) userID(w http.ResponseWriter, r *http.Request) {
 
 // usersResolve maps many users to {id, username}. ?ids= resolves numeric ids to
 // usernames (one UsersByRestIds call); ?handles= resolves @handles to ids (one
-// UserByScreenName call per handle).
+// UsersByScreenNames call).
 func (s *Server) usersResolve(w http.ResponseWriter, r *http.Request) {
 	ids, handles := idsParam(r), csvParam(r, "handles")
 	if len(ids) == 0 && len(handles) == 0 {
@@ -892,14 +892,14 @@ func (s *Server) usersResolve(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	s.serveRead(w, r, false, "UserByScreenName", func(c *xapi.XClient) (any, string, error) {
+	s.serveRead(w, r, false, "UsersByScreenNames", func(c *xapi.XClient) (any, string, error) {
 		out, err := c.ResolveHandles(handles)
 		return out, "", err
 	})
 }
 
-// usersByIDs looks up many profiles in one call. ?ids= uses UsersByRestIds (one
-// call); ?handles= fetches each profile with UserByScreenName (one call per handle).
+// usersByIDs looks up many profiles in one call. ?ids= uses UsersByRestIds;
+// ?handles= uses UsersByScreenNames.
 func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 	ids, handles := idsParam(r), csvParam(r, "handles")
 	if len(ids) == 0 && len(handles) == 0 {
@@ -910,7 +910,7 @@ func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(ids) == 0 {
-		s.serveRead(w, r, false, "UserByScreenName", func(c *xapi.XClient) (any, string, error) {
+		s.serveRead(w, r, false, "UsersByScreenNames", func(c *xapi.XClient) (any, string, error) {
 			u, err := c.ProfilesByHandles(handles)
 			return u, "", err
 		})

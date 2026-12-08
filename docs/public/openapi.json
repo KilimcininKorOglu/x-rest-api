@@ -9150,7 +9150,7 @@
             }
           },
           {
-            "description": "Comma-separated @handles (max 100, one lookup each).",
+            "description": "Comma-separated @handles (max 100).",
             "in": "query",
             "name": "handles",
             "required": false,

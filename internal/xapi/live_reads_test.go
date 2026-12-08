@@ -5,6 +5,7 @@ package xapi
 import (
 	"encoding/json"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -141,6 +142,7 @@ func TestLiveReadsUsers(t *testing.T) {
 	s.report("UserAbout", 1, err)
 	us, err := s.c.UsersByIDs([]string{"12"})
 	s.report("UsersByIDs", len(us), err)
+	liveProfilesByHandles(t, s)
 	tws, err := s.c.TweetsByIDs([]string{liveTweetID})
 	s.report("TweetsByIDs", len(tws), err)
 }
@@ -257,4 +259,23 @@ func TestLiveReadsIDScoped(t *testing.T) {
 	s.firstRaw("SpaceInfo", liveSpaceIDs, func(id string) (map[string]any, error) {
 		return s.c.CallRaw("AudioSpaceById", map[string]any{"id": id}, "", 0)
 	})
+}
+
+// liveProfilesByHandles reads two real handles and one that cannot exist in a
+// single UsersByScreenNames call: the two come back in the order sent, with
+// x.com's casing, and the unknown one is dropped.
+func liveProfilesByHandles(t *testing.T, s *liveSmoke) {
+	t.Helper()
+	us, err := s.c.ProfilesByHandles([]string{"ELONMUSK", "zq_nouser_x1", "@" + liveHandle})
+	s.report("ProfilesByHandles", len(us), err)
+	if err != nil {
+		return
+	}
+	got := []string{}
+	for _, u := range us {
+		got = append(got, u.ScreenName)
+	}
+	if want := "elonmusk," + liveHandle; strings.Join(got, ",") != want {
+		t.Errorf("ProfilesByHandles = %v, want %s", got, want)
+	}
 }

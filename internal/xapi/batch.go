@@ -1,13 +1,15 @@
 package xapi
 
 // Batch lookups and single-tweet engagement reads that do NOT use the shared
-// timeline envelope. UsersByRestIds/TweetResultsByRestIds return a flat array
-// under data.users / data.tweetResult, so they need their own tiny parsers.
+// timeline envelope. UsersByRestIds, UsersByScreenNames and
+// TweetResultsByRestIds return a flat array under data.users / data.tweetResult,
+// so they need their own tiny parsers.
 
 // maxBatchIDs caps a single batch lookup, because x.com rejects oversized id lists.
 const maxBatchIDs = 100
 
-// parseUsersByIds reads data.users[].result into XUsers (UsersByRestIds).
+// parseUsersByIds reads data.users[].result into XUsers (UsersByRestIds and
+// UsersByScreenNames). An entry without a user (an unknown id or handle) is skipped.
 func parseUsersByIds(payload map[string]any) []XUser {
 	var out []XUser
 	for _, el := range asSlice(dig(payload, "data", "users")) {
@@ -52,6 +54,15 @@ func identity(u XUser) UserIdentity {
 	return UserIdentity{ID: u.RestID, Username: u.ScreenName}
 }
 
+// identities reduces profiles to their id<->username mappings.
+func identities(users []XUser) []UserIdentity {
+	out := make([]UserIdentity, 0, len(users))
+	for _, u := range users {
+		out = append(out, identity(u))
+	}
+	return out
+}
+
 // IdentitiesByIDs maps many numeric ids to {id, username} in one call, reusing
 // UsersByIDs (UsersByRestIds).
 func (c *XClient) IdentitiesByIDs(ids []string) ([]UserIdentity, error) {
@@ -59,43 +70,46 @@ func (c *XClient) IdentitiesByIDs(ids []string) ([]UserIdentity, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]UserIdentity, 0, len(users))
-	for _, u := range users {
-		out = append(out, identity(u))
-	}
-	return out, nil
+	return identities(users), nil
 }
 
-// ResolveHandles maps many @handles to {id, username}, one UserByScreenName call
-// per handle (x.com has no batch handle lookup). Unknown handles are skipped.
+// ResolveHandles maps many @handles to {id, username} in one call, reusing
+// ProfilesByHandles (UsersByScreenNames). Unknown handles are skipped.
 func (c *XClient) ResolveHandles(handles []string) ([]UserIdentity, error) {
-	out := make([]UserIdentity, 0, len(handles))
-	for _, h := range clampIDs(handles) {
-		u, err := c.GetUser(h)
-		if err != nil {
-			return nil, err
-		}
-		if u != nil && u.RestID != "" {
-			out = append(out, identity(*u))
-		}
+	users, err := c.ProfilesByHandles(handles)
+	if err != nil {
+		return nil, err
 	}
-	return out, nil
+	return identities(users), nil
 }
 
-// ProfilesByHandles fetches full profiles for many @handles, one UserByScreenName
-// call per handle (x.com has no batch handle lookup). Unknown handles are skipped.
+// ProfilesByHandles fetches full profiles for many @handles in one call
+// (UsersByScreenNames), in the order given. x.com answers an unknown or
+// malformed handle with an empty entry, which is skipped, so one bad handle does
+// not spoil the batch. A list with no usable handle makes no call.
 func (c *XClient) ProfilesByHandles(handles []string) ([]XUser, error) {
-	out := make([]XUser, 0, len(handles))
+	out := []XUser{}
+	names := screenNames(handles)
+	if len(names) == 0 {
+		return out, nil
+	}
+	payload, err := c.call("UsersByScreenNames", map[string]any{"screen_names": names})
+	if err != nil {
+		return nil, err
+	}
+	return append(out, parseUsersByIds(payload)...), nil
+}
+
+// screenNames normalizes up to maxBatchIDs handles (an @ prefix or a profile URL
+// becomes the bare handle) and drops the ones that end up empty.
+func screenNames(handles []string) []string {
+	out := make([]string, 0, len(handles))
 	for _, h := range clampIDs(handles) {
-		u, err := c.GetUser(h)
-		if err != nil {
-			return nil, err
-		}
-		if u != nil && u.RestID != "" {
-			out = append(out, *u)
+		if n := normalizeHandle(h); n != "" {
+			out = append(out, n)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // LatestTweet returns a user's most recent tweet (handle or numeric id), or nil
