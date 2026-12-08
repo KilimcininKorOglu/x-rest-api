@@ -38,11 +38,29 @@ func rebuildGen() (*txGen, *int, *time.Time, *byte, *bool) {
 	return g, calls, clock, &fill, &fail
 }
 
+// pastGap builds the first key and moves the clock past the gap that follows
+// it, so the next refusal may rebuild at once. It returns the key's gen.
+func pastGap(t *testing.T, g *txGen, clock *time.Time) int {
+	t.Helper()
+	gen := mustGen(t, g)
+	*clock = clock.Add(txRetryAfter)
+	return gen
+}
+
+// TestRebuildRightAfterTheFirstBuildWaits checks a refusal just after the first
+// build loads nothing: that key is new, so the gap counts from it as well.
+func TestRebuildRightAfterTheFirstBuildWaits(t *testing.T) {
+	g, calls, _, _, _ := rebuildGen()
+	if g.Rebuild(mustGen(t, g)) || *calls != 1 {
+		t.Errorf("home loads %d; want no rebuild inside the gap after the first build", *calls)
+	}
+}
+
 // TestRebuildSwapsInANewKey checks a refused id makes the generator load the
 // home page again and use the key it now carries.
 func TestRebuildSwapsInANewKey(t *testing.T) {
-	g, calls, _, fill, _ := rebuildGen()
-	first := mustGen(t, g)
+	g, calls, clock, fill, _ := rebuildGen()
+	first := pastGap(t, g, clock)
 	*fill = 16
 	if !g.Rebuild(first) {
 		t.Fatal("Rebuild: want a new key")
@@ -55,10 +73,10 @@ func TestRebuildSwapsInANewKey(t *testing.T) {
 // TestRebuildKeepsTheKeyWhenTheBuildFails checks a failed rebuild leaves the
 // working key in place, so ids are still made, and reports no new key.
 func TestRebuildKeepsTheKeyWhenTheBuildFails(t *testing.T) {
-	g, _, _, _, fail := rebuildGen()
-	first := mustGen(t, g)
+	g, calls, clock, _, fail := rebuildGen()
+	first := pastGap(t, g, clock)
 	*fail = true
-	if g.Rebuild(first) {
+	if g.Rebuild(first) || *calls != 2 {
 		t.Fatal("Rebuild with a failing home page: want false")
 	}
 	if gen := mustGen(t, g); gen != first || keyFill(g) != 0 {
@@ -71,7 +89,7 @@ func TestRebuildKeepsTheKeyWhenTheBuildFails(t *testing.T) {
 // that a stale key did not cause do not load the home page on every request.
 func TestRebuildWaitsBetweenBuilds(t *testing.T) {
 	g, calls, clock, _, fail := rebuildGen()
-	gen := mustGen(t, g)
+	gen := pastGap(t, g, clock)
 	*fail = true
 	if g.Rebuild(gen) || *calls != 2 {
 		t.Fatalf("failed rebuild: home loads %d, want 2", *calls)
@@ -90,8 +108,8 @@ func TestRebuildWaitsBetweenBuilds(t *testing.T) {
 // TestRebuildOnceForManyRefusals checks callers that hold an id of a key that
 // was already replaced get the new key without another build.
 func TestRebuildOnceForManyRefusals(t *testing.T) {
-	g, calls, _, _, _ := rebuildGen()
-	gen := mustGen(t, g)
+	g, calls, clock, _, _ := rebuildGen()
+	gen := pastGap(t, g, clock)
 	for i := range 3 {
 		if !g.Rebuild(gen) {
 			t.Fatalf("caller %d: want a newer key", i)
@@ -105,8 +123,8 @@ func TestRebuildOnceForManyRefusals(t *testing.T) {
 // TestPinnedTransactionIDNeverRebuilds checks a configured id carries gen 0 and
 // that gen 0 rebuilds nothing, since a pinned value has no key behind it.
 func TestPinnedTransactionIDNeverRebuilds(t *testing.T) {
-	g, calls, _, _, _ := rebuildGen()
-	mustGen(t, g) // a built key exists, so only the gen-0 rule can stop a rebuild
+	g, calls, clock, _, _ := rebuildGen()
+	pastGap(t, g, clock) // a key exists and the gap is over, so only the gen-0 rule can stop a rebuild
 	s := &Session{txID: "pinned", gen: g}
 	id, gen, err := s.transactionID("GET", "/p")
 	if err != nil || id != "pinned" || gen != 0 {
@@ -120,7 +138,8 @@ func TestPinnedTransactionIDNeverRebuilds(t *testing.T) {
 // TestRebuildRacesWithIDs runs id generation and rebuilds together; run it with
 // -race to check every key read and swap holds the lock.
 func TestRebuildRacesWithIDs(t *testing.T) {
-	g, _, _, _, _ := rebuildGen()
+	g, _, clock, _, _ := rebuildGen()
+	pastGap(t, g, clock) // so one rebuild runs while the other goroutines make ids
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
@@ -135,6 +154,69 @@ func TestRebuildRacesWithIDs(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+// blockedRebuild returns a generator with a built key whose next home load
+// signals entered and then waits for release, and the count of home loads.
+func blockedRebuild(t *testing.T) (*txGen, int, chan struct{}, chan struct{}, *int) {
+	t.Helper()
+	entered, release := make(chan struct{}), make(chan struct{})
+	loads := 0
+	g, _, clock := countingGen(func() (string, error) {
+		loads++
+		if loads > 1 {
+			close(entered)
+			<-release
+		}
+		return synthHomeKey(16), nil
+	})
+	gen := pastGap(t, g, clock)
+	return g, gen, entered, release, &loads
+}
+
+// TestIDsFlowWhileARebuildRuns checks ids from the current key are still made
+// while a rebuild waits on the home page, so one slow page load does not stall
+// every request.
+func TestIDsFlowWhileARebuildRuns(t *testing.T) {
+	g, gen, entered, release, _ := blockedRebuild(t)
+	done := make(chan bool)
+	go func() { done <- g.Rebuild(gen) }()
+	<-entered
+	got := make(chan int)
+	go func() {
+		_, n, err := g.TransactionID("GET", "/p")
+		if err != nil {
+			t.Errorf("TransactionID: %v", err)
+		}
+		got <- n
+	}()
+	select {
+	case n := <-got:
+		if n != gen {
+			t.Errorf("id from gen %d during the rebuild, want the current gen %d", n, gen)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("TransactionID blocked while the rebuild loaded the home page")
+	}
+	close(release)
+	if !<-done {
+		t.Error("Rebuild: want a new key")
+	}
+}
+
+// TestRefusalDuringARebuildWaitsForIt checks a caller refused while a rebuild
+// runs waits for that rebuild and gets its key, instead of starting another or
+// giving up.
+func TestRefusalDuringARebuildWaitsForIt(t *testing.T) {
+	g, gen, entered, release, loads := blockedRebuild(t)
+	first, second := make(chan bool), make(chan bool)
+	go func() { first <- g.Rebuild(gen) }()
+	<-entered
+	go func() { second <- g.Rebuild(gen) }()
+	close(release)
+	if !<-first || !<-second || *loads != 2 {
+		t.Errorf("home loads %d; want both callers to get the new key from one rebuild (2 loads)", *loads)
+	}
 }
 
 // keySends scripts the replies of sendWithKeyRetry's send and counts calls.

@@ -38,9 +38,10 @@ var (
 	digitsRe       = regexp.MustCompile(`[^\d]+`)
 )
 
-// txRetryAfter is how long a failed key build is reused before x.com is asked
-// again. Without a wait every request would refetch the home page while x.com
-// keeps failing; without a retry one failure would last until a restart.
+// txRetryAfter is how long a failed first build is reused before x.com is asked
+// again, and the least time between two builds once a key exists. Without a
+// wait every request would refetch the home page while x.com keeps failing;
+// without a retry one failure would last until a restart.
 const txRetryAfter = time.Minute
 
 // txKey is one built animation key. It never changes once built; a rebuild makes
@@ -58,12 +59,13 @@ type txGen struct {
 	asset func(string) (string, error) // loads a client asset (the ondemand chunk)
 	now   func() time.Time
 
-	mu        sync.Mutex
-	key       *txKey    // nil until the first build succeeds
-	gen       int       // counts successful builds; an id carries the gen of its key
-	lastErr   error     // the last first-build failure, returned until retryAt
-	retryAt   time.Time // when a failed first build may run again
-	rebuiltAt time.Time // when the last rebuild ran, whether it worked or not
+	mu         sync.Mutex
+	key        *txKey        // nil until the first build succeeds
+	gen        int           // counts successful builds; an id carries the gen of its key
+	lastErr    error         // the last first-build failure, returned until retryAt
+	retryAt    time.Time     // when a failed first build may run again
+	builtAt    time.Time     // when the last build started that a key came from or a rebuild tried
+	rebuilding chan struct{} // closed when the running rebuild ends; nil when none runs
 }
 
 func newTxGen(home func() (string, error), asset func(string) (string, error)) *txGen {
@@ -97,9 +99,10 @@ func (g *txGen) ensure() (*txKey, int, error) {
 	if g.lastErr != nil && g.now().Before(g.retryAt) {
 		return nil, 0, g.lastErr
 	}
+	started := g.now()
 	k, err := g.build()
 	if err == nil {
-		g.key, g.lastErr = k, nil
+		g.key, g.lastErr, g.builtAt = k, nil, started
 		g.gen++
 		return g.key, g.gen, nil
 	}
@@ -113,24 +116,53 @@ func (g *txGen) ensure() (*txKey, int, error) {
 
 // Rebuild replaces the key whose id x.com refused, and reports whether a newer
 // key than gen is now in use. When another caller already rebuilt it, nothing
-// is built, so many refusals at once cost one build. Rebuilds run at least
-// txRetryAfter apart, counted from the last one whether it worked or not, so
-// 404s with another cause (a dead session, a missing resource) cost at most one
-// home load a minute. A failed rebuild keeps the current key.
+// is built; a caller that arrives while a rebuild runs waits for that one, so
+// many refusals at once cost one build. Builds run at least txRetryAfter apart,
+// counted from the last start whether it worked or not, so 404s with another
+// cause (a dead session, a missing resource) cost at most one home load a
+// minute. The build runs outside the lock, so ids from the current key are
+// still made while the home page loads. A failed rebuild keeps the current key.
 func (g *txGen) Rebuild(gen int) bool {
+	start, wait, newer := g.claimRebuild(gen)
+	if wait != nil {
+		<-wait
+		return g.newerThan(gen)
+	}
+	if !start {
+		return newer
+	}
+	k, err := g.build()
+	return g.finishRebuild(k, err)
+}
+
+// claimRebuild decides under the lock what a refusal of key gen needs: start
+// reports that this caller builds, wait is a running rebuild to wait for, and
+// newer reports that a newer key is in use already.
+func (g *txGen) claimRebuild(gen int) (start bool, wait chan struct{}, newer bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.key == nil {
-		return false
+	switch {
+	case g.key == nil:
+		return false, nil, false
+	case gen != g.gen:
+		return false, nil, true
+	case g.rebuilding != nil:
+		return false, g.rebuilding, false
+	case g.now().Before(g.builtAt.Add(txRetryAfter)):
+		return false, nil, false
 	}
-	if gen != g.gen {
-		return true
-	}
-	if !g.rebuiltAt.IsZero() && g.now().Before(g.rebuiltAt.Add(txRetryAfter)) {
-		return false
-	}
-	g.rebuiltAt = g.now()
-	k, err := g.build()
+	g.builtAt = g.now()
+	g.rebuilding = make(chan struct{})
+	return true, nil, false
+}
+
+// finishRebuild swaps in a newly built key, wakes the callers that waited for
+// it, and reports whether a newer key is now in use.
+func (g *txGen) finishRebuild(k *txKey, err error) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	close(g.rebuilding)
+	g.rebuilding = nil
 	if err != nil {
 		log.Printf("tx: key rebuild after a refused id failed, keeping the old key: %v", err)
 		return false
@@ -138,6 +170,13 @@ func (g *txGen) Rebuild(gen int) bool {
 	g.key = k
 	g.gen++
 	return true
+}
+
+// newerThan reports whether a newer key than gen is in use.
+func (g *txGen) newerThan(gen int) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.gen != gen
 }
 
 // build fetches the home page and ondemand.s file and derives a new animation key.
