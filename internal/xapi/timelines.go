@@ -152,12 +152,8 @@ func findInstructions(obj any) []any {
 // page only as a ReplaceEntry, so without it paging stops at the second page.
 // PinEntry also carries a single entry; it stays out on purpose.
 func entries(payload map[string]any) []any {
-	root := any(payload)
-	if d := asMap(payload["data"]); d != nil {
-		root = d
-	}
 	var out []any
-	for _, ins := range findInstructions(root) {
+	for _, ins := range instructions(payload) {
 		m := asMap(ins)
 		out = append(out, asSlice(m["entries"])...)
 		out = append(out, asSlice(m["moduleItems"])...)
@@ -166,6 +162,16 @@ func entries(payload map[string]any) []any {
 		}
 	}
 	return out
+}
+
+// instructions returns the timeline instructions of a GraphQL reply, searched
+// under data when the reply has it.
+func instructions(payload map[string]any) []any {
+	root := any(payload)
+	if d := asMap(payload["data"]); d != nil {
+		root = d
+	}
+	return findInstructions(root)
 }
 
 // replaceEntry applies one TimelineReplaceEntry instruction: its entry takes the

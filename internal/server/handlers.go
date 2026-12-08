@@ -1052,14 +1052,16 @@ func (s *Server) searchPeople(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tweetThread returns the tweets in a tweet's conversation (self-thread).
+// tweetThread returns the author's self-thread a tweet belongs to. raw=true
+// returns the TweetDetail page of the given id, not of the conversation root.
+// It takes no ?sort: x.com marks the chain only in the default ranking.
 func (s *Server) tweetThread(w http.ResponseWriter, r *http.Request) {
-	id, mode := chi.URLParam(r, "id"), sortMode(r)
+	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
 		if rawParam(r) {
-			return rawByVars(c, "TweetDetail", threadVars(id, mode), "", 0)
+			return rawByVars(c, "TweetDetail", threadVars(id, xapi.SelfThreadRanking), "", 0)
 		}
-		ts, err := c.TweetThread(id, mode)
+		ts, err := c.TweetThread(id)
 		return ts, "", err
 	})
 }

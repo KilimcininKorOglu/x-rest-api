@@ -722,35 +722,28 @@ func (c *XClient) TweetReplies(tweetID, mode string) ([]Tweet, error) {
 	return out, nil
 }
 
-// TweetThread returns the tweets in the same conversation as tweetID (its
-// self-thread), from one TweetDetail page.
-func (c *XClient) TweetThread(tweetID, mode string) ([]Tweet, error) {
-	all, err := c.tweetDetailTweets(tweetID, mode)
-	if err != nil {
-		return nil, err
-	}
-	var out []Tweet
-	for _, t := range all {
-		if t.ConversationID == tweetID {
-			out = append(out, t)
-		}
-	}
-	return out, nil
-}
-
 // tweetDetailTweets fetches and parses one TweetDetail page. A non-empty mode sets
 // the reply rankingMode.
 func (c *XClient) tweetDetailTweets(tweetID, mode string) ([]Tweet, error) {
-	vars := map[string]any{"focalTweetId": tweetID}
-	if mode != "" {
-		vars["rankingMode"] = mode
-	}
-	payload, err := c.call("TweetDetail", vars)
+	payload, err := c.call("TweetDetail", detailVars(tweetID, mode, ""))
 	if err != nil {
 		return nil, err
 	}
 	tweets, _ := parseTimelineTweets(payload)
 	return tweets, nil
+}
+
+// detailVars builds TweetDetail variables: the focal tweet, the reply
+// rankingMode when mode is set, and the module cursor when cursor is set.
+func detailVars(tweetID, mode, cursor string) map[string]any {
+	vars := map[string]any{"focalTweetId": tweetID}
+	if mode != "" {
+		vars["rankingMode"] = mode
+	}
+	if cursor != "" {
+		vars["cursor"] = cursor
+	}
+	return vars
 }
 
 // Retweeters returns the users who reposted a tweet.

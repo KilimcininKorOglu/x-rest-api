@@ -175,7 +175,7 @@ func TestLiveReadsTweetDetail(t *testing.T) {
 	s.report("GetTweetResult", 1, err)
 	// XClient takes x.com's rankingMode as is ("Relevance"); the lowercase form the
 	// HTTP API accepts is mapped by the server, and x.com answers it with no tweets.
-	thread, err := s.c.TweetThread(liveTweetID, "Relevance")
+	thread, err := s.c.TweetThread(liveTweetID)
 	s.report("TweetThread", len(thread), err)
 	replies, err := s.c.TweetReplies(liveTweetID, "Relevance")
 	s.report("TweetReplies", len(replies), err)

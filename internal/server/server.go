@@ -107,7 +107,7 @@ var rssParams = []openapi.Param{
 	{Name: "count", In: "query", Type: "integer", Desc: "Items in the feed (default 40, max 200)."},
 }
 
-// sortParams documents the ?sort= reply ranking plus ?raw= on thread/replies.
+// sortParams documents the ?sort= reply ranking plus ?raw= on replies.
 var sortParams = []openapi.Param{
 	{Name: "sort", In: "query", Type: "string", Desc: "Reply ranking: relevance | recency | likes (default relevance)."},
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
@@ -232,7 +232,7 @@ func (s *Server) v1Routes() []apiRoute {
 
 		with(route("GET", "/v1/tweets/{id}", "Focal tweet with its reply thread", xapi.TweetThread{}, rawOnlyParams), s.getTweet),
 		with(route("GET", "/v1/tweets/{id}/result", "A single tweet without its thread", xapi.Tweet{}, rawOnlyParams), s.getTweetResult),
-		with(route("GET", "/v1/tweets/{id}/thread", "Tweets in the conversation (self-thread)", tweets, sortParams), s.tweetThread),
+		with(route("GET", "/v1/tweets/{id}/thread", "The author's self-thread the tweet belongs to, root first", tweets, rawOnlyParams), s.tweetThread),
 		with(route("GET", "/v1/tweets/{id}/replies", "Direct replies to a tweet", tweets, sortParams), s.tweetReplies),
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),

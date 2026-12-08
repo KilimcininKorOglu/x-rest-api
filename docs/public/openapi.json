@@ -8674,15 +8674,6 @@
             }
           },
           {
-            "description": "Reply ranking: relevance | recency | likes (default relevance).",
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "description": "Return the unparsed GraphQL response instead of the flat model.",
             "in": "query",
             "name": "raw",
@@ -8727,7 +8718,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Tweets in the conversation (self-thread)",
+        "summary": "The author's self-thread the tweet belongs to, root first",
         "tags": [
           "Tweets"
         ]
