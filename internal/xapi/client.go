@@ -319,16 +319,37 @@ func paginate[T any](
 		}
 		return c.call(op, v)
 	}
-	return pageThrough(fetch, parse, key, count, startCursor)
+	return pageThrough(fetch, parse, key, count, startCursor, endRule(op))
+}
+
+// endRule returns the op's own end-of-results test, or nil when it has none.
+func endRule(op string) func(sent, next string) bool {
+	if op == "SearchTimeline" {
+		return searchEnded
+	}
+	return nil
+}
+
+// searchEnded reports that a search ran out of results. Past the last result
+// x.com keeps answering with a page and a new cursor that differs from the sent
+// one only after its first 64 characters (a page counter); a cursor for more
+// results differs within them, because it carries the oldest tweet's id.
+func searchEnded(sent, next string) bool {
+	p := min(64, len(sent), len(next))
+	return p > 0 && sent[:p] == next[:p]
 }
 
 // pageThrough is the paging loop of paginate over a page fetcher. It stops at
 // count records, after two empty pages in a row, when no cursor comes, and when
 // x.com hands back a cursor this call already sent: that page repeats, and the
 // cursor would send a caller round in a loop, so it is returned as "" (the end).
+// A non-nil ended marks the end of an op's results by the cursor just sent and
+// the one that came back; that page's records repeat the last page, so they are
+// dropped and the cursor is returned as "".
 func pageThrough[T any](
 	fetch func(cursor string) (map[string]any, error),
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
+	ended func(sent, next string) bool,
 ) ([]T, string, error) {
 	var out []T
 	cur := startCursor
@@ -336,6 +357,7 @@ func pageThrough[T any](
 	sent := map[string]bool{}
 	empty := 0
 	for len(out) < count && empty < 2 {
+		last := cur
 		sent[cur] = true
 		payload, err := fetch(cur)
 		if err != nil {
@@ -343,6 +365,9 @@ func pageThrough[T any](
 		}
 		var recs []T
 		recs, cur = parse(payload)
+		if ended != nil && ended(last, cur) {
+			recs, cur = nil, ""
+		}
 		if sent[cur] {
 			cur = ""
 		}

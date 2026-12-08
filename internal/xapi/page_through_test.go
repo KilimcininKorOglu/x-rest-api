@@ -44,7 +44,7 @@ func TestPageThroughStopsOnARepeatedCursor(t *testing.T) {
 		"":   page("C1", "a", "b"),
 		"C1": page("C1", "c", "d"),
 	}}
-	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "")
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "", nil)
 	if err != nil || f.calls != 2 || cur != "" || !slices.Equal(recs, []string{"a", "b", "c", "d"}) {
 		t.Errorf("got %v, cursor %q, %d calls, err %v; want [a b c d], no cursor, 2 calls", recs, cur, f.calls, err)
 	}
@@ -58,7 +58,7 @@ func TestPageThroughStopsOnACursorCycle(t *testing.T) {
 		"C1": page("C2", "b"),
 		"C2": page("C1", "c"),
 	}}
-	_, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "")
+	_, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "", nil)
 	if err != nil || f.calls != 3 || cur != "" {
 		t.Errorf("got cursor %q, %d calls, err %v; want no cursor after 3 calls", cur, f.calls, err)
 	}
@@ -68,7 +68,7 @@ func TestPageThroughStopsOnACursorCycle(t *testing.T) {
 // gets the same cursor back is told the data ended, so it does not ask again.
 func TestPageThroughEndsAHandPagedLoop(t *testing.T) {
 	f := &fakePages{pages: map[string]map[string]any{"C1": page("C1", "c")}}
-	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, "C1")
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, "C1", nil)
 	if err != nil || cur != "" || !slices.Equal(recs, []string{"c"}) {
 		t.Errorf("got %v, cursor %q, err %v; want [c] and no cursor", recs, cur, err)
 	}
@@ -81,8 +81,91 @@ func TestPageThroughKeepsAFreshCursor(t *testing.T) {
 		"":   page("C1", "a", "b"),
 		"C1": page("C2", "c", "d"),
 	}}
-	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 4, "")
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 4, "", nil)
 	if err != nil || f.calls != 2 || cur != "C2" || len(recs) != 4 {
 		t.Errorf("got %v, cursor %q, %d calls, err %v; want 4 records, cursor C2, 2 calls", recs, cur, f.calls, err)
+	}
+}
+
+// Search cursors in the shape x.com sends: a shared head, then the oldest
+// tweet's id inside the first 64 characters, then a page counter after them.
+// At the end of results only the counter moves.
+const (
+	searchHead = "DAADDAABCgABGIookzxWEIQKAAIY"
+	searchTail = "AAgAAgAAAAIIAAMAAAAACAAEAAAAA"
+)
+
+func searchCursor(oldest, page string) string {
+	return searchHead + oldest + searchTail + page + "KAAUdkB-xCgAn"
+}
+
+// TestSearchEndsWhenOnlyThePageCounterMoves checks a search stops at the first
+// page whose cursor differs from the sent one only after 64 characters, returns
+// no cursor, and drops that page's records, which repeat the last page.
+func TestSearchEndsWhenOnlyThePageCounterMoves(t *testing.T) {
+	c1 := searchCursor("iTXt1dYhQg", "A")
+	c2 := searchCursor("iTXt1dYhQg", "E")
+	f := &fakePages{pages: map[string]map[string]any{
+		"": page(c1, "a", "b"),
+		c1: page(c2, "b"),
+		c2: page(searchCursor("iTXt1dYhQg", "I")),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "", endRule("SearchTimeline"))
+	if err != nil || f.calls != 2 || cur != "" || !slices.Equal(recs, []string{"a", "b"}) {
+		t.Errorf("got %v, cursor %q, %d calls, err %v; want [a b], no cursor, 2 calls", recs, cur, f.calls, err)
+	}
+}
+
+// TestSearchEndsAHandPagedEmptyLoop checks a caller paging a finished search by
+// hand gets no cursor back, instead of a new cursor on every empty page.
+func TestSearchEndsAHandPagedEmptyLoop(t *testing.T) {
+	c1 := searchCursor("iTXt1dYhQg", "A")
+	f := &fakePages{pages: map[string]map[string]any{c1: page(searchCursor("iTXt1dYhQg", "E"))}}
+	_, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, c1, endRule("SearchTimeline"))
+	if err != nil || cur != "" {
+		t.Errorf("got cursor %q, err %v; want no cursor", cur, err)
+	}
+}
+
+// TestSearchDropsTheRepeatedLastPage checks a hand-paged call whose page ends the
+// search returns none of its records: that page repeats the last one, which the
+// caller already holds from its previous call, so no dedup inside this call
+// could remove them.
+func TestSearchDropsTheRepeatedLastPage(t *testing.T) {
+	c1 := searchCursor("iTXt1dYhQg", "A")
+	f := &fakePages{pages: map[string]map[string]any{c1: page(searchCursor("iTXt1dYhQg", "E"), "a", "b")}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, c1, endRule("SearchTimeline"))
+	if err != nil || cur != "" || len(recs) != 0 {
+		t.Errorf("got %v, cursor %q, err %v; want no records and no cursor", recs, cur, err)
+	}
+}
+
+// TestSearchPagesOnWhileTheOldestTweetMoves checks cursors that differ inside the
+// first 64 characters keep a search paging.
+func TestSearchPagesOnWhileTheOldestTweetMoves(t *testing.T) {
+	c1 := searchCursor("dkAd_AJZQG", "A")
+	c2 := searchCursor("j_cWEBoBWA", "E")
+	f := &fakePages{pages: map[string]map[string]any{
+		"": page(c1, "a", "b"),
+		c1: page(c2, "c", "d"),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 4, "", endRule("SearchTimeline"))
+	if err != nil || f.calls != 2 || cur != c2 || len(recs) != 4 {
+		t.Errorf("got %v, cursor %q, %d calls, err %v; want 4 records, cursor c2, 2 calls", recs, cur, f.calls, err)
+	}
+}
+
+// TestPrefixRuleStaysOutOfOtherOps checks a timeline op keeps paging on cursors
+// that share their first 64 characters, since the rule is measured on search only.
+func TestPrefixRuleStaysOutOfOtherOps(t *testing.T) {
+	c1 := searchCursor("iTXt1dYhQg", "A")
+	c2 := searchCursor("iTXt1dYhQg", "E")
+	f := &fakePages{pages: map[string]map[string]any{
+		"": page(c1, "a"),
+		c1: page(c2, "b"),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 2, "", endRule("UserTweets"))
+	if err != nil || cur != c2 || !slices.Equal(recs, []string{"a", "b"}) {
+		t.Errorf("got %v, cursor %q, err %v; want [a b] and cursor c2", recs, cur, err)
 	}
 }
