@@ -674,6 +674,7 @@ func (c *XClient) Home(count int, cursor string) ([]Tweet, string, error) {
 // -------------------- single tweet + engagement ------------------------- //
 
 // GetTweet returns the focal tweet of a TweetDetail plus its reply thread.
+// Tweet is nil when the page holds no tweet with that id (deleted or unknown).
 func (c *XClient) GetTweet(tweetID string) (*TweetThread, error) {
 	payload, err := c.call("TweetDetail", map[string]any{"focalTweetId": tweetID})
 	if err != nil {
@@ -688,9 +689,6 @@ func (c *XClient) GetTweet(tweetID string) (*TweetThread, error) {
 		} else {
 			thread.Replies = append(thread.Replies, tweets[i])
 		}
-	}
-	if thread.Tweet == nil && len(tweets) > 0 {
-		thread.Tweet = &tweets[0]
 	}
 	return thread, nil
 }

@@ -118,3 +118,24 @@ func TestGetTweetKeepsTombstones(t *testing.T) {
 		t.Errorf("replies = %q, want %q", got, want)
 	}
 }
+
+// TestGetTweetFocal checks the focal tweet is only ever the requested id: a
+// withheld focal tweet is its tombstone, and an id the page does not hold (x.com
+// answers a deleted or unknown id with an empty entry) gives no focal tweet,
+// never another tweet of the page.
+func TestGetTweetFocal(t *testing.T) {
+	c := NewClientFor(&Session{client: &bodyClient{body: tombstonePage}, txID: "pinned"}, Account{AuthToken: "a", CT0: "b"})
+	for id, want := range map[string]string{"2": "2:" + protectedText, "99": ""} {
+		th, err := c.GetTweet(id)
+		if err != nil {
+			t.Fatalf("GetTweet(%s): %v", id, err)
+		}
+		got := ""
+		if th.Tweet != nil {
+			got = th.Tweet.RestID + ":" + th.Tweet.Tombstone
+		}
+		if got != want {
+			t.Errorf("GetTweet(%s) focal = %q, want %q", id, got, want)
+		}
+	}
+}

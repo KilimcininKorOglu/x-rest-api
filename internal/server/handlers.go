@@ -25,6 +25,24 @@ const (
 // errNotFound signals a nil result (e.g. unknown user/tweet) -> HTTP 404.
 var errNotFound = errors.New("not found")
 
+// notFoundError is errNotFound with the reason x.com gave for the missing item,
+// such as the tombstone sentence of a withheld tweet; errors.Is matches it
+// against errNotFound.
+type notFoundError struct{ reason string }
+
+func (e notFoundError) Error() string        { return e.reason }
+func (e notFoundError) Is(target error) bool { return target == errNotFound }
+
+// notFoundText is the 404 message for an errNotFound: the reason x.com gave,
+// else "not found".
+func notFoundText(err error) string {
+	var nf notFoundError
+	if errors.As(err, &nf) && nf.reason != "" {
+		return nf.reason
+	}
+	return errNotFound.Error()
+}
+
 // errNeedAccount signals an account-scoped read/write without an account -> 400.
 var errNeedAccount = errors.New("account required")
 
@@ -266,7 +284,7 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 		}
 		if errors.Is(err, errNotFound) {
 			recordErr(r, err)
-			writeError(w, http.StatusNotFound, "not found")
+			writeError(w, http.StatusNotFound, notFoundText(err))
 			return
 		}
 		if up := asUpstream(err); up != nil {
@@ -750,8 +768,25 @@ func (s *Server) getTweet(w http.ResponseWriter, r *http.Request) {
 			return rawByVars(c, "TweetDetail", map[string]any{"focalTweetId": id}, "", 0)
 		}
 		th, err := c.GetTweet(id)
-		return th, "", err
+		if err != nil {
+			return nil, "", err
+		}
+		return th, "", focalErr(th)
 	}, pub)
+}
+
+// focalErr reports a TweetDetail page without a readable focal tweet as
+// errNotFound. A withheld focal tweet (protected account) gives x.com's
+// tombstone sentence as the reason; a deleted or unknown id gives none, because
+// x.com answers both with the same empty entry.
+func focalErr(th *xapi.TweetThread) error {
+	switch {
+	case th.Tweet == nil:
+		return errNotFound
+	case th.Tweet.Tombstone != "":
+		return notFoundError{th.Tweet.Tombstone}
+	}
+	return nil
 }
 
 func (s *Server) getTweetResult(w http.ResponseWriter, r *http.Request) {

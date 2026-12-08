@@ -230,7 +230,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/users/resolve", "Bulk resolve ids to usernames or handles to ids ({id, username})", []xapi.UserIdentity{}, resolveParams), s.usersResolve),
 		with(route("GET", "/v1/users/latest", "Most recent tweet of each user (by ids or handles)", tweets, latestParams), s.usersLatest),
 
-		with(route("GET", "/v1/tweets/{id}", "Focal tweet with its reply thread", xapi.TweetThread{}, rawOnlyParams), s.getTweet),
+		with(route("GET", "/v1/tweets/{id}", "Focal tweet with its reply thread; 404 when x.com withholds the tweet (the message is x.com's sentence, which follows the serving account's access)", xapi.TweetThread{}, rawOnlyParams), s.getTweet),
 		with(route("GET", "/v1/tweets/{id}/result", "A single tweet without its thread", xapi.Tweet{}, rawOnlyParams), s.getTweetResult),
 		with(route("GET", "/v1/tweets/{id}/thread", "The author's self-thread the tweet belongs to, root first", tweets, rawOnlyParams), s.tweetThread),
 		with(route("GET", "/v1/tweets/{id}/replies", "Direct replies to a tweet", tweets, sortParams), s.tweetReplies),

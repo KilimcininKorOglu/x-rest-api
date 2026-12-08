@@ -103,7 +103,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/by?ids=` / `?handles=`            | batch profile lookup by numeric id or handle (max 100)                            |
 | `/v1/users/resolve?ids=` / `?handles=`       | bulk `{id, username}`: `ids` maps to usernames, `handles` maps to ids (max 100)   |
 | `/v1/users/latest?ids=` / `?handles=`        | most recent tweet of each user (one per user, max 100)                            |
-| `/v1/tweets/{id}`                            | focal tweet + reply thread                                                        |
+| `/v1/tweets/{id}`                            | focal tweet + reply thread; 404 when the tweet is deleted or withheld (a withheld tweet gives x.com's sentence as the message) |
 | `/v1/tweets/{id}/result`                     | single tweet, no thread                                                           |
 | `/v1/tweets/{id}/thread`                     | the author's self-thread the tweet belongs to, root first                         |
 | `/v1/tweets/{id}/replies`                    | direct replies; `?sort=relevance\|recency\|likes`                                 |

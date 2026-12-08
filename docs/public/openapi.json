@@ -7423,7 +7423,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Focal tweet with its reply thread",
+        "summary": "Focal tweet with its reply thread; 404 when x.com withholds the tweet (the message is x.com's sentence, which follows the serving account's access)",
         "tags": [
           "Tweets"
         ]
