@@ -131,7 +131,24 @@ func newLiveSession(t *testing.T, acct Account) *Session {
 		t.Fatalf("NewSession: %v", err)
 	}
 	sess.SetHomeAccount(func() (Account, error) { return acct, nil })
+	if os.Getenv("XAPI_LIVE_MANIFEST") == "1" {
+		applyLiveManifest(t, sess)
+	}
 	return sess
+}
+
+// applyLiveManifest runs a queryId refresh and applies it to sess, so the live
+// tests send the queryIds and feature flags x.com serves today instead of the
+// embedded ops.json values. Set XAPI_LIVE_MANIFEST=1 to enable it.
+func applyLiveManifest(t *testing.T, sess *Session) {
+	t.Helper()
+	ids, feats, err := sess.FetchManifest()
+	if err != nil {
+		t.Fatalf("FetchManifest: %v", err)
+	}
+	sess.SetQueryIDs(ids)
+	sess.SetFeatureSwitches(feats)
+	t.Logf("applied live manifest: %d queryIds, %d feature lists", len(ids), len(feats))
 }
 
 // loadLiveAccount reads auth_token and ct0 from the repo-root cookie.txt export.
