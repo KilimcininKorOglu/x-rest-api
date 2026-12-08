@@ -74,18 +74,32 @@ func writeCSV(w http.ResponseWriter, data any, cursor string) bool {
 	if cursor != "" {
 		w.Header().Set("X-Next-Cursor", cursor)
 	}
-	cw := csv.NewWriter(w)
-	_ = cw.Write(cols)
+	// The status and headers are sent with the first row, so a failed write can
+	// only be logged.
+	if err := writeCSVRows(csv.NewWriter(w), cols, rv, tags); err != nil {
+		log.Printf("server: write csv: %v", err)
+	}
+	return true
+}
+
+// writeCSVRows writes the header row and one row per element of rv, then
+// flushes, and returns the first write error.
+func writeCSVRows(cw *csv.Writer, cols []string, rv reflect.Value, tags []csvField) error {
+	if err := cw.Write(cols); err != nil {
+		return err
+	}
 	for i := 0; i < rv.Len(); i++ {
 		row := make([]string, len(tags))
 		item := rv.Index(i)
 		for j := range tags {
 			row[j] = csvCell(item.Field(tags[j].index))
 		}
-		_ = cw.Write(row)
+		if err := cw.Write(row); err != nil {
+			return err
+		}
 	}
 	cw.Flush()
-	return true
+	return cw.Error()
 }
 
 // csvField pairs a struct field's header name with its index.
