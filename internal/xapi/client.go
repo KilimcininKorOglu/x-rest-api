@@ -354,15 +354,19 @@ func buildGraphQLRequest(s OpSpec, op string, v map[string]any) (*http.Request, 
 
 // paginate follows the bottom cursor until it has count records (or runs dry),
 // then dedups by rest_id preserving order (cursors overlap by one). It starts
-// from startCursor and returns the trailing cursor. When startCursor is non-empty
-// it fetches a SINGLE page, so callers can step pagination manually. Every record
-// of the pages read is returned, so the result can hold more than count.
+// from startCursor and returns the trailing cursor; with a start cursor it reads
+// one page with records, so callers can step pagination manually. Every page
+// asks x.com for pageSize records whatever count is: x.com keeps a slot on a
+// page for each record the account cannot see, so small pages come back empty
+// mid-list (ListOwnerships at size 1 gave 1, 1, 0, 0, 1, 1), and two empty pages
+// end the paging. Every record of the pages read is returned, so the result
+// can hold more than count.
 func paginate[T any](
 	c *XClient, op string, variables map[string]any,
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
 ) ([]T, string, error) {
 	fetch := func(cur string) (map[string]any, error) {
-		v := map[string]any{"count": minInt(count, pageSize)}
+		v := map[string]any{"count": pageSize}
 		maps.Copy(v, variables)
 		if cur != "" {
 			v["cursor"] = cur
@@ -881,9 +885,7 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 
 // ListMemberships returns the lists a user is a member of (ListMemberships).
 // x.com fills about a fifth of the page size it is sent (measured: 3 gave 0-1
-// lists, 20 gave 2, 100 gave 18-24), and two empty pages end the paging, so
-// every page asks for pageSize. A call without a cursor reads pages until it
-// has count lists; a call with a cursor reads one page.
+// lists, 20 gave 2, 100 gave 18-24); paginate asks for pageSize on every page.
 // A list's is_member does not describe this user: x.com reports false for lists
 // the user is on.
 func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]List, string, error) {
@@ -891,7 +893,7 @@ func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]Li
 	if err != nil {
 		return nil, "", err
 	}
-	vars := map[string]any{"userId": uid, "count": pageSize}
+	vars := map[string]any{"userId": uid}
 	return paginate(c, "ListMemberships", vars, parseListsTimeline, listKey, count, cursor)
 }
 

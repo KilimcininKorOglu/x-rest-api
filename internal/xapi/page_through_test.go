@@ -147,6 +147,25 @@ func TestPageThroughReadsPastOneEmptyPage(t *testing.T) {
 	}
 }
 
+// TestPaginateAsksForWholePages checks every page asks x.com for pageSize
+// records, even for a count of 1 and with a start cursor: x.com keeps a slot on
+// a page for each record the account cannot see, so pages of one record came
+// back empty mid-list (ListOwnerships gave 1, 1, 0, 0, 1, 1), and two empty
+// pages end the paging before the list does.
+func TestPaginateAsksForWholePages(t *testing.T) {
+	for _, start := range []string{"", "c0"} {
+		rec := &varsRecorder{t: t}
+		rec.body = userTimelineFixture
+		c := NewClientFor(&Session{client: rec, txID: "pinned"}, Account{AuthToken: "a", CT0: "b"})
+		if _, _, err := c.FollowersYouKnow("12", 1, start); err != nil {
+			t.Fatalf("start %q: %v", start, err)
+		}
+		if len(rec.vars) != 1 || rec.vars[0]["count"] != float64(pageSize) {
+			t.Errorf("start %q: sent %v; want one request with count %d", start, rec.vars, pageSize)
+		}
+	}
+}
+
 // Search cursors in the shape x.com sends: a shared head, then the oldest
 // tweet's id inside the first 64 characters, then a page counter after them.
 // At the end of results only the counter moves.
