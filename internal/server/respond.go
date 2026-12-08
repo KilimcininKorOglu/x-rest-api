@@ -24,13 +24,24 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 // writeData wraps a successful payload as {"data": ...}.
 func writeData(w http.ResponseWriter, data any) {
-	writeJSON(w, http.StatusOK, map[string]any{"data": data})
+	writeJSON(w, http.StatusOK, map[string]any{"data": listOrValue(data)})
+}
+
+// listOrValue turns a nil slice into an empty one of the same type, so an empty
+// list is written as [] rather than null. Every other value passes unchanged; a
+// missing single object stays null.
+func listOrValue(data any) any {
+	rv := reflect.ValueOf(data)
+	if rv.Kind() == reflect.Slice && rv.IsNil() {
+		return reflect.MakeSlice(rv.Type(), 0, 0).Interface()
+	}
+	return data
 }
 
 // writeDataCursor wraps a payload as {"data": ...} plus a top-level "next_cursor"
 // when one is present, so paginated reads can be stepped manually.
 func writeDataCursor(w http.ResponseWriter, data any, cursor string) {
-	body := map[string]any{"data": data}
+	body := map[string]any{"data": listOrValue(data)}
 	if cursor != "" {
 		body["next_cursor"] = cursor
 	}
