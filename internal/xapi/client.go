@@ -860,6 +860,21 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 	return paginate(c, "ListOwnerships", vars, parseListsTimeline, listKey, count, cursor)
 }
 
+// ListMemberships returns the lists a user is a member of (ListMemberships).
+// x.com fills about a fifth of the page size it is sent (measured: 3 gave 0-1
+// lists, 20 gave 2, 100 gave 18-24), and two empty pages end the paging, so
+// every page asks for pageSize and the result is cut to count.
+// A list's is_member does not describe this user: x.com reports false for lists
+// the user is on.
+func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]List, string, error) {
+	uid, err := c.resolveUID(handle)
+	if err != nil {
+		return nil, "", err
+	}
+	vars := map[string]any{"userId": uid, "count": pageSize}
+	return paginate(c, "ListMemberships", vars, parseListsTimeline, listKey, count, cursor)
+}
+
 // SearchCommunities returns the raw community search page for a keyword and the
 // next page cursor (empty on the last page). A non-empty cursor is passed through
 // unchanged as the cursor variable.

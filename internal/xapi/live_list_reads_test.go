@@ -30,6 +30,27 @@ func TestLiveListSubscribersAndOwnerships(t *testing.T) {
 	}
 }
 
+// TestLiveListMemberships checks the lists jack and elonmusk are on come back
+// parsed and that a small count is filled too: x.com fills only part of the page
+// size it is sent, and a page of 3 came back empty for elonmusk. Run with:
+//
+//	go test -tags live -run TestLiveListMemberships -count=1 -v ./internal/xapi/
+func TestLiveListMemberships(t *testing.T) {
+	acct := loadLiveAccount(t)
+	c := NewClientFor(newLiveSession(t, acct), acct)
+	for _, h := range []string{liveHandle, "elonmusk"} {
+		for _, n := range []int{3, 30} {
+			lists, next, err := c.ListMemberships(h, n, "")
+			if err != nil {
+				t.Fatalf("ListMemberships(%s, %d): %v", h, n, err)
+			}
+			if len(lists) != n || lists[0].ID == "" || lists[0].Name == "" || next == "" {
+				t.Errorf("ListMemberships(%s, %d) = %d lists (first %+v), next %q; want %d parsed lists and a cursor", h, n, len(lists), first(lists), next, n)
+			}
+		}
+	}
+}
+
 func first[T any](s []T) any {
 	if len(s) == 0 {
 		return nil
