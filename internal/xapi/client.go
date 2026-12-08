@@ -311,22 +311,41 @@ func paginate[T any](
 	c *XClient, op string, variables map[string]any,
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
 ) ([]T, string, error) {
-	var out []T
-	cur := startCursor
-	single := startCursor != ""
-	empty := 0
-	for len(out) < count && empty < 2 {
+	fetch := func(cur string) (map[string]any, error) {
 		v := map[string]any{"count": minInt(count, pageSize)}
 		maps.Copy(v, variables)
 		if cur != "" {
 			v["cursor"] = cur
 		}
-		payload, err := c.call(op, v)
+		return c.call(op, v)
+	}
+	return pageThrough(fetch, parse, key, count, startCursor)
+}
+
+// pageThrough is the paging loop of paginate over a page fetcher. It stops at
+// count records, after two empty pages in a row, when no cursor comes, and when
+// x.com hands back a cursor this call already sent: that page repeats, and the
+// cursor would send a caller round in a loop, so it is returned as "" (the end).
+func pageThrough[T any](
+	fetch func(cursor string) (map[string]any, error),
+	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
+) ([]T, string, error) {
+	var out []T
+	cur := startCursor
+	single := startCursor != ""
+	sent := map[string]bool{}
+	empty := 0
+	for len(out) < count && empty < 2 {
+		sent[cur] = true
+		payload, err := fetch(cur)
 		if err != nil {
 			return nil, "", err
 		}
 		var recs []T
 		recs, cur = parse(payload)
+		if sent[cur] {
+			cur = ""
+		}
 		if len(recs) == 0 {
 			empty++
 		} else {
