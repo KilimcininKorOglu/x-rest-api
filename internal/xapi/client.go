@@ -783,6 +783,12 @@ func (c *XClient) VerifiedFollowers(handle string, count int, cursor string) ([]
 	return c.userGraph("BlueVerifiedFollowers", handle, count, cursor)
 }
 
+// FollowersYouKnow returns the followers of a user that the client's account
+// follows, so two accounts get different lists for the same user.
+func (c *XClient) FollowersYouKnow(handle string, count int, cursor string) ([]XUser, string, error) {
+	return c.userGraph("FollowersYouKnow", handle, count, cursor)
+}
+
 func (c *XClient) Subscriptions(handle string, count int, cursor string) ([]XUser, string, error) {
 	return c.userGraph("UserCreatorSubscriptions", handle, count, cursor)
 }

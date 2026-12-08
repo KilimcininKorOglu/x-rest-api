@@ -118,6 +118,19 @@ func (s *Server) mutedAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// followersYouKnow serves GET /v1/users/{handle}/followers-you-know: the user's
+// followers that the pinned account follows (FollowersYouKnow). It is
+// account-scoped, because the list depends on the account that reads it.
+func (s *Server) followersYouKnow(w http.ResponseWriter, r *http.Request) {
+	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
+	s.serveRead(w, r, true, "FollowersYouKnow", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return s.rawUID(c, "FollowersYouKnow", handle, cursor, count)
+		}
+		return asRead(c.FollowersYouKnow(handle, count, cursor))
+	})
+}
+
 // userArticles serves GET /v1/users/{handle}/articles: a user's long-form
 // Articles. It is account-scoped for both lifecycles, because x.com's
 // ArticleEntitiesSlice only returns the authenticated account's own Articles; pin

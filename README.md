@@ -91,6 +91,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/followers`               | followers                                                                         |
 | `/v1/users/{handle}/following`               | following                                                                         |
 | `/v1/users/{handle}/verified-followers`      | verified (blue) followers                                                         |
+| `/v1/users/{handle}/followers-you-know`      | followers that your account follows (account-scoped)                              |
 | `/v1/users/{handle}/subscriptions`           | creators the user subscribes to                                                   |
 | `/v1/users/{handle}/lists`                   | lists a user owns                                                                 |
 | `/v1/users/{handle}/lists/memberships`       | lists a user is a member of (`is_member` there does not describe this user)       |
