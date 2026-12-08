@@ -1,11 +1,15 @@
 package apiv2
 
-import "x-rest-api/internal/xapi"
+import (
+	"time"
+
+	"x-rest-api/internal/xapi"
+)
 
 // TweetObject renders a tweet into a v2 object holding only the selected fields.
 // id/text/edit_history_tweet_ids are always present (v2 default set). Fields with
-// no source value in our model (reply_settings,
-// context_annotations, note_tweet, non_public_metrics, ...) are accepted in the
+// no source value in our model (context_annotations, note_tweet,
+// non_public_metrics, ...) are accepted in the
 // parameter but never emitted, since the upstream data does not carry them.
 // attachments (media_keys) is likewise omitted: x.com's parsed media does not
 // expose a stable media_key to key includes.media on.
@@ -21,6 +25,45 @@ func TweetObject(t xapi.Tweet, sel Selection) map[string]any {
 	setTweetReferences(out, t, f)
 	setTweetEntities(out, t, f)
 	setTweetGeo(out, t, f)
+	setTweetControls(out, t, f)
+	return out
+}
+
+// v2ReplySettings is the X API v2 reply_settings value set. A policy x.com
+// names outside it (MyNetwork, for example) has no v2 value and is left out.
+var v2ReplySettings = map[string]bool{
+	"everyone": true, "mentionedUsers": true, "following": true, "subscribers": true, "verified": true,
+}
+
+// setTweetControls fills edit_controls and reply_settings, both X API v2
+// tweet fields, when tweet.fields asks for them and the value is known.
+func setTweetControls(out map[string]any, t xapi.Tweet, f map[string]bool) {
+	if f["edit_controls"] {
+		if ec := editControls(t.EditControl); len(ec) > 0 {
+			out["edit_controls"] = ec
+		}
+	}
+	if v2ReplySettings[t.ReplySettings] {
+		set(out, f, "reply_settings", t.ReplySettings)
+	}
+}
+
+// editControls builds the v2 edit_controls object, leaving out unknown values.
+// editable_until takes the v2 millisecond ISO 8601 form.
+func editControls(ec *xapi.EditControl) map[string]any {
+	if ec == nil {
+		return nil
+	}
+	out := map[string]any{}
+	if ec.IsEditEligible != nil {
+		out["is_edit_eligible"] = *ec.IsEditEligible
+	}
+	if until, err := time.Parse(time.RFC3339, ec.EditableUntil); err == nil {
+		out["editable_until"] = until.UTC().Format(v2Layout)
+	}
+	if ec.EditsRemaining != nil {
+		out["edits_remaining"] = *ec.EditsRemaining
+	}
 	return out
 }
 

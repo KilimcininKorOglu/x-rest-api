@@ -2,6 +2,7 @@ package apiv2
 
 import (
 	"net/url"
+	"reflect"
 	"testing"
 
 	"x-rest-api/internal/xapi"
@@ -147,6 +148,48 @@ func TestTweetObjectPossiblySensitive(t *testing.T) {
 	}
 }
 
+// TestTweetObjectEditControls checks the X API v2 edit_controls field: emitted
+// only when tweet.fields names it, with is_edit_eligible, editable_until in the
+// v2 millisecond ISO 8601 form and edits_remaining (0 included), and left out
+// when the tweet carries no edit data.
+func TestTweetObjectEditControls(t *testing.T) {
+	yes, zero := true, 0
+	tw := xapi.Tweet{RestID: "12", Text: "x", EditControl: &xapi.EditControl{
+		EditTweetIDs: []string{"11", "12"}, EditableUntil: "2023-11-14T22:13:20Z", EditsRemaining: &zero, IsEditEligible: &yes,
+	}}
+	got := TweetObject(tw, parseFrom(t, "tweet.fields=edit_controls"))["edit_controls"]
+	want := map[string]any{"is_edit_eligible": true, "editable_until": "2023-11-14T22:13:20.000Z", "edits_remaining": 0}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("edit_controls = %v; want %v", got, want)
+	}
+	if _, ok := TweetObject(tw, parseFrom(t, ""))["edit_controls"]; ok {
+		t.Error("edit_controls emitted without being selected")
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "13", Text: "y"}, parseFrom(t, "tweet.fields=edit_controls"))["edit_controls"]; ok {
+		t.Error("edit_controls emitted for a tweet with no edit data")
+	}
+}
+
+// TestTweetObjectReplySettings checks reply_settings is emitted only when
+// tweet.fields names it and only with a value of the X API v2 set (everyone,
+// mentionedUsers, following, subscribers, verified).
+func TestTweetObjectReplySettings(t *testing.T) {
+	sel := parseFrom(t, "tweet.fields=reply_settings")
+	for _, v := range []string{"everyone", "mentionedUsers", "following", "subscribers", "verified"} {
+		if got := TweetObject(xapi.Tweet{RestID: "1", Text: "x", ReplySettings: v}, sel)["reply_settings"]; got != v {
+			t.Errorf("reply_settings = %v; want %s", got, v)
+		}
+	}
+	for _, v := range []string{"MyNetwork", ""} {
+		if got, ok := TweetObject(xapi.Tweet{RestID: "1", Text: "x", ReplySettings: v}, sel)["reply_settings"]; ok {
+			t.Errorf("reply_settings = %v emitted for %q, which has no v2 value", got, v)
+		}
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "1", Text: "x", ReplySettings: "following"}, parseFrom(t, ""))["reply_settings"]; ok {
+		t.Error("reply_settings emitted without being selected")
+	}
+}
+
 // TestTweetObjectPromoted checks the ad extensions follow the rule of the other
 // extensions: emitted only when tweet.fields names them and the tweet is an ad.
 func TestTweetObjectPromoted(t *testing.T) {
@@ -185,8 +228,8 @@ func TestTweetObjectIsAI(t *testing.T) {
 
 func TestTweetObjectUnknownFieldIgnored(t *testing.T) {
 	tw := xapi.Tweet{RestID: "1", Text: "x"}
-	obj := TweetObject(tw, parseFrom(t, "tweet.fields=reply_settings,context_annotations"))
-	if _, ok := obj["reply_settings"]; ok {
+	obj := TweetObject(tw, parseFrom(t, "tweet.fields=non_public_metrics,context_annotations"))
+	if _, ok := obj["non_public_metrics"]; ok {
 		t.Error("field with no source value must not be emitted")
 	}
 	if len(obj) != 3 {

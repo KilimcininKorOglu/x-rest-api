@@ -173,7 +173,12 @@ x.com placed the tweet in a timeline as an ad, `viewer_liked`,
 (pin one with `X-Account`; absent on guest-token reads), `possibly_sensitive`
 when x.com marks the tweet as possibly sensitive (x.com sends it only on tweets
 with media or links; on `/2` it is the standard `tweet.fields=possibly_sensitive`),
-and richer profile fields. Endpoints marked "raw GQL" have
+`edit_control` (`edit_tweet_ids` oldest first, `editable_until`,
+`edits_remaining`, `is_edit_eligible`; on `/2` the standard
+`tweet.fields=edit_controls`), `reply_settings` with the X API v2 value of who can
+reply (`everyone`, `mentionedUsers`, `following`, `subscribers` or `verified`; a
+policy with no v2 value keeps x.com's name on `/v1` and is left out on `/2`;
+absent when the tweet came from the FxTwitter fallback), and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a

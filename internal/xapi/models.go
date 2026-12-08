@@ -88,6 +88,13 @@ type Tweet struct {
 	// x.com sends it only on tweets with media or links, so it is nil on a plain
 	// text tweet. It describes the tweet, not the account that served the read.
 	PossiblySensitive *bool `json:"possibly_sensitive,omitempty"`
+	// EditControl is the tweet's edit history and edit window (edit_control).
+	EditControl *EditControl `json:"edit_control,omitempty"`
+	// ReplySettings says who can reply, as an X API v2 reply_settings value
+	// (everyone, mentionedUsers, following, subscribers, verified); a policy
+	// with no v2 value keeps x.com's name. Empty when the source carries no
+	// reply information (FxTwitter).
+	ReplySettings string `json:"reply_settings,omitempty"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

@@ -344,6 +344,26 @@
         },
         "type": "object"
       },
+      "EditControl": {
+        "properties": {
+          "edit_tweet_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "editable_until": {
+            "type": "string"
+          },
+          "edits_remaining": {
+            "type": "integer"
+          },
+          "is_edit_eligible": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Error": {
         "properties": {
           "error": {
@@ -941,6 +961,9 @@
           "created_at": {
             "type": "string"
           },
+          "edit_control": {
+            "$ref": "#/components/schemas/EditControl"
+          },
           "hashtags": {
             "items": {
               "type": "string"
@@ -1006,6 +1029,9 @@
           },
           "reply_count": {
             "type": "integer"
+          },
+          "reply_settings": {
+            "type": "string"
           },
           "rest_id": {
             "type": "string"
