@@ -355,18 +355,13 @@ func buildGraphQLRequest(s OpSpec, op string, v map[string]any) (*http.Request, 
 // paginate follows the bottom cursor until it has count records (or runs dry),
 // then dedups by rest_id preserving order (cursors overlap by one). It starts
 // from startCursor and returns the trailing cursor. When startCursor is non-empty
-// it fetches a SINGLE page, so callers can step pagination manually.
+// it fetches a SINGLE page, so callers can step pagination manually. Every record
+// of the pages read is returned, so the result can hold more than count.
 func paginate[T any](
 	c *XClient, op string, variables map[string]any,
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
 ) ([]T, string, error) {
-	return pageThrough(opFetcher(c, op, variables, count), parse, key, count, startCursor, endRule(op))
-}
-
-// opFetcher returns the page fetch of paginate: the op with variables, a page
-// size of count (at most pageSize) unless variables set one, and the cursor.
-func opFetcher(c *XClient, op string, variables map[string]any, count int) func(string) (map[string]any, error) {
-	return func(cur string) (map[string]any, error) {
+	fetch := func(cur string) (map[string]any, error) {
 		v := map[string]any{"count": minInt(count, pageSize)}
 		maps.Copy(v, variables)
 		if cur != "" {
@@ -374,6 +369,7 @@ func opFetcher(c *XClient, op string, variables map[string]any, count int) func(
 		}
 		return c.call(op, v)
 	}
+	return pageThrough(fetch, parse, key, count, startCursor, endRule(op))
 }
 
 // endRule returns the op's own end-of-results test, or nil when it has none.
@@ -393,30 +389,19 @@ func searchEnded(sent, next string) bool {
 	return p > 0 && sent[:p] == next[:p]
 }
 
-// pageThrough is the paging loop of paginate over a page fetcher: collectPages,
-// then dedup trimmed to count.
-func pageThrough[T any](
-	fetch func(cursor string) (map[string]any, error),
-	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
-	ended func(sent, next string) bool,
-) ([]T, string, error) {
-	out, cur, err := collectPages(fetch, parse, count, startCursor, ended)
-	if err != nil {
-		return nil, "", err
-	}
-	return dedup(out, key, count), cur, nil
-}
-
-// collectPages reads pages and returns every record they hold. It stops at
+// pageThrough is the paging loop of paginate over a page fetcher. It stops at
 // count records, after two empty pages in a row, when no cursor comes, and when
 // x.com hands back a cursor this call already sent: that page repeats, and the
 // cursor would send a caller round in a loop, so it is returned as "" (the end).
 // A non-nil ended marks the end of an op's results by the cursor just sent and
 // the one that came back; that page's records repeat the last page, so they are
-// dropped and the cursor is returned as "". With a start cursor it reads one page.
-func collectPages[T any](
+// dropped and the cursor is returned as "". It returns every record of the
+// pages read, never cut to count: the cursor points past the last page, so a
+// cut would hide the rest of that page from a caller that follows it (x.com
+// sent about 20 tweets and 70 followers for a page of 7).
+func pageThrough[T any](
 	fetch func(cursor string) (map[string]any, error),
-	parse func(map[string]any) ([]T, string), count int, startCursor string,
+	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
 	ended func(sent, next string) bool,
 ) ([]T, string, error) {
 	var out []T
@@ -449,11 +434,11 @@ func collectPages[T any](
 			break
 		}
 	}
-	return out, cur, nil
+	return dedup(out, key), cur, nil
 }
 
-// dedup removes repeated records by key, preserving order, and trims to count.
-func dedup[T any](in []T, key func(T) string, count int) []T {
+// dedup removes repeated records by key, preserving order.
+func dedup[T any](in []T, key func(T) string) []T {
 	seen := map[string]bool{}
 	out := make([]T, 0, len(in))
 	for _, x := range in {
@@ -463,9 +448,6 @@ func dedup[T any](in []T, key func(T) string, count int) []T {
 		}
 		seen[k] = true
 		out = append(out, x)
-	}
-	if len(out) > count {
-		out = out[:count]
 	}
 	return out
 }
@@ -883,9 +865,7 @@ func (c *XClient) UserLists(handle string, count int, cursor string) ([]List, st
 // x.com fills about a fifth of the page size it is sent (measured: 3 gave 0-1
 // lists, 20 gave 2, 100 gave 18-24), and two empty pages end the paging, so
 // every page asks for pageSize. A call without a cursor reads pages until it
-// has count lists; a call with a cursor reads one page. Every list of the pages
-// read is returned: the cursor points past the last page, so a cut would skip
-// the rest of that page.
+// has count lists; a call with a cursor reads one page.
 // A list's is_member does not describe this user: x.com reports false for lists
 // the user is on.
 func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]List, string, error) {
@@ -894,11 +874,7 @@ func (c *XClient) ListMemberships(handle string, count int, cursor string) ([]Li
 		return nil, "", err
 	}
 	vars := map[string]any{"userId": uid, "count": pageSize}
-	lists, next, err := collectPages(opFetcher(c, "ListMemberships", vars, count), parseListsTimeline, count, cursor, nil)
-	if err != nil {
-		return nil, "", err
-	}
-	return dedup(lists, listKey, len(lists)), next, nil
+	return paginate(c, "ListMemberships", vars, parseListsTimeline, listKey, count, cursor)
 }
 
 // SearchCommunities returns the raw community search page for a keyword and the

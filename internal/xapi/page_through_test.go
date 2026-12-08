@@ -87,6 +87,20 @@ func TestPageThroughKeepsAFreshCursor(t *testing.T) {
 	}
 }
 
+// TestPageThroughReturnsWholePages checks a page holding more records than count
+// comes back whole, with and without a start cursor: the cursor returned points
+// past that page, so a cut would hide its last records from a caller that
+// follows the cursor (x.com sent about 70 followers for a page of 7).
+func TestPageThroughReturnsWholePages(t *testing.T) {
+	for _, start := range []string{"", "C0"} {
+		f := &fakePages{pages: map[string]map[string]any{start: page("C1", "a", "b", "c", "d", "e")}}
+		recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 2, start, nil)
+		if err != nil || f.calls != 1 || cur != "C1" || !slices.Equal(recs, []string{"a", "b", "c", "d", "e"}) {
+			t.Errorf("start %q: got %v, cursor %q, %d calls, err %v; want [a b c d e], cursor C1, 1 call", start, recs, cur, f.calls, err)
+		}
+	}
+}
+
 // Search cursors in the shape x.com sends: a shared head, then the oldest
 // tweet's id inside the first 64 characters, then a page counter after them.
 // At the end of results only the counter moves.

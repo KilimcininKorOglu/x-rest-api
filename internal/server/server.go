@@ -81,7 +81,7 @@ type apiRoute struct {
 
 // countParams documents the shared ?count=/?cursor=/?raw= queries on list endpoints.
 var countParams = []openapi.Param{
-	{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+	{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 	{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page. The response carries next_cursor."},
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header)."},
@@ -179,7 +179,7 @@ func searchParams(withProduct bool) []openapi.Param {
 		openapi.Param{Name: "quoted_tweet_id", In: "query", Type: "string", Desc: "quoted_tweet_id: (tweets quoting this tweet)."},
 		openapi.Param{Name: "since_id", In: "query", Type: "string", Desc: "since_id: (tweets after this tweet id)."},
 		openapi.Param{Name: "max_id", In: "query", Type: "string", Desc: "max_id: (tweets up to this tweet id)."},
-		openapi.Param{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+		openapi.Param{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 		openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page."},
 		openapi.Param{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response."},
 		openapi.Param{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header)."},
@@ -262,7 +262,7 @@ func (s *Server) v1Routes() []apiRoute {
 		usersList("/v1/lists/{id}/members", "List members", s.readUsersID("id", "ListMembers", "listId", (*xapi.XClient).ListMembers)),
 		usersList("/v1/lists/{id}/subscribers", "List subscribers", s.readUsersID("id", "ListSubscribers", "listId", (*xapi.XClient).ListSubscribers)),
 		with(route("GET", "/v1/users/{handle}/lists", "Lists a user owns", []xapi.List{}, countParams), s.userLists),
-		with(route("GET", "/v1/users/{handle}/lists/memberships", "Lists a user is a member of. Without a cursor, pages are read until count lists; with a cursor, one page (about 20 lists). Every list of the pages read is returned, so following next_cursor skips none. is_member does not describe this user", []xapi.List{}, countParams), s.userListMemberships),
+		with(route("GET", "/v1/users/{handle}/lists/memberships", "Lists a user is a member of (a page holds about 20 lists; is_member does not describe this user)", []xapi.List{}, countParams), s.userListMemberships),
 		writeRoute(route("POST", "/v1/lists", "Create a list", map[string]any{}, nil), createListBody{}, 201, s.createList),
 		writeRoute(route("PATCH", "/v1/lists/{id}", "Update a list's name/description/visibility", writeOK, nil), updateListBody{}, 200, s.updateList),
 		writeRoute(route("DELETE", "/v1/lists/{id}", "Delete a list", writeOK, nil), nil, 200, s.deleteList),
@@ -286,14 +286,14 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/communities/{id}", "Community info (raw)", map[string]any{}, rawOnlyParams), s.communityInfo),
 		with(route("GET", "/v1/trends", "Trends by category (raw)", map[string]any{}, []openapi.Param{
 			{Name: "category", In: "query", Type: "string", Desc: "trending | news | sport | entertainment, or a literal timeline id (default trending)."},
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.trends),
 		with(route("GET", "/v1/trends/sidebar", "Personalized \"What's happening\" trends (ExploreSidebar)", []xapi.Trend{}, rawOnlyParams), s.sidebarTrends),
 		with(route("GET", "/v1/explore", "Explore \"For You\" trends, incl. AI news stories (ExplorePage)", []xapi.Trend{}, countParams), s.explore),
 		with(route("GET", "/v1/analytics/overview", "Your account analytics overview (account-scoped)", xapi.AccountAnalytics{}, analyticsParams), s.accountAnalytics),
 		with(route("GET", "/v1/notifications", "Notifications timeline (raw, account-scoped)", map[string]any{}, []openapi.Param{
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.notifications),
 		with(route("GET", "/v1/spaces/live", "Live Spaces from your network (account-scoped)", []xapi.LiveSpace{}, nil), s.liveSpaces),
@@ -332,7 +332,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/bookmarks/folders/{id}", "Tweets in a bookmark folder (account-scoped)", s.bookmarkFolderTweets),
 		list("/v1/bookmarks", "Bookmarks (account-scoped)", s.bookmarks),
 		with(route("GET", "/v1/home", "Home feed (account-scoped)", tweets, []openapi.Param{
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "chronological", In: "query", Type: "boolean", Desc: "true for the Following (latest) feed."},
 			{Name: "latest", In: "query", Type: "boolean", Desc: "Alias of chronological."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page."},
@@ -340,20 +340,20 @@ func (s *Server) v1Routes() []apiRoute {
 		}), s.home),
 		with(route("GET", "/v1/suggestions", "Who-to-follow recommendations (account-scoped)", []xapi.XUser{}, []openapi.Param{
 			{Name: "creator_only", In: "query", Type: "boolean", Desc: "Limit to creators."},
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.suggestions),
 		with(route("GET", "/v1/blocks", "Blocked accounts (account-scoped)", []xapi.XUser{}, []openapi.Param{
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.blockedAccounts),
 		with(route("GET", "/v1/mutes", "Muted accounts (account-scoped)", []xapi.XUser{}, []openapi.Param{
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.mutedAccounts),
 		with(route("GET", "/v1/account/me", "Your own profile (account-scoped)", xapi.XUser{}, rawOnlyParams), s.accountMe),
 		with(route("GET", "/v1/lists", "Your own lists (account-scoped)", []xapi.List{}, []openapi.Param{
-			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 40, max 200)."},
+			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
 		}), s.ownLists),
 		with(route("GET", "/v1/analytics", "Account analytics overview (account-scoped)", map[string]any{}, []openapi.Param{

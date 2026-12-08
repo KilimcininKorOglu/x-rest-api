@@ -1991,7 +1991,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -2063,7 +2063,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -2222,7 +2222,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -2594,7 +2594,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -2814,7 +2814,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -2912,7 +2912,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -3010,7 +3010,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -3108,7 +3108,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -3621,7 +3621,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -3826,7 +3826,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -4191,7 +4191,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -4598,7 +4598,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -5151,7 +5151,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -5249,7 +5249,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -5391,7 +5391,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -5524,7 +5524,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -6065,7 +6065,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -6443,7 +6443,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -6821,7 +6821,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -7101,7 +7101,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -7182,7 +7182,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -7706,7 +7706,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -8057,7 +8057,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -8404,7 +8404,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -8772,7 +8772,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -9510,7 +9510,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -9617,7 +9617,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10021,7 +10021,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10119,7 +10119,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10217,7 +10217,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10374,7 +10374,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10472,7 +10472,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10570,7 +10570,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10641,7 +10641,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Lists a user is a member of. Without a cursor, pages are read until count lists; with a cursor, one page (about 20 lists). Every list of the pages read is returned, so following next_cursor skips none. is_member does not describe this user",
+        "summary": "Lists a user is a member of (a page holds about 20 lists; is_member does not describe this user)",
         "tags": [
           "Users"
         ]
@@ -10668,7 +10668,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10766,7 +10766,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -10986,7 +10986,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11084,7 +11084,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11182,7 +11182,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11351,7 +11351,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11517,7 +11517,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
@@ -11615,7 +11615,7 @@
             }
           },
           {
-            "description": "Items to return (default 40, max 200).",
+            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
             "in": "query",
             "name": "count",
             "required": false,
