@@ -117,7 +117,9 @@ func (c *XClient) mediaMultipart(op string, fields map[string]string, media []by
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	for k, v := range fields {
-		_ = mw.WriteField(k, v)
+		if err := mw.WriteField(k, v); err != nil {
+			return nil, fmt.Errorf("%s: field %s: %w", op, k, err)
+		}
 	}
 	fw, err := mw.CreateFormFile("media", "blob")
 	if err != nil {
@@ -192,9 +194,19 @@ func (c *XClient) doUpload(op string, req *http.Request) (map[string]any, error)
 			Code: code, Msg: msg, HTML: isHTMLBlock(resp.Header, body),
 		}
 	}
+	return decodeUpload(op, body)
+}
+
+// decodeUpload decodes a successful upload reply. An empty body (APPEND answers
+// 204) is no data; a body that is not JSON is an error, because the caller would
+// otherwise go on without the media id it expects.
+func decodeUpload(op string, body []byte) (map[string]any, error) {
+	if len(body) == 0 {
+		return nil, nil
+	}
 	var out map[string]any
-	if len(body) > 0 {
-		_ = json.Unmarshal(body, &out)
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("%s: decode %.80q: %w", op, body, err)
 	}
 	return out, nil
 }
