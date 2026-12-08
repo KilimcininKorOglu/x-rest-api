@@ -764,6 +764,12 @@
       },
       "Poll": {
         "properties": {
+          "card_name": {
+            "type": "string"
+          },
+          "card_uri": {
+            "type": "string"
+          },
           "finished": {
             "type": "boolean"
           },
@@ -772,6 +778,9 @@
               "$ref": "#/components/schemas/PollOption"
             },
             "type": "array"
+          },
+          "selected_choice": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1228,6 +1237,14 @@
           },
           "new_password": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "pollVoteBody": {
+        "properties": {
+          "choice": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -8797,6 +8814,75 @@
           }
         ],
         "summary": "Remove a like",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/vote": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pollVoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Poll"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Vote in a tweet's poll (choice is the 1-based option number)",
         "tags": [
           "Tweets"
         ]

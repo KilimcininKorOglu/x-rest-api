@@ -198,6 +198,7 @@ specific account):
 | `DELETE /v1/tweets/{id}`                  | none                                                                             | delete a tweet                                                    |
 | `POST /v1/tweets/{id}/like`               | none                                                                             | like a tweet                                                      |
 | `POST /v1/tweets/{id}/unlike`             | none                                                                             | remove a like                                                     |
+| `POST /v1/tweets/{id}/vote`               | `{"choice": 2}`                                                                  | vote in the tweet's poll; `choice` is the 1-based option number   |
 | `POST /v1/tweets/{id}/retweet`            | none                                                                             | repost a tweet                                                    |
 | `DELETE /v1/tweets/{id}/retweet`          | none                                                                             | remove a repost                                                   |
 | `POST /v1/tweets/{id}/bookmark`           | none                                                                             | bookmark a tweet                                                  |

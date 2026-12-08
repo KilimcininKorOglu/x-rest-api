@@ -198,10 +198,10 @@ func parseCard(card map[string]any) *Card {
 	if name == "" {
 		return nil
 	}
-	bv := bindingValues(legacy)
 	if strings.Contains(name, "poll") {
-		return &Card{Type: "poll", Poll: parsePoll(bv)}
+		return &Card{Type: "poll", Poll: parsePollCard(card)}
 	}
+	bv := bindingValues(legacy)
 	return &Card{
 		Type:        name,
 		Title:       bindingString(bv, "title"),
@@ -211,7 +211,11 @@ func parseCard(card map[string]any) *Card {
 }
 
 // bindingValues flattens card.legacy.binding_values ([]{key,value}) into a map.
+// REST card replies (the poll vote answer) already key the values by name.
 func bindingValues(legacy map[string]any) map[string]any {
+	if keyed := asMap(legacy["binding_values"]); keyed != nil {
+		return keyed
+	}
 	out := map[string]any{}
 	for _, b := range asSlice(legacy["binding_values"]) {
 		bm := asMap(b)
@@ -241,9 +245,31 @@ func cardURL(bv map[string]any, legacy map[string]any) string {
 	return asString(legacy["url"])
 }
 
-// parsePoll reads choiceN_label/choiceN_count bindings into a Poll.
+// parsePollCard reads a poll card in either shape: a GraphQL tweet card
+// ({rest_id, legacy: {name, url, binding_values}}) or the REST card the vote
+// answer carries ({name, url, binding_values}). The card URI is card://<id>.
+func parsePollCard(card map[string]any) *Poll {
+	legacy := asMap(card["legacy"])
+	if legacy == nil {
+		legacy = card
+	}
+	p := parsePoll(bindingValues(legacy))
+	p.CardName = asString(legacy["name"])
+	p.CardURI = asString(card["rest_id"])
+	if p.CardURI == "" {
+		p.CardURI = asString(legacy["url"])
+	}
+	return p
+}
+
+// parsePoll reads choiceN_label/choiceN_count bindings into a Poll, and the
+// account's own vote from selected_choice, which x.com sends only once the
+// account has voted.
 func parsePoll(bv map[string]any) *Poll {
 	p := &Poll{Finished: bindingBool(bv, "counts_are_final")}
+	if n, err := strconv.Atoi(bindingString(bv, "selected_choice")); err == nil {
+		p.SelectedChoice = n
+	}
 	for i := 1; i <= 4; i++ {
 		label := bindingString(bv, "choice"+strconv.Itoa(i)+"_label")
 		if label == "" {

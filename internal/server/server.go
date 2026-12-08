@@ -342,6 +342,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/tweets/{id}", "Delete a tweet", writeOK, nil), nil, 200, s.deleteTweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/like", "Like a tweet", writeOK, nil), nil, 200, s.likeTweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/unlike", "Remove a like", writeOK, nil), nil, 200, s.unlikeTweet),
+		writeRoute(route("POST", "/v1/tweets/{id}/vote", "Vote in a tweet's poll (choice is the 1-based option number)", xapi.Poll{}, nil), pollVoteBody{}, 200, s.voteTweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/retweet", "Repost a tweet", writeOK, nil), nil, 201, s.retweet),
 		writeRoute(route("DELETE", "/v1/tweets/{id}/retweet", "Remove a repost", writeOK, nil), nil, 200, s.unretweet),
 		writeRoute(route("POST", "/v1/tweets/{id}/bookmark", "Bookmark a tweet", writeOK, nil), nil, 201, s.createBookmark),

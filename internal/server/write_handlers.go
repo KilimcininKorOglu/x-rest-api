@@ -130,6 +130,39 @@ func (s *Server) likeTweet(w http.ResponseWriter, r *http.Request) {
 	writeData(w, map[string]string{"status": "liked"})
 }
 
+// pollVoteBody is the JSON body for POST /v1/tweets/{id}/vote: the 1-based
+// number of the poll option to vote for. x.com polls have two to four options.
+type pollVoteBody struct {
+	Choice int `json:"choice"`
+}
+
+// voteTweet votes in the poll attached to a tweet. A choice outside 1..4 is
+// refused before any account or upstream call; VotePoll then checks it against
+// the poll's real option count.
+func (s *Server) voteTweet(w http.ResponseWriter, r *http.Request) {
+	var body pollVoteBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if body.Choice < 1 || body.Choice > 4 {
+		writeError(w, http.StatusBadRequest, "choice must be the 1-based option number (1 to 4)")
+		return
+	}
+	acct, ok := s.writeGuard(w, r, "PollVote")
+	if !ok {
+		return
+	}
+	cli := s.clientFor(acct)
+	poll, err := cli.VotePoll(chi.URLParam(r, "id"), body.Choice)
+	s.pool.Observe(acct.ID, "PollVote", cli.RateLimit())
+	if err != nil {
+		s.failWrite(w, r, acct.ID, "PollVote", err)
+		return
+	}
+	writeData(w, poll)
+}
+
 func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
 	acct, ok := s.writeGuard(w, r, "CreateRetweet")
 	if !ok {

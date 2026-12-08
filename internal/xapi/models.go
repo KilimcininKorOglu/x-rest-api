@@ -137,10 +137,15 @@ type Card struct {
 	Poll        *Poll  `json:"poll,omitempty"`
 }
 
-// Poll is a poll card's options and state.
+// Poll is a poll card's options and state. CardURI and CardName identify the
+// card a vote is sent to; SelectedChoice is the signed-in account's 1-based
+// vote, 0 when it has not voted.
 type Poll struct {
-	Options  []PollOption `json:"options"`
-	Finished bool         `json:"finished"`
+	Options        []PollOption `json:"options"`
+	Finished       bool         `json:"finished"`
+	CardURI        string       `json:"card_uri,omitempty"`
+	CardName       string       `json:"card_name,omitempty"`
+	SelectedChoice int          `json:"selected_choice,omitempty"`
 }
 
 // PollOption is one poll choice and its vote count.
