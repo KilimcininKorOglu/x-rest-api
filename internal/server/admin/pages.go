@@ -579,8 +579,14 @@ func boundAccount(r *http.Request) (*int64, error) {
 	return &id, nil
 }
 
+// atoi reads a numeric query value for the log pager. An absent, non-numeric or
+// out-of-range value is 0, which the callers clamp to page 1 or the default page
+// size, so a hand-edited query string still shows the first page.
 func atoi(s string) int {
-	n, _ := strconv.Atoi(s)
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0
+	}
 	return n
 }
 
