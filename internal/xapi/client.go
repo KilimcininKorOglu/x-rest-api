@@ -550,6 +550,12 @@ func (c *XClient) BlockedAccounts(count int, cursor string) ([]XUser, string, er
 	return paginate(c, "BlockedAccountsAll", map[string]any{}, parseTimelineUsers, userKey, count, cursor)
 }
 
+// MutedAccounts lists the authenticated account's muted users (MutedAccounts).
+// It is account-scoped, so it takes no target id.
+func (c *XClient) MutedAccounts(count int, cursor string) ([]XUser, string, error) {
+	return paginate(c, "MutedAccounts", map[string]any{}, parseTimelineUsers, userKey, count, cursor)
+}
+
 // Me returns the authenticated account's own profile (Viewer). It is
 // account-scoped.
 func (c *XClient) Me() (*XUser, error) {

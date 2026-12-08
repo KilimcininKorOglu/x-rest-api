@@ -5,31 +5,50 @@ package xapi
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
+	"time"
 
 	http "github.com/bogdanfinn/fhttp"
 )
 
-// TestLiveMute verifies Mute/Unmute without disturbing the account's real state:
-// it reads the target's initial mute state, mutes, then unmutes only when we were
-// not already muting. Run with:
+// TestLiveMute verifies Mute/Unmute and the MutedAccounts list without
+// disturbing the account's real state: it reads the target's initial mute
+// state, mutes, and unmutes only when we were not already muting. When the
+// target starts unmuted, the list must lack it before the mute and hold it
+// after. Run with:
 //
 //	go test -tags live -run TestLiveMute -count=1 -v ./internal/xapi/
 func TestLiveMute(t *testing.T) {
 	acct := loadLiveAccount(t)
 	c := NewClientFor(newLiveSession(t, acct), acct)
 	const target = "jack"
+	uid, err := c.resolveUID(target)
+	if err != nil {
+		t.Fatalf("resolve %s: %v", target, err)
+	}
 
 	before, err := liveIsMuting(c, target)
 	if err != nil {
 		t.Fatalf("show(before): %v", err)
 	}
 	t.Logf("before: muting=%v", before)
+	if !before {
+		liveExpectMuted(t, c, uid, false)
+	}
 
 	if err := c.Mute(target); err != nil {
 		t.Fatalf("Mute: %v", err)
 	}
-	t.Log("Mute: OK")
+	if before {
+		t.Log("was already muting before the test; leaving the state unchanged")
+	} else {
+		t.Cleanup(func() {
+			if err := c.Unmute(target); err != nil {
+				t.Errorf("Unmute (cleanup): %v", err)
+			}
+		})
+	}
 
 	after, err := liveIsMuting(c, target)
 	if err != nil {
@@ -37,15 +56,29 @@ func TestLiveMute(t *testing.T) {
 	} else if !after {
 		t.Error("after mute: muting=false, want true")
 	}
+	liveExpectMuted(t, c, uid, true)
+}
 
-	if before {
-		t.Log("was already muting before the test; leaving the state unchanged")
-		return
+// liveExpectMuted reads MutedAccounts until uid's presence matches want, at
+// most three times, because the list can lag behind a mute.
+func liveExpectMuted(t *testing.T, c *XClient, uid string, want bool) {
+	t.Helper()
+	var got bool
+	for attempt := range 3 {
+		if attempt > 0 {
+			time.Sleep(2 * time.Second)
+		}
+		users, _, err := c.MutedAccounts(200, "")
+		if err != nil {
+			t.Fatalf("MutedAccounts: %v", err)
+		}
+		got = slices.ContainsFunc(users, func(u XUser) bool { return u.RestID == uid })
+		if got == want {
+			t.Logf("MutedAccounts: %d users, target listed=%v", len(users), got)
+			return
+		}
 	}
-	if err := c.Unmute(target); err != nil {
-		t.Fatalf("Unmute (cleanup): %v", err)
-	}
-	t.Log("Unmute: OK (restored: not muting)")
+	t.Errorf("MutedAccounts lists the target: %v, want %v", got, want)
 }
 
 // liveIsMuting reads relationship.source.muting from friendships/show.json.

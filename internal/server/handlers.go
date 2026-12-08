@@ -110,6 +110,14 @@ func (s *Server) blockedAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// mutedAccounts serves GET /v1/mutes: the account's muted users
+// (account-scoped, MutedAccounts).
+func (s *Server) mutedAccounts(w http.ResponseWriter, r *http.Request) {
+	s.serveRead(w, r, true, "MutedAccounts", func(c *xapi.XClient) (any, string, error) {
+		return asRead(c.MutedAccounts(countParam(r), cursorParam(r)))
+	})
+}
+
 // userArticles serves GET /v1/users/{handle}/articles: a user's long-form
 // Articles. It is account-scoped for both lifecycles, because x.com's
 // ArticleEntitiesSlice only returns the authenticated account's own Articles; pin

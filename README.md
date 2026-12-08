@@ -144,6 +144,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/affiliates`              | a user's business-profile affiliates                                              |
 | `/v1/suggestions?creator_only=`              | who-to-follow recommendations (account-scoped)                                    |
 | `/v1/blocks`                                 | blocked accounts (account-scoped)                                                 |
+| `/v1/mutes`                                  | muted accounts (account-scoped)                                                   |
 | `/v1/account/me`                             | your own profile (account-scoped)                                                 |
 | `/v1/lists`                                  | your own lists (account-scoped)                                                   |
 | `/v1/drafts`                                 | your saved draft tweets (raw GQL, account-scoped)                                 |
