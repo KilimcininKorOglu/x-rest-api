@@ -40,7 +40,8 @@ func TestSyndicationTokenRejectsNonNumeric(t *testing.T) {
 
 // TestSynUsable checks which syndication replies may stand for the requested
 // tweet. Measured live: for a retweet id the endpoint returns the original
-// tweet under its own id, so a reply whose id differs must be refused.
+// tweet under its own id, and for a long tweet it cuts the text and sends a
+// note_tweet holding only an id; both replies must be refused.
 func TestSynUsable(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -50,6 +51,8 @@ func TestSynUsable(t *testing.T) {
 		{"same id", `{"id_str":"1001"}`, true},
 		{"original of a retweet", `{"id_str":"900"}`, false},
 		{"empty reply", `{}`, false},
+		{"long tweet", `{"id_str":"1001","note_tweet":{"id":"Tm90ZTox"}}`, false},
+		{"null note", `{"id_str":"1001","note_tweet":null}`, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

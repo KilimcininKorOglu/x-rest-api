@@ -46,6 +46,6 @@ Kaynaklar şu sırayla denenir:
 
 İlk iki kaynak x.com'un kendi sunucularında kalır. FxTwitter sonda yer alır, çünkü sorguyu üçüncü bir tarafa gönderen tek kaynak odur.
 
-Embed endpoint'inin cevabı istenen tweeti karşılamıyorsa bu kaynak atlanır. Bir retweet id'si için endpoint asıl tweeti döndürür. Bu durumda cevabı guest kaynağı verir ve retweet'i döndürür.
+Embed endpoint'inin cevabı istenen tweeti karşılamıyorsa bu kaynak atlanır. Bir retweet id'si için endpoint asıl tweeti döndürür. Bu durumda cevabı guest kaynağı verir ve retweet'i döndürür. Uzun bir tweette endpoint metni keser. Bu durumda cevabı guest kaynağı tam metinle verir.
 
 Fallback ile `/v1/tweets/{id}` yanıtı `{tweet, replies: []}` olur. Çünkü kimlik bilgisi gerektirmeyen hiçbir kaynak yanıt zincirini sunmaz. Timeline'lar ve aramanın fallback'i yoktur: x.com bunları oturum açmamış bir istemciye sunmaz.

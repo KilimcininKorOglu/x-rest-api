@@ -75,6 +75,7 @@ type synTweet struct {
 	PossiblySensitive any    `json:"possibly_sensitive"` // any, so a non-boolean value is dropped, not a decode error
 	EditControl       any    `json:"edit_control"`
 	Conversation      any    `json:"conversation_control"`
+	NoteTweet         any    `json:"note_tweet"` // set on a long tweet, whose text the endpoint cuts
 	User              struct {
 		IDStr      string `json:"id_str"`
 		ScreenName string `json:"screen_name"`
@@ -102,14 +103,18 @@ func (s *Session) FetchTweetSyndication(id string) (*Tweet, error) {
 
 // synUsable reports whether a syndication reply can stand for the requested
 // tweet. For a retweet id the endpoint answers with the original tweet, whose
-// id differs and which carries no trace of the retweet, so such a reply is
-// refused and the public chain moves on to the guest tier.
+// id differs and which carries no trace of the retweet. For a long tweet it
+// cuts the text and sends only the id of the full note. Both replies are
+// refused, so the public chain moves on to the guest tier.
 func synUsable(id string, t synTweet) error {
 	if t.IDStr == "" {
 		return fmt.Errorf("syndication: tweet %s: no result", id)
 	}
 	if t.IDStr != id {
 		return fmt.Errorf("syndication: tweet %s: reply is for tweet %s", id, t.IDStr)
+	}
+	if t.NoteTweet != nil {
+		return fmt.Errorf("syndication: tweet %s: long text is cut", id)
 	}
 	return nil
 }
