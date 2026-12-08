@@ -827,6 +827,29 @@ func csvParam(r *http.Request, key string) []string {
 
 func idsParam(r *http.Request) []string { return csvParam(r, "ids") }
 
+// badIDsParam answers 400 and reports true when an ?ids= value is not a numeric
+// id. x.com fails a whole UsersByRestIds or TweetResultsByRestIds batch on one
+// value that does not parse as int64, so the valid ids would come back empty.
+func badIDsParam(w http.ResponseWriter, ids []string) bool {
+	for _, id := range ids {
+		if !validID(id) {
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("ids must be comma-separated numeric ids; %q is not one", id))
+			return true
+		}
+	}
+	return false
+}
+
+// validID reports whether s is a decimal id x.com can parse: digits only, in
+// the int64 range.
+func validID(s string) bool {
+	if !allDigits(s) {
+		return false
+	}
+	_, err := strconv.ParseInt(s, 10, 64)
+	return err == nil
+}
+
 // userID returns just the id<->username mapping for one user (handle or numeric).
 func (s *Server) userID(w http.ResponseWriter, r *http.Request) {
 	handle := chi.URLParam(r, "handle")
@@ -851,6 +874,9 @@ func (s *Server) usersResolve(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "provide ids or handles (comma-separated)")
 		return
 	}
+	if badIDsParam(w, ids) {
+		return
+	}
 	if len(ids) > 0 {
 		s.serveRead(w, r, false, "UsersByRestIds", func(c *xapi.XClient) (any, string, error) {
 			out, err := c.IdentitiesByIDs(ids)
@@ -870,6 +896,9 @@ func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 	ids, handles := idsParam(r), csvParam(r, "handles")
 	if len(ids) == 0 && len(handles) == 0 {
 		writeError(w, http.StatusBadRequest, "provide ids or handles (comma-separated)")
+		return
+	}
+	if badIDsParam(w, ids) {
 		return
 	}
 	if len(ids) == 0 {
@@ -907,6 +936,9 @@ func (s *Server) tweetsByIDs(w http.ResponseWriter, r *http.Request) {
 	ids := idsParam(r)
 	if len(ids) == 0 {
 		writeError(w, http.StatusBadRequest, "missing required query parameter ids (comma-separated numeric ids)")
+		return
+	}
+	if badIDsParam(w, ids) {
 		return
 	}
 	s.serveRead(w, r, false, "TweetResultsByRestIds", func(c *xapi.XClient) (any, string, error) {
