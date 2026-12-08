@@ -169,6 +169,14 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 	return s, nil
 }
 
+// NewSessionWithClient builds a session that sends every API call through
+// client with the pinned transaction id txID. It exists for tests in other
+// packages, which answer for x.com with a fake client; the server uses
+// NewSession.
+func NewSessionWithClient(client tls_client.HttpClient, txID string) *Session {
+	return &Session{client: client, txID: txID}
+}
+
 // Account carries the per-request session cookies.
 type Account struct {
 	ID        int64

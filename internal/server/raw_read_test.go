@@ -1,0 +1,136 @@
+package server
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path"
+	"reflect"
+	"strings"
+	"testing"
+
+	fhttp "github.com/bogdanfinn/fhttp"
+	tls_client "github.com/bogdanfinn/tls-client"
+	"github.com/go-chi/chi/v5"
+
+	"x-rest-api/internal/xapi"
+)
+
+// rawUpstreamBody answers every op: a user for the handle lookups, and a reply
+// no list parser reads items from, so a parsed answer is an empty list, never
+// this object.
+const rawUpstreamBody = `{"data":{"user":{"result":{"__typename":"User","rest_id":"12",` +
+	`"core":{"screen_name":"alice","name":"Alice"},"legacy":{"screen_name":"alice","name":"Alice"}}}}}`
+
+// opRecorder stands in for x.com: it answers rawUpstreamBody and records each
+// op name with its GraphQL variables, read from the query or the JSON body.
+type opRecorder struct {
+	tls_client.HttpClient
+	t    *testing.T
+	ops  []string
+	vars []map[string]any
+}
+
+func (o *opRecorder) Do(req *fhttp.Request) (*fhttp.Response, error) {
+	vars, err := requestVars(req)
+	if err != nil {
+		o.t.Fatalf("variables of %s: %v", req.URL, err)
+	}
+	o.ops = append(o.ops, path.Base(req.URL.Path))
+	o.vars = append(o.vars, vars)
+	return &fhttp.Response{StatusCode: http.StatusOK, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(rawUpstreamBody))}, nil
+}
+
+// requestVars reads the GraphQL variables of a GET (query) or POST (body) call.
+func requestVars(req *fhttp.Request) (map[string]any, error) {
+	raw := []byte(req.URL.Query().Get("variables"))
+	if len(raw) == 0 && req.Body != nil {
+		body, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		var envelope struct {
+			Variables json.RawMessage `json:"variables"`
+		}
+		if err := json.Unmarshal(body, &envelope); err != nil {
+			return nil, err
+		}
+		raw = envelope.Variables
+	}
+	var vars map[string]any
+	return vars, json.Unmarshal(raw, &vars)
+}
+
+// rawServer returns a server whose only account is alice and whose x.com is rec.
+func rawServer(t *testing.T, rec *opRecorder) *Server {
+	t.Helper()
+	st := openPoolStore(t)
+	t.Cleanup(func() {
+		if err := st.Close(); err != nil {
+			t.Errorf("close store: %v", err)
+		}
+	})
+	if _, err := st.CreateAccount("alice", "token", "ct0", true); err != nil {
+		t.Fatalf("create account: %v", err)
+	}
+	return NewServer(st, xapi.NewSessionWithClient(rec, "pinned"))
+}
+
+// TestListReadsHonorRaw checks the list routes that document ?raw=true answer
+// with x.com's unparsed reply, sending the op and variables their parsed read
+// sends. Before, they ignored raw and returned the parsed list.
+func TestListReadsHonorRaw(t *testing.T) {
+	cases := []struct {
+		pattern, url, op string
+		handler          func(*Server, http.ResponseWriter, *http.Request)
+		vars             map[string]any
+	}{
+		{"/v1/users/{handle}/lists", "/v1/users/12/lists", "ListOwnerships", (*Server).userLists,
+			map[string]any{"userId": "12", "isListMemberTargetUserId": "12"}},
+		{"/v1/users/{handle}/lists/memberships", "/v1/users/12/lists/memberships", "ListMemberships", (*Server).userListMemberships,
+			map[string]any{"userId": "12"}},
+		{"/v1/users/{handle}/articles", "/v1/users/12/articles", "ArticleEntitiesSlice", (*Server).userArticles,
+			map[string]any{"userId": "12", "lifecycle": "Published"}},
+		{"/v1/users/{handle}/mentions", "/v1/users/12/mentions", "SearchTimeline", (*Server).userMentions,
+			map[string]any{"rawQuery": "@alice", "querySource": "typed_query", "product": "Latest"}},
+		{"/v1/tweets/{id}/quotes", "/v1/tweets/30/quotes", "SearchTimeline", (*Server).tweetQuotes,
+			map[string]any{"rawQuery": "quoted_tweet_id:30", "querySource": "typed_query", "product": "Latest"}},
+		{"/v1/tweets/{id}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline", (*Server).hiddenReplies,
+			map[string]any{"rootTweetId": "30"}},
+	}
+	for _, tc := range cases {
+		rec := &opRecorder{t: t}
+		s := rawServer(t, rec)
+		router := chi.NewRouter()
+		router.Get(tc.pattern, func(w http.ResponseWriter, r *http.Request) { tc.handler(s, w, r) })
+		req := httptest.NewRequest(http.MethodGet, tc.url+"?raw=true&count=1", nil)
+		req.Header.Set("X-Account", "alice")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		checkRawReply(t, tc.url, w, rec, tc.op, tc.vars)
+	}
+}
+
+// checkRawReply asserts the answer carries x.com's reply as is, and the last
+// upstream call was op with every variable in want.
+func checkRawReply(t *testing.T, url string, w *httptest.ResponseRecorder, rec *opRecorder, op string, want map[string]any) {
+	t.Helper()
+	var got struct {
+		Data map[string]any `json:"data"`
+	}
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &got) != nil || got.Data["data"] == nil {
+		t.Errorf("%s: status %d body %s; want x.com's reply under data", url, w.Code, w.Body.String())
+		return
+	}
+	last := len(rec.ops) - 1
+	if last < 0 || rec.ops[last] != op {
+		t.Errorf("%s: ops %v; want %s last", url, rec.ops, op)
+		return
+	}
+	for k, v := range want {
+		if !reflect.DeepEqual(rec.vars[last][k], v) {
+			t.Errorf("%s: %s = %v; want %v", url, k, rec.vars[last][k], v)
+		}
+	}
+}

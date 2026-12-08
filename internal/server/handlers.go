@@ -143,6 +143,11 @@ func (s *Server) userArticles(w http.ResponseWriter, r *http.Request) {
 		lifecycle = "Published"
 	}
 	s.serveRead(w, r, true, "ArticleEntitiesSlice", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawForUser(c, "ArticleEntitiesSlice", handle, func(uid string) map[string]any {
+				return map[string]any{"userId": uid, "lifecycle": lifecycle}
+			}, cursorParam(r), countParam(r))
+		}
 		return asRead(c.UserArticles(handle, lifecycle, countParam(r), cursorParam(r)))
 	})
 }
@@ -231,6 +236,9 @@ func parseTimeParam(s string, def time.Time) time.Time {
 func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, true, "ModeratedTimeline", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawByVars(c, "ModeratedTimeline", map[string]any{"rootTweetId": id}, cursorParam(r), countParam(r))
+		}
 		return asRead(c.ModeratedReplies(id, countParam(r), cursorParam(r)))
 	})
 }
@@ -238,9 +246,12 @@ func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
 // tweetQuotes serves GET /v1/tweets/{id}/quotes: tweets quoting the given tweet,
 // via the quoted_tweet_id: search operator (no dedicated op exists).
 func (s *Server) tweetQuotes(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	query := "quoted_tweet_id:" + chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
-		return asRead(c.Search("quoted_tweet_id:"+id, "Latest", countParam(r), cursorParam(r)))
+		if rawParam(r) {
+			return rawByVars(c, "SearchTimeline", searchRawVars(query, "Latest"), cursorParam(r), countParam(r))
+		}
+		return asRead(c.Search(query, "Latest", countParam(r), cursorParam(r)))
 	})
 }
 
@@ -252,6 +263,9 @@ func (s *Server) userMentions(w http.ResponseWriter, r *http.Request) {
 		u, err := lookupUser(c, handle)
 		if err != nil || u == nil {
 			return asRead[xapi.Tweet](nil, "", err)
+		}
+		if rawParam(r) {
+			return rawByVars(c, "SearchTimeline", searchRawVars("@"+u.ScreenName, "Latest"), cursorParam(r), countParam(r))
 		}
 		return asRead(c.Search("@"+u.ScreenName, "Latest", countParam(r), cursorParam(r)))
 	})
@@ -326,12 +340,20 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 // rawUID serves the ?raw=true passthrough for a userId-keyed op: it resolves the
 // handle to an id, then returns the unparsed GQL page.
 func (s *Server) rawUID(c *xapi.XClient, op, handle, cursor string, count int) (any, string, error) {
+	return rawForUser(c, op, handle, func(uid string) map[string]any {
+		return map[string]any{"userId": uid}
+	}, cursor, count)
+}
+
+// rawForUser serves the ?raw=true passthrough for an op keyed by a user id: it
+// resolves the handle to an id, then returns the unparsed GQL page for the
+// variables vars builds from that id.
+func rawForUser(c *xapi.XClient, op, handle string, vars func(uid string) map[string]any, cursor string, count int) (any, string, error) {
 	uid, err := c.ResolveUID(handle)
 	if err != nil {
 		return nil, "", err
 	}
-	m, err := c.CallRaw(op, map[string]any{"userId": uid}, cursor, count)
-	return m, "", err
+	return rawByVars(c, op, vars(uid), cursor, count)
 }
 
 // rawByVars serves the ?raw=true passthrough for an op with fixed variables.
@@ -1354,6 +1376,11 @@ func (s *Server) ownLists(w http.ResponseWriter, r *http.Request) {
 func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListOwnerships", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawForUser(c, "ListOwnerships", handle, func(uid string) map[string]any {
+				return map[string]any{"userId": uid, "isListMemberTargetUserId": uid}
+			}, cursor, count)
+		}
 		return asRead(c.UserLists(handle, count, cursor))
 	})
 }
@@ -1362,6 +1389,9 @@ func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
 func (s *Server) userListMemberships(w http.ResponseWriter, r *http.Request) {
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListMemberships", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return s.rawUID(c, "ListMemberships", handle, cursor, count)
+		}
 		return asRead(c.ListMemberships(handle, count, cursor))
 	})
 }
