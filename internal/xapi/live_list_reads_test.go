@@ -2,7 +2,10 @@
 
 package xapi
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // TestLiveListSubscribersAndOwnerships checks the two list reads return parsed
 // rows, not an empty page: a public list with subscribers and an account that
@@ -31,24 +34,46 @@ func TestLiveListSubscribersAndOwnerships(t *testing.T) {
 }
 
 // TestLiveListMemberships checks the lists jack and elonmusk are on come back
-// parsed and that a small count is filled too: x.com fills only part of the page
-// size it is sent, and a page of 3 came back empty for elonmusk. Run with:
+// parsed, that a small count is filled (x.com fills only part of the page size
+// it is sent, and a page of 3 came back empty for elonmusk), and that following
+// the cursor skips no list: two calls of count 3 give the same lists, in order,
+// as one call for all of them. Run with:
 //
 //	go test -tags live -run TestLiveListMemberships -count=1 -v ./internal/xapi/
 func TestLiveListMemberships(t *testing.T) {
 	acct := loadLiveAccount(t)
 	c := NewClientFor(newLiveSession(t, acct), acct)
 	for _, h := range []string{liveHandle, "elonmusk"} {
-		for _, n := range []int{3, 30} {
-			lists, next, err := c.ListMemberships(h, n, "")
-			if err != nil {
-				t.Fatalf("ListMemberships(%s, %d): %v", h, n, err)
-			}
-			if len(lists) != n || lists[0].ID == "" || lists[0].Name == "" || next == "" {
-				t.Errorf("ListMemberships(%s, %d) = %d lists (first %+v), next %q; want %d parsed lists and a cursor", h, n, len(lists), first(lists), next, n)
-			}
+		lists, next := liveMemberships(t, c, h, 3, "")
+		more, _ := liveMemberships(t, c, h, 3, next)
+		got := append(listIDs(lists), listIDs(more)...)
+		all, _ := liveMemberships(t, c, h, len(got), "")
+		if want := listIDs(all); len(want) < len(got) || !slices.Equal(want[:len(got)], got) {
+			t.Errorf("%s: two pages gave %v, one call gave %v", h, got, want)
 		}
 	}
+}
+
+// liveMemberships reads ListMemberships and fails unless it gave at least n
+// parsed lists and a cursor.
+func liveMemberships(t *testing.T, c *XClient, h string, n int, cursor string) ([]List, string) {
+	t.Helper()
+	lists, next, err := c.ListMemberships(h, n, cursor)
+	if err != nil {
+		t.Fatalf("ListMemberships(%s, %d, %q): %v", h, n, cursor, err)
+	}
+	if len(lists) < n || lists[0].ID == "" || lists[0].Name == "" || next == "" {
+		t.Fatalf("ListMemberships(%s, %d) = %d lists (first %+v), next %q; want %d parsed lists and a cursor", h, n, len(lists), first(lists), next, n)
+	}
+	return lists, next
+}
+
+func listIDs(ls []List) []string {
+	ids := make([]string, 0, len(ls))
+	for _, l := range ls {
+		ids = append(ids, l.ID)
+	}
+	return ids
 }
 
 func first[T any](s []T) any {
