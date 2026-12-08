@@ -143,8 +143,8 @@ type Media struct {
 }
 
 // MediaPhoto is one still image. AltText, here and on the other media kinds,
-// is the description the author set (x.com's ext_alt_text); x.com sends the
-// key only when one is set, so it is empty otherwise.
+// is the media's alt text as x.com sends it in ext_alt_text; x.com sends the
+// key only when the media has alt text, so it is empty otherwise.
 type MediaPhoto struct {
 	URL     string `json:"url"`
 	AltText string `json:"alt_text,omitempty"`
