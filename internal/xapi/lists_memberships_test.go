@@ -2,7 +2,10 @@ package xapi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"path"
+	"slices"
 	"strings"
 	"testing"
 
@@ -45,6 +48,32 @@ func (r *membershipRecorder) Do(req *http.Request) (*http.Response, error) {
 	if asString(vars["cursor"]) == "c1" {
 		r.body = membershipPage("3002", "Beta", "c2")
 	}
+	return r.bodyClient.Do(req)
+}
+
+// TestUnknownHandleIsUserNotFound checks a handle x.com answers with an empty
+// user makes a handle-keyed read fail with ErrUserNotFound, which the server
+// maps to 404, and sends no second request.
+func TestUnknownHandleIsUserNotFound(t *testing.T) {
+	rec := &pathRecorder{body: `{"data":{"user":{}}}`}
+	c := NewClientFor(&Session{client: rec, txID: "pinned"}, Account{AuthToken: "a", CT0: "b"})
+	_, _, err := c.ListMemberships("nobody_example", 5, "")
+	if !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("ListMemberships(unknown) error = %v, want ErrUserNotFound", err)
+	}
+	if want := []string{"UserByScreenName"}; !slices.Equal(rec.ops, want) {
+		t.Errorf("ops sent = %v, want %v", rec.ops, want)
+	}
+}
+
+// pathRecorder answers every request with one body and records each op name.
+type pathRecorder struct {
+	bodyClient
+	ops []string
+}
+
+func (r *pathRecorder) Do(req *http.Request) (*http.Response, error) {
+	r.ops = append(r.ops, path.Base(req.URL.Path))
 	return r.bodyClient.Do(req)
 }
 

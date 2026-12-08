@@ -477,7 +477,7 @@ func (c *XClient) resolveUID(handleOrID string) (string, error) {
 		return "", err
 	}
 	if u == nil || u.RestID == "" {
-		return "", fmt.Errorf("user %q not found", handleOrID)
+		return "", fmt.Errorf("%w: %q", ErrUserNotFound, handleOrID)
 	}
 	return u.RestID, nil
 }

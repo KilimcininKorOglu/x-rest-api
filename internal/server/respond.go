@@ -186,6 +186,8 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case isTx, errors.Is(err, xapi.ErrBadInput):
 		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, xapi.ErrUserNotFound):
+		writeError(w, http.StatusNotFound, err.Error())
 	case isUp:
 		writeError(w, upstreamStatus(up), err.Error())
 	default:

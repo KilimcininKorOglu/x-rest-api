@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -31,6 +32,18 @@ func TestFailNeverAnswersAnUpstreamErrorAsSuccess(t *testing.T) {
 		if rec.Code != c.want {
 			t.Errorf("upstream %d: fail wrote %d, want %d", c.upstream, rec.Code, c.want)
 		}
+	}
+}
+
+// TestFailAnswersAMissingUserAsNotFound checks a handle x.com has no account for
+// reaches the caller as 404: the caller named a missing user, so it is neither a
+// bad gateway nor a reason to retry.
+func TestFailAnswersAMissingUserAsNotFound(t *testing.T) {
+	rec := httptest.NewRecorder()
+	err := fmt.Errorf("lists: %w", fmt.Errorf("%w: %q", xapi.ErrUserNotFound, "nobody_example"))
+	fail(rec, httptest.NewRequest(http.MethodGet, "/v1/users/nobody_example/lists", nil), err)
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("fail wrote %d, want 404", rec.Code)
 	}
 }
 

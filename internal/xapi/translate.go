@@ -21,6 +21,10 @@ const translateTweetURL = "https://x.com/i/api/1.1/strato/column/None/tweetId=%s
 // translation column answers 200 with translationState "Missing".
 var ErrTweetNotFound = errors.New("tweet not found")
 
+// ErrUserNotFound means x.com has no account with the requested handle; the
+// server answers it with 404 and does not cool the account down.
+var ErrUserNotFound = errors.New("user not found")
+
 // ErrBadInput marks a caller-supplied value x.com cannot act on; the server
 // answers it with 400 and does not cool the account down.
 var ErrBadInput = errors.New("invalid input")
