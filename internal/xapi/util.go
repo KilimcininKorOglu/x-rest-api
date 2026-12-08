@@ -10,7 +10,8 @@ import (
 	http "github.com/bogdanfinn/fhttp"
 )
 
-// UpstreamError is returned when x.com replies with a non-2xx status. It carries
+// UpstreamError is returned when x.com replies with a non-2xx status, or with a
+// 2xx GraphQL reply that holds only a transient error (Code -1). It carries
 // the HTTP status so the layer can mirror rate limits, plus the first x.com error
 // Code/Msg and an HTML flag so the pool can tell a ban from a rate limit from a
 // Cloudflare block.
@@ -52,6 +53,56 @@ func parseXErrors(body []byte) (int, string) {
 		return r.Errors[0].Code, r.Errors[0].Message
 	}
 	return 0, ""
+}
+
+// transientErrors are the x.com service-level error names that mean the backend
+// was busy or timed out, not that the account or the request is at fault.
+var transientErrors = map[string]bool{"DeadlineExceeded": true, "LoadShed": true, "Dependency": true}
+
+// transientReplyError reports a 2xx GraphQL reply that carries no data and a
+// transient service error, and returns that error's message. x.com answers a
+// timed-out read as {"data":{"user":{}},"errors":[{"name":"DeadlineExceeded",
+// "message":"DeadlineExceeded: Unspecified"}]}; without this check the empty data
+// reads as "not found". A reply that still carries data is a partial result and
+// is returned as is. The name may be missing, so the message prefix counts too.
+func transientReplyError(payload map[string]any) (string, bool) {
+	if hasData(asMap(payload["data"])) {
+		return "", false
+	}
+	for _, e := range asSlice(payload["errors"]) {
+		m := asMap(e)
+		msg := asString(m["message"])
+		name := asString(m["name"])
+		if name == "" {
+			name, _, _ = strings.Cut(msg, ":")
+		}
+		if transientErrors[name] {
+			return msg, true
+		}
+	}
+	return "", false
+}
+
+// hasData reports whether a GraphQL data object holds at least one non-empty
+// field. An empty object or list is no data: a timed-out read keeps the field and
+// empties it.
+func hasData(data map[string]any) bool {
+	for _, v := range data {
+		switch x := v.(type) {
+		case nil:
+		case map[string]any:
+			if len(x) > 0 {
+				return true
+			}
+		case []any:
+			if len(x) > 0 {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // isHTMLBlock reports whether a response body is an HTML anti-bot page rather

@@ -156,6 +156,12 @@ func decodeGraphQL(resp *http.Response, op string) (map[string]any, int, error) 
 	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, resp.StatusCode, fmt.Errorf("%s: decode json: %w", op, err)
 	}
+	if msg, busy := transientReplyError(out); busy {
+		// Code -1 is the transient class the pool retries on another account.
+		return nil, resp.StatusCode, &UpstreamError{
+			Op: op, Status: resp.StatusCode, Body: truncate(body, 300), Code: -1, Msg: msg,
+		}
+	}
 	return out, resp.StatusCode, nil
 }
 
