@@ -12,11 +12,7 @@ import (
 func liveOwnList(t *testing.T) (*XClient, string, map[string]any) {
 	t.Helper()
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	own, _, err := c.OwnLists(5, "")
 	if err != nil {

@@ -19,11 +19,7 @@ import (
 // It needs a cookie.txt (browser cookie export JSON) at the repo root.
 func TestLiveBookmark(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	if err := c.CreateBookmark("20"); err != nil {
 		t.Fatalf("CreateBookmark: %v", err)
@@ -41,11 +37,7 @@ func TestLiveBookmark(t *testing.T) {
 //	go test -tags live -run TestLiveMedia -count=1 -v ./internal/xapi/
 func TestLiveMedia(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	mediaID, err := c.UploadMedia(makePNG(), "image/png")
 	if err != nil {
@@ -71,11 +63,7 @@ func TestLiveMedia(t *testing.T) {
 //	go test -tags live -run TestLiveRetweet -count=1 -v ./internal/xapi/
 func TestLiveRetweet(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	id, err := c.CreateRetweet("20")
 	if err != nil {

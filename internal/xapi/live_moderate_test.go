@@ -20,11 +20,7 @@ import (
 //	go test -tags live -run TestLiveModerate -count=1 -v ./internal/xapi/
 func TestLiveModerate(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	stamp := time.Now().Format("150405")
 	root, err := c.CreateTweet("hide-reply smoke root "+stamp, "", nil, "")

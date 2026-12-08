@@ -9,11 +9,7 @@ import "testing"
 //	go test -tags live -run TestLiveDiscovery -count=1 -v ./internal/xapi/
 func TestLiveDiscovery(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 	rep := func(name string, n int, err error) {
 		if err != nil {
 			t.Logf("  FAIL %-14s %v", name, err)

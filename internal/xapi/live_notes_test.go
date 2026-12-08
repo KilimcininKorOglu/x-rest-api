@@ -11,11 +11,7 @@ import "testing"
 //	go test -tags live -run TestLiveTweetNotes -count=1 -v ./internal/xapi/
 func TestLiveTweetNotes(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	const id = "20" // jack's first tweet: public, and it carries proposed notes
 

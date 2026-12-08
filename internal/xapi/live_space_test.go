@@ -17,11 +17,7 @@ func TestLiveSpaceStream(t *testing.T) {
 	if id == "" {
 		t.Skip("set X_LIVE_SPACE_ID to a currently-live Space id")
 	}
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	st, err := c.SpaceStreamStatus(id)
 	if err != nil {

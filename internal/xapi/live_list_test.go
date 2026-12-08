@@ -14,11 +14,7 @@ import (
 //	go test -tags live -run TestLiveListWrite -count=1 -v ./internal/xapi/
 func TestLiveListWrite(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 	name := fmt.Sprintf("smoke %d", time.Now().Unix())
 
 	id, err := c.CreateList(name, "created by a smoke test", true)

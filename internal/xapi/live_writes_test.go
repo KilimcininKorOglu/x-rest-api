@@ -20,11 +20,7 @@ import (
 func liveWriteClient(t *testing.T) (*XClient, int64) {
 	t.Helper()
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	return NewClientFor(sess, acct), time.Now().UnixNano()
+	return NewClientFor(newLiveSession(t, acct), acct), time.Now().UnixNano()
 }
 
 // createAndDelete posts a tweet and deletes it again, so the account is left

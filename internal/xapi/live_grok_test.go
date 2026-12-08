@@ -10,11 +10,7 @@ import "testing"
 //	go test -tags live -run TestLiveGrok -count=1 -v ./internal/xapi/
 func TestLiveGrok(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	res, err := c.GrokChat([]GrokMessage{{Role: "user", Content: "Reply with the single word: pong"}}, "", false, false)
 	if err != nil {

@@ -17,11 +17,7 @@ import (
 //	go test -tags live -run TestLiveMute -count=1 -v ./internal/xapi/
 func TestLiveMute(t *testing.T) {
 	acct := loadLiveAccount(t)
-	sess, err := NewSession("", "", "", "")
-	if err != nil {
-		t.Fatalf("NewSession: %v", err)
-	}
-	c := NewClientFor(sess, acct)
+	c := NewClientFor(newLiveSession(t, acct), acct)
 	const target = "jack"
 
 	before, err := liveIsMuting(c, target)
