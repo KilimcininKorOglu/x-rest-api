@@ -79,10 +79,13 @@ type apiRoute struct {
 	Handler http.HandlerFunc
 }
 
+// cursorDoc documents ?cursor= on reads that page through pageThrough.
+var cursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends."}
+
 // countParams documents the shared ?count=/?cursor=/?raw= queries on list endpoints.
 var countParams = []openapi.Param{
 	{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
-	{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends."},
+	cursorDoc,
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header)."},
 }
@@ -137,10 +140,16 @@ var latestParams = []openapi.Param{
 	{Name: "handles", In: "query", Type: "string", Desc: "Comma-separated @handles (max 100)."},
 }
 
-// searchParams documents the structured-filter search query. q or any filter is
-// enough; the filters render into x.com's rawQuery operator string. withProduct
-// adds the tweets-only product selector.
+// searchParams documents a search route that answers JSON: the filters, then
+// ?count=, ?cursor=, ?raw= and ?format=.
 func searchParams(withProduct bool) []openapi.Param {
+	return append(searchFilters(withProduct), countParams...)
+}
+
+// searchFilters documents the structured-filter search query. q or any filter
+// is enough; the filters render into x.com's rawQuery operator string.
+// withProduct adds the tweets-only product selector.
+func searchFilters(withProduct bool) []openapi.Param {
 	p := []openapi.Param{
 		{Name: "q", In: "query", Type: "string", Desc: "Raw query, kept verbatim; combined with the filters below. q or any one filter is required."},
 	}
@@ -179,10 +188,6 @@ func searchParams(withProduct bool) []openapi.Param {
 		openapi.Param{Name: "quoted_tweet_id", In: "query", Type: "string", Desc: "quoted_tweet_id: (tweets quoting this tweet)."},
 		openapi.Param{Name: "since_id", In: "query", Type: "string", Desc: "since_id: (tweets after this tweet id)."},
 		openapi.Param{Name: "max_id", In: "query", Type: "string", Desc: "max_id: (tweets up to this tweet id)."},
-		openapi.Param{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
-		openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page."},
-		openapi.Param{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response."},
-		openapi.Param{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header)."},
 	)
 	return p
 }
@@ -252,7 +257,7 @@ func (s *Server) v1Routes() []apiRoute {
 
 		with(route("GET", "/v1/search", "Keyword/filter search (tweets)", tweets, searchParams(true)), s.search),
 		with(route("GET", "/v1/search/people", "Keyword/filter search (users)", []xapi.XUser{}, searchParams(false)), s.searchPeople),
-		with(route("GET", "/v1/search/rss", "Search results as an RSS 2.0 feed", tweets, searchParams(false)), s.searchRSS),
+		with(route("GET", "/v1/search/rss", "Search results as an RSS 2.0 feed", tweets, append(searchFilters(false), rssParams...)), s.searchRSS),
 		with(route("GET", "/v1/lists/by-slug", "List metadata by owner handle + slug", xapi.List{}, []openapi.Param{
 			{Name: "owner", In: "query", Type: "string", Desc: "List owner's @handle."},
 			{Name: "slug", In: "query", Type: "string", Desc: "List slug."},
@@ -336,7 +341,7 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned."},
 			{Name: "chronological", In: "query", Type: "boolean", Desc: "true for the Following (latest) feed."},
 			{Name: "latest", In: "query", Type: "boolean", Desc: "Alias of chronological."},
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor; when set, returns a single page."},
+			cursorDoc,
 			{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response."},
 		}), s.home),
 		with(route("GET", "/v1/suggestions", "Who-to-follow recommendations (account-scoped)", []xapi.XUser{}, []openapi.Param{

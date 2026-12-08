@@ -3853,7 +3853,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -6074,7 +6074,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -6083,7 +6083,7 @@
             }
           },
           {
-            "description": "Return the unparsed GraphQL response.",
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
             "in": "query",
             "name": "raw",
             "required": false,
@@ -6092,7 +6092,7 @@
             }
           },
           {
-            "description": "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header).",
+            "description": "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header).",
             "in": "query",
             "name": "format",
             "required": false,
@@ -6452,7 +6452,7 @@
             }
           },
           {
-            "description": "Pagination cursor; when set, returns a single page.",
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
             "in": "query",
             "name": "cursor",
             "required": false,
@@ -6461,7 +6461,7 @@
             }
           },
           {
-            "description": "Return the unparsed GraphQL response.",
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
             "in": "query",
             "name": "raw",
             "required": false,
@@ -6470,7 +6470,7 @@
             }
           },
           {
-            "description": "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header).",
+            "description": "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header).",
             "in": "query",
             "name": "format",
             "required": false,
@@ -6821,39 +6821,12 @@
             }
           },
           {
-            "description": "Items to read (default 40, max 200). Pages come back whole, so a reply can hold more; next_cursor continues after the last item returned.",
+            "description": "Items to read for the feed (default 40, max 200). Pages come back whole, so a feed can hold more.",
             "in": "query",
             "name": "count",
             "required": false,
             "schema": {
               "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor; when set, returns a single page.",
-            "in": "query",
-            "name": "cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Return the unparsed GraphQL response.",
-            "in": "query",
-            "name": "raw",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header).",
-            "in": "query",
-            "name": "format",
-            "required": false,
-            "schema": {
-              "type": "string"
             }
           }
         ],

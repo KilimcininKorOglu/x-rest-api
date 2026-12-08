@@ -161,7 +161,8 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 
 Every list read accepts `?cursor=<c>` for manual paging (the response then carries
 a top-level `next_cursor`), `?raw=true` to return the unparsed GraphQL response
-instead of the flat model, and `?format=csv` to return CSV instead of JSON (the
+instead of the flat model (except `/v1/blocks`, `/v1/mutes`, `/v1/lists` and
+`/v1/suggestions`), and `?format=csv` to return CSV instead of JSON (the
 next cursor then comes back in the `X-Next-Cursor` header). Parsed tweets/users
 include media (every video variant, plus a `url` picking the best one, and an
 `alt_text` on a photo or GIF when x.com sends alt text for it; x.com does not
