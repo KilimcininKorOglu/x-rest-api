@@ -260,7 +260,7 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 		payload, cur, err := do(cli)
 		s.pool.Observe(acct.ID, op, cli.RateLimit())
 		if err == nil {
-			_ = s.store.MarkAccountUsed(acct.ID)
+			s.markAccountUsed(acct.ID)
 			writeResult(w, r, payload, cur)
 			return
 		}
@@ -374,6 +374,23 @@ func rlStatus(up *xapi.UpstreamError) int {
 // banReason renders a short reason recorded when an account is auto-disabled.
 func banReason(up *xapi.UpstreamError) string {
 	return fmt.Sprintf("x.com code %d: %s (http %d)", up.Code, up.Msg, up.Status)
+}
+
+// markAccountUsed records a successful use, which also bumps the daily request
+// count the cap reads. The answer is already decided, so a failed write is logged
+// instead of failing it; otherwise the cap would undercount without a trace.
+func (s *Server) markAccountUsed(id int64) {
+	if err := s.store.MarkAccountUsed(id); err != nil {
+		log.Printf("server: mark account %d used: %v", id, err)
+	}
+}
+
+// markAPIKeyUsed records the key's last use; a failed write is logged and the
+// request goes on, because the key itself was valid.
+func (s *Server) markAPIKeyUsed(id int64) {
+	if err := s.store.MarkAPIKeyUsed(id); err != nil {
+		log.Printf("server: mark API key %d used: %v", id, err)
+	}
 }
 
 // disableBanned turns off an account x.com refused. The upstream call has already

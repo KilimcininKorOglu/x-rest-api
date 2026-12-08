@@ -37,7 +37,7 @@ func (s *Server) serveV2(w http.ResponseWriter, r *http.Request, scoped bool, op
 		env, err := do(cli)
 		s.pool.Observe(acct.ID, op, cli.RateLimit())
 		if err == nil {
-			_ = s.store.MarkAccountUsed(acct.ID)
+			s.markAccountUsed(acct.ID)
 			writeJSON(w, http.StatusOK, env)
 			return
 		}

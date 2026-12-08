@@ -33,7 +33,7 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	rl := cli.RateLimit()
 	s.pool.Observe(acct.ID, probeOp, rl)
 	if err == nil {
-		_ = s.store.MarkAccountUsed(acct.ID)
+		s.markAccountUsed(acct.ID)
 		return u.ScreenName, false, nil
 	}
 	if up := asUpstream(err); up != nil && isBanned(up, rl) {

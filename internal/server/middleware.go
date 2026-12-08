@@ -72,7 +72,7 @@ func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 		if ri := getReqInfo(r); ri != nil {
 			ri.apiKey = &key
 		}
-		_ = s.store.MarkAPIKeyUsed(key.ID)
+		s.markAPIKeyUsed(key.ID)
 		next.ServeHTTP(w, r)
 	})
 }
