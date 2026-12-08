@@ -78,6 +78,12 @@ type Tweet struct {
 	Attribution          *UserRef     `json:"attribution,omitempty"`      // source account of a re-uploaded video
 	AttributionLink      string       `json:"attribution_link,omitempty"` // original post path for the attributed video
 	URL                  string       `json:"url"`
+	// The viewer flags describe the account that served the read, so an unpinned
+	// read can return another account's values. They are nil when x.com sent no
+	// value or the read had no account (guest token).
+	ViewerLiked      *bool `json:"viewer_liked,omitempty"`      // legacy.favorited
+	ViewerRetweeted  *bool `json:"viewer_retweeted,omitempty"`  // legacy.retweeted
+	ViewerBookmarked *bool `json:"viewer_bookmarked,omitempty"` // legacy.bookmarked
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

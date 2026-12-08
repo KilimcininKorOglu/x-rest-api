@@ -164,7 +164,9 @@ include media (every video variant, plus a `url` picking the best one), entities
 conversation/reply ids, an `is_ai` flag when x.com labels the media as
 AI-generated, an `is_paid_partnership` flag when x.com shows the "Paid
 partnership" label, a `promoted` flag with the `advertiser_screen_name` when
-x.com placed the tweet in a timeline as an ad, and richer profile fields. Endpoints marked "raw GQL" have
+x.com placed the tweet in a timeline as an ad, `viewer_liked`,
+`viewer_retweeted` and `viewer_bookmarked` for the account that served the read
+(pin one with `X-Account`; absent on guest-token reads), and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a
@@ -275,12 +277,15 @@ not mirrored to `/2`.
 `media.fields`, `poll.fields`, `place.fields`, `list.fields`, `space.fields`
 (comma-separated), and `expansions` to pull related objects into `includes`. Each
 `*.fields` set is added to the v2 default set. Fields with no source in the
-upstream payload are omitted (the parameter is still accepted). Four extensions are
+upstream payload are omitted (the parameter is still accepted). Seven extensions are
 accepted beyond the X v2 set: `tweet.fields=is_ai` emits `is_ai: true` on a tweet
 whose media x.com labels AI-generated, `tweet.fields=is_paid_partnership` emits
-`is_paid_partnership: true` on a tweet x.com labels "Paid partnership", and
+`is_paid_partnership: true` on a tweet x.com labels "Paid partnership",
 `tweet.fields=promoted,advertiser_screen_name` emits `promoted: true` and the
-advertiser's handle on a tweet x.com placed in a timeline as an ad. Timelines use the
+advertiser's handle on a tweet x.com placed in a timeline as an ad, and
+`tweet.fields=viewer_liked,viewer_retweeted,viewer_bookmarked` emits `true` or
+`false` for whether the account that served the read liked, retweeted or
+bookmarked the tweet. Timelines use the
 v2 paging params `max_results` and `pagination_token`, and return
 `meta.result_count` / `meta.next_token`.
 

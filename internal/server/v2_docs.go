@@ -11,9 +11,9 @@ package server
 // every v2 operation.
 func v2FieldParams() []any {
 	names := []string{"tweet.fields", "user.fields", "media.fields", "poll.fields", "place.fields", "list.fields", "space.fields", "expansions"}
-	// is_ai, is_paid_partnership, promoted and advertiser_screen_name are extensions
-	// of ours; none has an X API v2 counterpart.
-	extra := map[string]string{"tweet.fields": " Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name."}
+	// is_ai, is_paid_partnership, promoted, advertiser_screen_name and the viewer_*
+	// flags are extensions of ours; none has an X API v2 counterpart.
+	extra := map[string]string{"tweet.fields": " Extensions: is_ai, is_paid_partnership, promoted, advertiser_screen_name, viewer_liked, viewer_retweeted, viewer_bookmarked."}
 	out := make([]any, 0, len(names))
 	for _, n := range names {
 		out = append(out, map[string]any{

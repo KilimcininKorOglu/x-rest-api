@@ -101,6 +101,31 @@ func TestTweetObjectPaidPartnership(t *testing.T) {
 	}
 }
 
+// TestTweetObjectViewerFlags checks the viewer_* extensions: emitted only when
+// tweet.fields names them, false is emitted as false, and an unknown (nil) value
+// is left out.
+func TestTweetObjectViewerFlags(t *testing.T) {
+	yes, no := true, false
+	tw := xapi.Tweet{RestID: "1", Text: "x", ViewerLiked: &yes, ViewerRetweeted: &no}
+	obj := TweetObject(tw, parseFrom(t, "tweet.fields=viewer_liked,viewer_retweeted,viewer_bookmarked"))
+	if obj["viewer_liked"] != true || obj["viewer_retweeted"] != false {
+		t.Errorf("viewer_liked/viewer_retweeted = %v/%v; want true/false", obj["viewer_liked"], obj["viewer_retweeted"])
+	}
+	if _, ok := obj["viewer_bookmarked"]; ok {
+		t.Error("viewer_bookmarked emitted for an unknown value")
+	}
+	saved := xapi.Tweet{RestID: "2", Text: "y", ViewerBookmarked: &no}
+	if got := TweetObject(saved, parseFrom(t, "tweet.fields=viewer_bookmarked"))["viewer_bookmarked"]; got != false {
+		t.Errorf("viewer_bookmarked = %v; want false", got)
+	}
+	plain := TweetObject(tw, parseFrom(t, ""))
+	for _, k := range []string{"viewer_liked", "viewer_retweeted", "viewer_bookmarked"} {
+		if _, ok := plain[k]; ok {
+			t.Errorf("%s emitted without being selected", k)
+		}
+	}
+}
+
 // TestTweetObjectPromoted checks the ad extensions follow the rule of the other
 // extensions: emitted only when tweet.fields names them and the tweet is an ad.
 func TestTweetObjectPromoted(t *testing.T) {

@@ -1030,6 +1030,15 @@
           },
           "view_count": {
             "type": "integer"
+          },
+          "viewer_bookmarked": {
+            "type": "boolean"
+          },
+          "viewer_liked": {
+            "type": "boolean"
+          },
+          "viewer_retweeted": {
+            "type": "boolean"
           }
         },
         "type": "object"

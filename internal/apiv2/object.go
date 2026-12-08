@@ -17,6 +17,14 @@ func setStr(out map[string]any, f map[string]bool, key, val string) {
 	}
 }
 
+// setBoolPtr assigns a boolean when the field is selected and the value is known
+// (non-nil), so false is emitted but an unknown value is not.
+func setBoolPtr(out map[string]any, f map[string]bool, key string, val *bool) {
+	if f[key] && val != nil {
+		out[key] = *val
+	}
+}
+
 // ref is one referenced_tweets entry.
 func ref(kind, id string) map[string]any {
 	return map[string]any{"type": kind, "id": id}

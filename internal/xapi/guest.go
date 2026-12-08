@@ -175,6 +175,7 @@ func (s *Session) FetchTweetGuest(id string) (*Tweet, error) {
 	if tw == nil {
 		return nil, fmt.Errorf("guest: tweet %s: no result", id)
 	}
+	clearViewerFlags(tw)
 	return tw, nil
 }
 

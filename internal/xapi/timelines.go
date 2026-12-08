@@ -72,6 +72,27 @@ func asBool(v any) bool {
 	return b
 }
 
+// optBool returns v as a *bool, or nil when v is missing or not a JSON boolean,
+// so an absent value stays distinct from false.
+func optBool(v any) *bool {
+	b, ok := v.(bool)
+	if !ok {
+		return nil
+	}
+	return &b
+}
+
+// clearViewerFlags drops the viewer flags from t and its nested tweets. A reply
+// read without an account has no viewer, so its false values mean unknown.
+func clearViewerFlags(t *Tweet) {
+	if t == nil {
+		return
+	}
+	t.ViewerLiked, t.ViewerRetweeted, t.ViewerBookmarked = nil, nil, nil
+	clearViewerFlags(t.Quoted)
+	clearViewerFlags(t.Retweeted)
+}
+
 // epochToISO renders an epoch value (ms as number or numeric string) as an
 // RFC3339 UTC string; a non-numeric string is returned unchanged (already a
 // date), and anything else yields "".
@@ -319,6 +340,9 @@ func parseTweetDepth(result map[string]any, depth int) *Tweet {
 		Coordinates:         parseCoordinates(legacy),
 		CommunityNote:       parseCommunityNote(t),
 		URL:                 tweetURL(screenName, restID),
+		ViewerLiked:         optBool(legacy["favorited"]),
+		ViewerRetweeted:     optBool(legacy["retweeted"]),
+		ViewerBookmarked:    optBool(legacy["bookmarked"]),
 	}
 	tw.Attribution, tw.AttributionLink = parseAttribution(legacy)
 	if depth < maxNestDepth {
