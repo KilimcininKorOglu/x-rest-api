@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -28,14 +29,20 @@ func main() {
 	}
 }
 
-func run() error {
+// joinClose closes c and joins a close error into *err, so a failed database
+// close at shutdown reaches main's exit status instead of being dropped.
+func joinClose(c io.Closer, err *error) {
+	*err = errors.Join(*err, c.Close())
+}
+
+func run() (err error) {
 	cfg := config.Load()
 
 	st, err := store.Open(cfg.DBPath)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = st.Close() }()
+	defer joinClose(st, &err)
 
 	sess, err := newSession(st)
 	if err != nil {
