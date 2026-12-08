@@ -94,10 +94,24 @@ func (s *Session) FetchTweetSyndication(id string) (*Tweet, error) {
 	if err := s.getPublicJSON("syndication", synTweetAPI+"?"+q.Encode(), &t); err != nil {
 		return nil, err
 	}
-	if t.IDStr == "" {
-		return nil, fmt.Errorf("syndication: tweet %s: no result", id)
+	if err := synUsable(id, t); err != nil {
+		return nil, err
 	}
 	return synTweetToModel(t), nil
+}
+
+// synUsable reports whether a syndication reply can stand for the requested
+// tweet. For a retweet id the endpoint answers with the original tweet, whose
+// id differs and which carries no trace of the retweet, so such a reply is
+// refused and the public chain moves on to the guest tier.
+func synUsable(id string, t synTweet) error {
+	if t.IDStr == "" {
+		return fmt.Errorf("syndication: tweet %s: no result", id)
+	}
+	if t.IDStr != id {
+		return fmt.Errorf("syndication: tweet %s: reply is for tweet %s", id, t.IDStr)
+	}
+	return nil
 }
 
 // synTweetToModel maps a syndication payload onto the shared Tweet model. The

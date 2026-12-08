@@ -342,6 +342,10 @@ leaves them. The FxTwitter step is last precisely because it is the only one tha
 discloses the query to a third party. The guest token is cached and re-minted on
 rejection.
 
+Tier 0 is skipped when its reply cannot stand for the requested tweet: for a
+retweet id the embed endpoint returns the original tweet, so the chain moves on
+to tier 1, which returns the retweet.
+
 The thread form returns `{tweet, replies: []}`, because no credential-free tier
 serves a reply thread. Timelines and search have no fallback at all: x.com serves
 neither to a logged-out client.

@@ -38,6 +38,32 @@ func TestSyndicationTokenRejectsNonNumeric(t *testing.T) {
 	}
 }
 
+// TestSynUsable checks which syndication replies may stand for the requested
+// tweet. Measured live: for a retweet id the endpoint returns the original
+// tweet under its own id, so a reply whose id differs must be refused.
+func TestSynUsable(t *testing.T) {
+	cases := []struct {
+		name  string
+		reply string
+		ok    bool
+	}{
+		{"same id", `{"id_str":"1001"}`, true},
+		{"original of a retweet", `{"id_str":"900"}`, false},
+		{"empty reply", `{}`, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var st synTweet
+			if err := json.Unmarshal([]byte(c.reply), &st); err != nil {
+				t.Fatalf("unmarshal: %v", err)
+			}
+			if err := synUsable("1001", st); (err == nil) != c.ok {
+				t.Errorf("synUsable = %v, want ok=%v", err, c.ok)
+			}
+		})
+	}
+}
+
 // TestSynTweetToModel verifies the syndication payload maps onto the shared Tweet
 // model, including the fields whose names differ from the GraphQL ones.
 func TestSynTweetToModel(t *testing.T) {
