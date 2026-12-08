@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"embed"
 	"html/template"
+	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -119,7 +121,15 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, da
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	_, _ = buf.WriteTo(w)
+	sendPage(w, &buf, page)
+}
+
+// sendPage writes a rendered page. The status line goes out with the first
+// byte, so a failed write can only be logged.
+func sendPage(w io.Writer, buf *bytes.Buffer, page string) {
+	if _, err := buf.WriteTo(w); err != nil {
+		log.Printf("admin: write %s page: %v", page, err)
+	}
 }
 
 // renderPartial executes a single named template (for htmx swaps).
