@@ -34,6 +34,16 @@ type XUser struct {
 	PinnedTweetIDs   []string   `json:"pinned_tweet_ids,omitempty"`
 	DescriptionLinks []TextLink `json:"description_links,omitempty"`
 	Website          *TextLink  `json:"website,omitempty"` // the link set in the profile, not the x.com profile URL
+	// The viewer flags describe the relationship between the account that served
+	// the read and this user, so an unpinned read can return another account's
+	// values. They are nil when x.com sent no value or the read had no account
+	// (guest token).
+	ViewerFollowing  *bool `json:"viewer_following,omitempty"`   // relationship_perspectives.following
+	ViewerFollowedBy *bool `json:"viewer_followed_by,omitempty"` // relationship_perspectives.followed_by
+	ViewerBlocking   *bool `json:"viewer_blocking,omitempty"`    // relationship_perspectives.blocking
+	ViewerBlockedBy  *bool `json:"viewer_blocked_by,omitempty"`  // relationship_perspectives.blocked_by
+	ViewerMuting     *bool `json:"viewer_muting,omitempty"`      // relationship_perspectives.muting
+	ViewerCanDM      *bool `json:"viewer_can_dm,omitempty"`      // dm_permissions.can_dm
 }
 
 // Tweet is a flat post record. Rich fields (media, entities, nested quote/retweet,

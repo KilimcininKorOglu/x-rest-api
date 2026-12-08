@@ -1217,6 +1217,24 @@
           "verified": {
             "type": "boolean"
           },
+          "viewer_blocked_by": {
+            "type": "boolean"
+          },
+          "viewer_blocking": {
+            "type": "boolean"
+          },
+          "viewer_can_dm": {
+            "type": "boolean"
+          },
+          "viewer_followed_by": {
+            "type": "boolean"
+          },
+          "viewer_following": {
+            "type": "boolean"
+          },
+          "viewer_muting": {
+            "type": "boolean"
+          },
           "website": {
             "$ref": "#/components/schemas/TextLink"
           }

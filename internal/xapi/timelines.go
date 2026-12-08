@@ -477,6 +477,9 @@ func parseUserResult(result map[string]any) *XUser {
 	rc := asMap(result["relationship_counts"])
 	tc := asMap(result["tweet_counts"])
 	ac := asMap(result["action_counts"])
+	// The viewer's relationship to the user; x.com sends it only on the newer
+	// schema (no user node in any measured op carries it in legacy).
+	rp := asMap(result["relationship_perspectives"])
 	return &XUser{
 		RestID:           asString(result["rest_id"]),
 		ScreenName:       screenName,
@@ -500,7 +503,20 @@ func parseUserResult(result map[string]any) *XUser {
 		PinnedTweetIDs:   pinnedTweetIDs(legacy, result),
 		DescriptionLinks: entityLinks(descEntities),
 		Website:          userWebsite(legacy, bio, result),
+		ViewerFollowing:  optBool(rp["following"]),
+		ViewerFollowedBy: optBool(rp["followed_by"]),
+		ViewerBlocking:   optBool(rp["blocking"]),
+		ViewerBlockedBy:  optBool(rp["blocked_by"]),
+		ViewerMuting:     optBool(rp["muting"]),
+		ViewerCanDM:      optBool(dig(result, "dm_permissions", "can_dm")),
 	}
+}
+
+// clearUserViewerFlags drops the viewer flags from u. A profile read without an
+// account has no viewer, so the false values x.com sends mean unknown.
+func clearUserViewerFlags(u *XUser) {
+	u.ViewerFollowing, u.ViewerFollowedBy, u.ViewerBlocking = nil, nil, nil
+	u.ViewerBlockedBy, u.ViewerMuting, u.ViewerCanDM = nil, nil, nil
 }
 
 // userWebsite reads the profile link. The expanded form sits in entities.url

@@ -190,5 +190,6 @@ func (s *Session) FetchUserGuest(handle string) (*XUser, error) {
 	if u == nil || u.RestID == "" {
 		return nil, fmt.Errorf("guest: user %s: no result", handle)
 	}
+	clearUserViewerFlags(u)
 	return u, nil
 }
