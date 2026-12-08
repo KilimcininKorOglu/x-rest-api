@@ -56,6 +56,7 @@ func TestSynUsable(t *testing.T) {
 		{"null note", `{"id_str":"1001","note_tweet":null}`, true},
 		{"quote tweet", `{"id_str":"1001","quoted_tweet":{"id_str":"800","text":"cut quoted text"}}`, false},
 		{"null quote", `{"id_str":"1001","quoted_tweet":null}`, true},
+		{"wrong-typed quote", `{"id_str":"1001","quoted_tweet":"x"}`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
