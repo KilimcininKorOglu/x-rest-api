@@ -8,9 +8,11 @@ package httpcache
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
+	"log"
 	"net/http"
 	"path"
 	"strings"
@@ -59,6 +61,7 @@ func Match(ifNoneMatch, etag string) bool {
 func Version(fsys fs.FS, name string) string {
 	data, err := fs.ReadFile(fsys, name)
 	if err != nil {
+		log.Printf("httpcache: version %s: %v", name, err)
 		return ""
 	}
 	return fmt.Sprintf("%x", sha256.Sum256(data))[:8]
@@ -98,7 +101,9 @@ func Bytes(data []byte, contentType, cacheControl string) http.HandlerFunc {
 		if r.Method == http.MethodHead {
 			return
 		}
-		_, _ = w.Write(data)
+		if _, err := w.Write(data); err != nil {
+			log.Printf("httpcache: write %s: %v", r.URL.Path, err)
+		}
 	}
 }
 
@@ -107,16 +112,30 @@ func Bytes(data []byte, contentType, cacheControl string) http.HandlerFunc {
 // memory rather than a second copy of the bytes.
 func FS(fsys fs.FS, cacheControl string) http.Handler {
 	h := &fsHandler{fsys: fsys, cacheControl: cacheControl, etags: map[string]string{}}
-	_ = fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil //nolint:nilerr // a walk error skips one file, it never fails startup
-		}
-		if data, readErr := fs.ReadFile(fsys, p); readErr == nil {
-			h.etags[p] = ETag(data)
-		}
-		return nil
-	})
+	if err := fs.WalkDir(fsys, ".", h.hashEntry); err != nil {
+		log.Printf("httpcache: walk: %v", err)
+	}
 	return h
+}
+
+// hashEntry records the ETag of one file. A walk or read error skips that file,
+// which then answers 404, so startup never fails on one file; the error is
+// logged so the missing file is traceable.
+func (h *fsHandler) hashEntry(p string, d fs.DirEntry, err error) error {
+	if err != nil {
+		log.Printf("httpcache: walk %s: %v", p, err)
+		return nil
+	}
+	if d.IsDir() {
+		return nil
+	}
+	data, err := fs.ReadFile(h.fsys, p)
+	if err != nil {
+		log.Printf("httpcache: read %s: %v", p, err)
+		return nil
+	}
+	h.etags[p] = ETag(data)
+	return nil
 }
 
 // fsHandler serves one embedded file system with precomputed ETags.
@@ -139,7 +158,11 @@ func (h *fsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c, isCloser := content.(io.Closer); isCloser {
-		defer func() { _ = c.Close() }()
+		defer func() {
+			if err := c.Close(); err != nil {
+				log.Printf("httpcache: close %s: %v", name, err)
+			}
+		}()
 	}
 	w.Header().Set("Cache-Control", h.cacheControl)
 	w.Header().Set("ETag", etag)
@@ -159,9 +182,8 @@ func (h *fsHandler) readSeeker(name string) (io.ReadSeeker, error) {
 	if rs, ok := f.(io.ReadSeeker); ok {
 		return rs, nil
 	}
-	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(f)
-	if err != nil {
+	data, readErr := io.ReadAll(f)
+	if err := errors.Join(readErr, f.Close()); err != nil {
 		return nil, err
 	}
 	return bytes.NewReader(data), nil
