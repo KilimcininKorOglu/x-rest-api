@@ -34,6 +34,25 @@ func TestFocalErr(t *testing.T) {
 	}
 }
 
+// TestFocalNotFound checks /thread and /replies turn a missing focal tweet into
+// the same 404 as /v1/tweets/{id} and pass every other error on unchanged.
+func TestFocalNotFound(t *testing.T) {
+	const sentence = "This post was deleted by the post author."
+	if err := focalNotFound(&xapi.FocalError{ID: "2", Reason: sentence}); !errors.Is(err, errNotFound) || notFoundText(err) != sentence {
+		t.Errorf("withheld: %v, want 404 with %q", err, sentence)
+	}
+	if err := focalNotFound(&xapi.FocalError{ID: "9"}); !errors.Is(err, errNotFound) || notFoundText(err) != "not found" {
+		t.Errorf("missing: %v, want 404 not found", err)
+	}
+	other := errors.New("upstream down")
+	if err := focalNotFound(other); err != other {
+		t.Errorf("other error = %v, want it unchanged", err)
+	}
+	if err := focalNotFound(nil); err != nil {
+		t.Errorf("nil error = %v, want nil", err)
+	}
+}
+
 // TestNotFoundText checks a bare errNotFound and an empty reason both give the
 // plain "not found" message, so no other 404 changes its text.
 func TestNotFoundText(t *testing.T) {

@@ -26,8 +26,9 @@ type detailFetch func(focal, cursor string) (map[string]any, error)
 // TweetThread returns the self-thread tweetID belongs to: the conversation's
 // root tweet and the replies its author chained under it, oldest first. tweetID
 // may be any tweet of the conversation; its conversation_id names the root, which
-// is then read as the focal tweet. A root without a chain gives only the root; a
-// conversation whose root is missing from the page gives no tweets. Long chains
+// is then read as the focal tweet. A tweetID x.com does not serve (deleted,
+// withheld, unknown) gives a *FocalError. A root without a chain gives only the
+// root; a conversation whose root is missing from the page gives no tweets. Long chains
 // arrive in pages of 30, followed through their ShowMore cursor up to
 // selfThreadPages continuations. Every page is read with SelfThreadRanking.
 func (c *XClient) TweetThread(tweetID string) ([]Tweet, error) {
@@ -40,6 +41,9 @@ func (c *XClient) TweetThread(tweetID string) ([]Tweet, error) {
 func collectSelfThread(tweetID string, fetch detailFetch) ([]Tweet, error) {
 	payload, err := fetch(tweetID, "")
 	if err != nil {
+		return nil, err
+	}
+	if err := focalCheck(parseDetailTweets(payload), tweetID); err != nil {
 		return nil, err
 	}
 	root := conversationRoot(detailItems(payload), tweetID)

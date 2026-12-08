@@ -145,9 +145,10 @@ func TestTweetThreadEdges(t *testing.T) {
 		{"root without chain", "50", map[string]string{
 			"50|": detailPage(focalEntry("50", "100", "50", "Tweet"), moduleEntry(moduleTweet("51", "200", "50", "Tweet"))),
 		}, "50", "50|"},
-		{"tweet missing from page", "60", map[string]string{
+		{"root missing from its page", "62", map[string]string{
+			"62|": detailPage(focalEntry("62", "100", "60", "Tweet")),
 			"60|": detailPage(moduleEntry(moduleTweet("61", "", "60", "SelfThread"))),
-		}, "", "60|"},
+		}, "", "62| 60|"},
 		{"non-numeric conversation id", "40", map[string]string{
 			"40|": detailPage(focalEntry("40", "100", "../40", "SelfThread")),
 		}, "40", "40|"},

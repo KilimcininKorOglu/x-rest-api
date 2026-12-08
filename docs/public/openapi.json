@@ -8362,7 +8362,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Direct replies to a tweet",
+        "summary": "Direct replies to a tweet; 404 like /v1/tweets/{id} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]
@@ -8721,7 +8721,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The author's self-thread the tweet belongs to, root first",
+        "summary": "The author's self-thread the tweet belongs to, root first; 404 like /v1/tweets/{id} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]

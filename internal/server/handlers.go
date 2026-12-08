@@ -36,8 +36,7 @@ func (e notFoundError) Is(target error) bool { return target == errNotFound }
 // notFoundText is the 404 message for an errNotFound: the reason x.com gave,
 // else "not found".
 func notFoundText(err error) string {
-	var nf notFoundError
-	if errors.As(err, &nf) && nf.reason != "" {
+	if nf, ok := errors.AsType[notFoundError](err); ok && nf.reason != "" {
 		return nf.reason
 	}
 	return errNotFound.Error()
@@ -1097,8 +1096,17 @@ func (s *Server) tweetThread(w http.ResponseWriter, r *http.Request) {
 			return rawByVars(c, "TweetDetail", threadVars(id, xapi.SelfThreadRanking), "", 0)
 		}
 		ts, err := c.TweetThread(id)
-		return ts, "", err
+		return ts, "", focalNotFound(err)
 	})
+}
+
+// focalNotFound turns a *xapi.FocalError into the 404 of a missing focal tweet,
+// with x.com's sentence when it withholds the tweet; other errors pass through.
+func focalNotFound(err error) error {
+	if fe, ok := errors.AsType[*xapi.FocalError](err); ok {
+		return notFoundError{fe.Reason}
+	}
+	return err
 }
 
 // tweetReplies returns the direct replies to a tweet.
@@ -1109,7 +1117,7 @@ func (s *Server) tweetReplies(w http.ResponseWriter, r *http.Request) {
 			return rawByVars(c, "TweetDetail", threadVars(id, mode), "", 0)
 		}
 		ts, err := c.TweetReplies(id, mode)
-		return ts, "", err
+		return ts, "", focalNotFound(err)
 	})
 }
 

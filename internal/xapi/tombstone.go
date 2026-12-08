@@ -1,6 +1,36 @@
 package xapi
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
+
+// FocalError reports a TweetDetail page without a readable focal tweet. Reason
+// is the sentence x.com shows for a withheld tweet; it is empty for a deleted or
+// unknown id, because x.com answers both with the same empty entry.
+type FocalError struct{ ID, Reason string }
+
+func (e *FocalError) Error() string {
+	if e.Reason != "" {
+		return fmt.Sprintf("tweet %s: %s", e.ID, e.Reason)
+	}
+	return fmt.Sprintf("tweet %s: not found", e.ID)
+}
+
+// focalCheck returns a *FocalError unless tweets, parsed by parseDetailTweets,
+// hold a readable tweet with the given id.
+func focalCheck(tweets []Tweet, id string) error {
+	for _, t := range tweets {
+		if t.RestID != id {
+			continue
+		}
+		if t.Tombstone != "" {
+			return &FocalError{ID: id, Reason: t.Tombstone}
+		}
+		return nil
+	}
+	return &FocalError{ID: id}
+}
 
 // tombstoneLink is the link text x.com appends to a tombstone sentence. Requests
 // pin the client language to English, so the suffix is always this one.

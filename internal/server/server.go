@@ -232,8 +232,8 @@ func (s *Server) v1Routes() []apiRoute {
 
 		with(route("GET", "/v1/tweets/{id}", "Focal tweet with its reply thread; 404 when x.com withholds the tweet (the message is x.com's sentence, which follows the serving account's access)", xapi.TweetThread{}, rawOnlyParams), s.getTweet),
 		with(route("GET", "/v1/tweets/{id}/result", "A single tweet without its thread", xapi.Tweet{}, rawOnlyParams), s.getTweetResult),
-		with(route("GET", "/v1/tweets/{id}/thread", "The author's self-thread the tweet belongs to, root first", tweets, rawOnlyParams), s.tweetThread),
-		with(route("GET", "/v1/tweets/{id}/replies", "Direct replies to a tweet", tweets, sortParams), s.tweetReplies),
+		with(route("GET", "/v1/tweets/{id}/thread", "The author's self-thread the tweet belongs to, root first; 404 like /v1/tweets/{id} when x.com does not serve the tweet", tweets, rawOnlyParams), s.tweetThread),
+		with(route("GET", "/v1/tweets/{id}/replies", "Direct replies to a tweet; 404 like /v1/tweets/{id} when x.com does not serve the tweet", tweets, sortParams), s.tweetReplies),
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, rawOnlyParams), s.tweetNotes),

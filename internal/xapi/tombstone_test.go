@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -93,7 +94,7 @@ func TestParseDetailTweetsMarksAds(t *testing.T) {
 }
 
 // TestTimelineTweetsSkipTombstones checks the shared timeline parser still
-// drops withheld tweets, so /replies, /thread, CSV, RSS and /2 never get an
+// drops withheld tweets, so timelines, search, CSV, RSS and /2 never get an
 // item without an author.
 func TestTimelineTweetsSkipTombstones(t *testing.T) {
 	tweets, _ := parseTimelineTweets(decode(t, tombstonePage))
@@ -116,6 +117,40 @@ func TestGetTweetKeepsTombstones(t *testing.T) {
 	want := []string{"1:" + deletedText, "2:" + protectedText, "4:" + protectedText, "5:"}
 	if got := tweetRows(th.Replies); !reflect.DeepEqual(got, want) {
 		t.Errorf("replies = %q, want %q", got, want)
+	}
+}
+
+// focalResult renders a *FocalError as "id:reason", "" for no error, and
+// "other" for any other error.
+func focalResult(err error) string {
+	if err == nil {
+		return ""
+	}
+	if fe, ok := errors.AsType[*FocalError](err); ok {
+		return fe.ID + ":" + fe.Reason
+	}
+	return "other"
+}
+
+// TestFocalMissing checks /thread and /replies refuse a focal tweet the page
+// does not serve: a withheld one with x.com's sentence, a deleted or unknown
+// one with no reason. /thread reads nothing more; /replies of a readable tweet
+// leaves out the withheld reply, which carries no in_reply_to.
+func TestFocalMissing(t *testing.T) {
+	c := NewClientFor(&Session{client: &bodyClient{body: tombstonePage}, txID: "pinned"}, Account{AuthToken: "a", CT0: "b"})
+	for id, want := range map[string]string{"2": "2:" + protectedText, "99": "99:"} {
+		p := &pageFetcher{pages: map[string]string{id + "|": tombstonePage}}
+		_, err := collectSelfThread(id, p.fetch(t))
+		if got := focalResult(err); got != want || len(p.calls) != 1 {
+			t.Errorf("thread %s: err %q, calls %q; want %q after one call", id, got, p.calls, want)
+		}
+		if _, err := c.TweetReplies(id, ""); focalResult(err) != want {
+			t.Errorf("replies %s: err %q, want %q", id, focalResult(err), want)
+		}
+	}
+	replies, err := c.TweetReplies("3", "")
+	if err != nil || len(replies) != 0 {
+		t.Errorf("replies 3 = %q, %v; want none", tweetRows(replies), err)
 	}
 }
 

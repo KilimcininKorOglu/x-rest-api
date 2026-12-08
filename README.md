@@ -105,8 +105,8 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/latest?ids=` / `?handles=`        | most recent tweet of each user (one per user, max 100)                            |
 | `/v1/tweets/{id}`                            | focal tweet + reply thread; 404 when the tweet is deleted or withheld (a withheld tweet gives x.com's sentence as the message) |
 | `/v1/tweets/{id}/result`                     | single tweet, no thread                                                           |
-| `/v1/tweets/{id}/thread`                     | the author's self-thread the tweet belongs to, root first                         |
-| `/v1/tweets/{id}/replies`                    | direct replies; `?sort=relevance\|recency\|likes`                                 |
+| `/v1/tweets/{id}/thread`                     | the author's self-thread the tweet belongs to, root first; 404 like `/v1/tweets/{id}` |
+| `/v1/tweets/{id}/replies`                    | direct replies; `?sort=relevance\|recency\|likes`; 404 like `/v1/tweets/{id}` |
 | `/v1/tweets/{id}/history`                    | edit history (raw GQL)                                                            |
 | `/v1/tweets/{id}/translation?lang=`          | the tweet's machine translation into `lang` (for example `de`; default English)   |
 | `/v1/tweets/{id}/retweeters`                 | who reposted                                                                      |

@@ -705,10 +705,14 @@ func (c *XClient) GetTweetResult(tweetID string) (*Tweet, error) {
 
 // TweetReplies returns the direct replies to a tweet (in_reply_to == tweetID),
 // from one TweetDetail page. mode is the reply ranking (Relevance/Recency/Likes),
-// empty for the op default.
+// empty for the op default. A page without the readable tweet gives a
+// *FocalError; a withheld reply carries no in_reply_to and is left out.
 func (c *XClient) TweetReplies(tweetID, mode string) ([]Tweet, error) {
 	all, err := c.tweetDetailTweets(tweetID, mode)
 	if err != nil {
+		return nil, err
+	}
+	if err := focalCheck(all, tweetID); err != nil {
 		return nil, err
 	}
 	var out []Tweet
@@ -727,8 +731,7 @@ func (c *XClient) tweetDetailTweets(tweetID, mode string) ([]Tweet, error) {
 	if err != nil {
 		return nil, err
 	}
-	tweets, _ := parseTimelineTweets(payload)
-	return tweets, nil
+	return parseDetailTweets(payload), nil
 }
 
 // detailVars builds TweetDetail variables: the focal tweet, the reply
