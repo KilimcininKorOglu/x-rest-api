@@ -144,7 +144,9 @@ type Media struct {
 
 // MediaPhoto is one still image. AltText, here and on the other media kinds,
 // is the media's alt text as x.com sends it in ext_alt_text; x.com sends the
-// key only when the media has alt text, so it is empty otherwise.
+// key only when the media has alt text, so it is empty otherwise. x.com does
+// not let authors add alt text to videos, so MediaVideo.AltText stays empty
+// unless x.com starts sending one.
 type MediaPhoto struct {
 	URL     string `json:"url"`
 	AltText string `json:"alt_text,omitempty"`
