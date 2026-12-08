@@ -41,7 +41,9 @@ Her `/v1` ve `/2` isteğini gösterir: method, path, durum kodu, x.com durum kod
 
 ## Query IDs
 
-x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketinden okur ve kaydeder. Kaydedilen id, binary'nin içindeki id'nin yerine geçer.
+x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketlerinden ve web istemcisinin gerektiğinde yüklediği her chunk'tan okur ve kaydeder. Listeler, yer işaretleri, topluluklar ve Grok bu chunk'lardadır. Kaydedilen id, binary'nin içindeki id'nin yerine geçer.
+
+Sunucu başladıktan sonraki ilk yenileme bütün chunk'ları indirir. Bu yaklaşık 32 MB'tır. Sunucu her chunk'tan okuduğunu bellekte tutar. Bu yüzden sonraki yenilemeler yalnızca x.com'un sonradan eklediği chunk'ları indirir. Bir chunk iki kez indirilemezse yenileme durur ve hiçbir id kaydedilmez.
 
 Yenileme her işlemin feature flag'lerini de okur ve binary'nin henüz bilmediği flag'leri ekler. Bu, `336` kodlu eski feature flag hatalarını giderir. Bir `336` hatası yenilemeyi kendiliğinden de başlatır.
 

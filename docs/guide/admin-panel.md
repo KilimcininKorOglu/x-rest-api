@@ -41,7 +41,9 @@ Every `/v1` and `/2` request with its method, path, status, x.com status, latenc
 
 ## Query IDs
 
-x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundle and stores them. A stored id wins over the one built into the binary.
+x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundles and from every chunk the web client loads on demand, such as lists, bookmarks, communities and Grok, and stores them. A stored id wins over the one built into the binary.
+
+The first refresh after a start downloads all chunks, about 32 MB. The server keeps what it read from each chunk in memory, so a later refresh downloads only the chunks x.com added since. If a chunk fails to download twice, the refresh stops and stores nothing.
 
 The refresh also reads each operation's feature flags and adds the ones the binary does not know yet. This clears stale-features errors (code `336`), and a code `336` starts a refresh by itself.
 
