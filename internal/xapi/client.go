@@ -390,15 +390,15 @@ func searchEnded(sent, next string) bool {
 }
 
 // pageThrough is the paging loop of paginate over a page fetcher. It stops at
-// count records, after two empty pages in a row, when no cursor comes, and when
-// x.com hands back a cursor this call already sent: that page repeats, and the
-// cursor would send a caller round in a loop, so it is returned as "" (the end).
-// A non-nil ended marks the end of an op's results by the cursor just sent and
-// the one that came back; that page's records repeat the last page, so they are
-// dropped and the cursor is returned as "". It returns every record of the
-// pages read, never cut to count: the cursor points past the last page, so a
-// cut would hide the rest of that page from a caller that follows it (x.com
-// sent about 20 tweets and 70 followers for a page of 7).
+// count records, when no cursor comes, and at the end of the data, where it
+// returns the cursor as "": pageEnd names the ends a page shows, and two empty
+// pages in a row end the data too, because x.com keeps sending a fresh cursor
+// on every empty page past the end and a caller following it would never stop.
+// A call with a start cursor reads one page with records, or reads on past an
+// empty page to reach the second one. It returns every record of the pages
+// read, never cut to count: the cursor points past the last page, so a cut
+// would hide the rest of that page from a caller that follows it (x.com sent
+// about 20 tweets and 70 followers for a page of 7).
 func pageThrough[T any](
 	fetch func(cursor string) (map[string]any, error),
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
@@ -416,25 +416,37 @@ func pageThrough[T any](
 		if err != nil {
 			return nil, "", err
 		}
-		var recs []T
-		recs, cur = parse(payload)
-		if ended != nil && ended(last, cur) {
-			recs, cur = nil, ""
-		}
-		if sent[cur] {
-			cur = ""
-		}
+		recs, next := parse(payload)
+		recs, cur = pageEnd(recs, last, next, sent, ended)
 		if len(recs) == 0 {
 			empty++
 		} else {
 			empty = 0
 			out = append(out, recs...)
 		}
-		if cur == "" || single {
+		if cur == "" || (single && len(recs) > 0) {
 			break
 		}
 	}
+	if empty >= 2 {
+		cur = ""
+	}
 	return dedup(out, key), cur, nil
+}
+
+// pageEnd returns a page's records and the cursor to follow, "" when the page
+// ends the data: its cursor is one this call already sent, so the page repeats
+// and the cursor would loop. A non-nil ended marks an op's end by the cursor
+// sent and the one that came back; that page repeats the last one, so its
+// records are dropped.
+func pageEnd[T any](recs []T, sent, next string, seen map[string]bool, ended func(sent, next string) bool) ([]T, string) {
+	if ended != nil && ended(sent, next) {
+		return nil, ""
+	}
+	if seen[next] {
+		return recs, ""
+	}
+	return recs, next
 }
 
 // dedup removes repeated records by key, preserving order.

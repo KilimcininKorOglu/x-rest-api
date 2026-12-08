@@ -101,6 +101,52 @@ func TestPageThroughReturnsWholePages(t *testing.T) {
 	}
 }
 
+// TestPageThroughEndsAfterTwoEmptyPages checks a run that stops on two empty
+// pages in a row returns no cursor: past the end of a list, x.com sends an
+// empty page with a fresh cursor every time (measured on Following, Followers
+// and FollowersYouKnow), so a caller following that cursor would never stop.
+func TestPageThroughEndsAfterTwoEmptyPages(t *testing.T) {
+	f := &fakePages{pages: map[string]map[string]any{
+		"":   page("C1", "a"),
+		"C1": page("C2"),
+		"C2": page("C3"),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 100, "", nil)
+	if err != nil || f.calls != 3 || cur != "" || !slices.Equal(recs, []string{"a"}) {
+		t.Errorf("got %v, cursor %q, %d calls, err %v; want [a], no cursor, 3 calls", recs, cur, f.calls, err)
+	}
+}
+
+// TestPageThroughEndsAHandPagedRunPastTheEnd checks a caller that follows
+// next_cursor past the last page gets no cursor back: the call reads on past
+// the first empty page and ends on the second, instead of handing back each
+// fresh cursor x.com sends with an empty page.
+func TestPageThroughEndsAHandPagedRunPastTheEnd(t *testing.T) {
+	f := &fakePages{pages: map[string]map[string]any{
+		"C1": page("C2"),
+		"C2": page("C3"),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, "C1", nil)
+	if err != nil || f.calls != 2 || cur != "" || len(recs) != 0 {
+		t.Errorf("got %v, cursor %q, %d calls, err %v; want no records, no cursor, 2 calls", recs, cur, f.calls, err)
+	}
+}
+
+// TestPageThroughReadsPastOneEmptyPage checks a hand-paged call whose first page
+// is empty returns the records of the next page and its cursor, since one empty
+// page does not end the data.
+func TestPageThroughReadsPastOneEmptyPage(t *testing.T) {
+	f := &fakePages{pages: map[string]map[string]any{
+		"C1": page("C2"),
+		"C2": page("C3", "a"),
+		"C3": page("C4", "b"),
+	}}
+	recs, cur, err := pageThrough(f.fetch, pageParse, pageKey, 20, "C1", nil)
+	if err != nil || f.calls != 2 || cur != "C3" || !slices.Equal(recs, []string{"a"}) {
+		t.Errorf("got %v, cursor %q, %d calls, err %v; want [a], cursor C3, 2 calls", recs, cur, f.calls, err)
+	}
+}
+
 // Search cursors in the shape x.com sends: a shared head, then the oldest
 // tweet's id inside the first 64 characters, then a page counter after them.
 // At the end of results only the counter moves.
