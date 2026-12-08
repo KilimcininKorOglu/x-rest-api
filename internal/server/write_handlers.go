@@ -646,6 +646,17 @@ type scheduleTweetBody struct {
 	ExecuteAt int64  `json:"execute_at"` // unix seconds; when the tweet should post
 }
 
+// readUpload reads an uploaded file up to maxMediaBytes and closes it. A failed
+// close is returned with any read error, so no part of the upload is lost.
+func readUpload(file io.ReadCloser) ([]byte, error) {
+	data, readErr := io.ReadAll(io.LimitReader(file, maxMediaBytes))
+	closeErr := file.Close()
+	if err := errors.Join(readErr, closeErr); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
 // uploadMedia uploads a media file (multipart form field "file") and returns its
 // media_id, which POST /v1/tweets accepts in media_ids.
 func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
@@ -658,8 +669,7 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing multipart file field 'file'")
 		return
 	}
-	defer func() { _ = file.Close() }()
-	data, err := io.ReadAll(io.LimitReader(file, maxMediaBytes))
+	data, err := readUpload(file)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "cannot read uploaded file")
 		return
