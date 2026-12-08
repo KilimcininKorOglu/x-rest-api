@@ -99,6 +99,9 @@ type Tweet struct {
 	// (deleted, or from an account that limits who sees its posts). Such an item
 	// carries only rest_id. Only the reply list of /v1/tweets/{id} holds them.
 	Tombstone string `json:"tombstone,omitempty"`
+	// CommunityID is the Community the tweet was posted in
+	// (community_results.result.id_str). x.com sends only the id, not the name.
+	CommunityID string `json:"community_id,omitempty"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

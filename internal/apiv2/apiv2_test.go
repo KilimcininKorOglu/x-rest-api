@@ -149,6 +149,22 @@ func TestTweetObjectViewerFlags(t *testing.T) {
 	}
 }
 
+// TestTweetObjectCommunityID checks the X API v2 tweet field community_id (a
+// string in the v2 Tweet object): emitted only when tweet.fields names it, and
+// left out for a tweet posted outside a Community.
+func TestTweetObjectCommunityID(t *testing.T) {
+	sel := parseFrom(t, "tweet.fields=community_id")
+	if got := TweetObject(xapi.Tweet{RestID: "1", Text: "x", CommunityID: "71"}, sel)["community_id"]; got != "71" {
+		t.Errorf("community_id = %v; want 71", got)
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "2", Text: "y"}, sel)["community_id"]; ok {
+		t.Error("community_id emitted for a tweet outside a Community")
+	}
+	if _, ok := TweetObject(xapi.Tweet{RestID: "3", Text: "z", CommunityID: "71"}, parseFrom(t, ""))["community_id"]; ok {
+		t.Error("community_id emitted without being selected")
+	}
+}
+
 // TestTweetObjectPossiblySensitive checks the X API v2 tweet field
 // possibly_sensitive (a boolean in the v2 Tweet object): emitted only when
 // tweet.fields names it, false is emitted as false, and an unknown (nil) value,

@@ -369,6 +369,7 @@ func parseTweetDepth(result map[string]any, depth int) *Tweet {
 		PossiblySensitive:   optBool(legacy["possibly_sensitive"]),
 		EditControl:         parseEditControl(t["edit_control"]),
 		ReplySettings:       replySettings(legacy["conversation_control"]),
+		CommunityID:         communityID(t),
 	}
 	tw.Attribution, tw.AttributionLink = parseAttribution(legacy)
 	if depth < maxNestDepth {
@@ -376,6 +377,17 @@ func parseTweetDepth(result map[string]any, depth int) *Tweet {
 		tw.Retweeted = parseTweetDepth(nestedResult(t, legacy, "retweeted_status_result"), depth+1)
 	}
 	return tw
+}
+
+// communityID returns the id of the Community a tweet was posted in, read from
+// community_results.result.id_str on the tweet node. A value that is not a
+// number is dropped.
+func communityID(t map[string]any) string {
+	id := asString(dig(t, "community_results", "result", "id_str"))
+	if !isDigits(id) {
+		return ""
+	}
+	return id
 }
 
 // parseAIGenerated reports whether x.com labels the tweet's media as AI-generated.

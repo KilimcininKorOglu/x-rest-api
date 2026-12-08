@@ -79,10 +79,12 @@ func editControls(ec *xapi.EditControl) map[string]any {
 // setTweetScalars fills the flat string fields plus created_at (ISO 8601) and the
 // is_ai / is_paid_partnership / promoted flags, advertiser_screen_name and the
 // viewer_liked / viewer_retweeted / viewer_bookmarked flags, none of which is an
-// X API v2 field, plus the v2 field possibly_sensitive. Each is emitted only when
-// tweet.fields asks for it, and only when the value is present.
+// X API v2 field, plus the v2 fields possibly_sensitive and community_id. Each
+// is emitted only when tweet.fields asks for it, and only when the value is
+// present.
 func setTweetScalars(out map[string]any, t xapi.Tweet, f map[string]bool) {
 	setStr(out, f, "author_id", t.AuthorID)
+	setStr(out, f, "community_id", t.CommunityID)
 	setStr(out, f, "conversation_id", t.ConversationID)
 	setStr(out, f, "in_reply_to_user_id", t.InReplyToUserID)
 	setStr(out, f, "lang", t.Lang)
