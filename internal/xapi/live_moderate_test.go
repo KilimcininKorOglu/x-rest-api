@@ -50,7 +50,9 @@ func TestLiveModerate(t *testing.T) {
 	err = c.HideReply(reply.RestID)
 	if err == nil {
 		// It unexpectedly succeeded; reverse it so the tweet is left visible.
-		_ = c.UnhideReply(reply.RestID)
+		if err := c.UnhideReply(reply.RestID); err != nil {
+			t.Errorf("UnhideReply (cleanup): %v", err)
+		}
 		t.Fatal("HideReply on a self-thread reply unexpectedly succeeded")
 	}
 	if !strings.Contains(err.Error(), "Authorization") {
