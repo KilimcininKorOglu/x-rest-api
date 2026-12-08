@@ -331,7 +331,7 @@ func classifyUpstream(up *xapi.UpstreamError, rl *xapi.RateLimit) upstreamKind {
 		return kindHTMLBlock
 	case isBanned(up, rl):
 		return kindBan
-	case up.Code == 336:
+	case up.Code == 336 || up.QueryNotFound():
 		return kindFeaturesStale
 	case up.Code == -1:
 		return kindTransient

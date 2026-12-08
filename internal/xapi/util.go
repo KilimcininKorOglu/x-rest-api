@@ -32,6 +32,19 @@ func (e *UpstreamError) Error() string {
 	return fmt.Sprintf("%s: upstream status %d: %s", e.Op, e.Status, e.Body)
 }
 
+// QueryNotFound reports x.com's answer to a GraphQL request whose queryId it does
+// not know: 404 with the body {"message":"Query not found"}. A stale
+// transaction-id key also gets 404, but with an empty body.
+func (e *UpstreamError) QueryNotFound() bool {
+	if e.Status != http.StatusNotFound {
+		return false
+	}
+	var b struct {
+		Message string `json:"message"`
+	}
+	return json.Unmarshal([]byte(e.Body), &b) == nil && b.Message == "Query not found"
+}
+
 // TxRequiredError is returned when a hardened op (search) is called without the
 // x-client-transaction-id. It is a caller configuration issue, not an upstream
 // failure, so the HTTP layer maps it to 400.

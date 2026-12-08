@@ -34,11 +34,12 @@ func NewServer(st *store.Store, sess *xapi.Session) *Server {
 }
 
 // SetRefresh wires the queryId refresh callback, triggered when x.com reports the
-// GraphQL features/queryId are stale (error code 336).
+// GraphQL features are stale (error code 336) or does not know a queryId (404
+// "Query not found").
 func (s *Server) SetRefresh(fn func() (int, error)) { s.refresh = fn }
 
 // triggerRefresh runs the queryId refresh once, skipping if one is in flight, so
-// a burst of 336s does not stampede x.com.
+// a burst of stale replies does not stampede x.com.
 func (s *Server) triggerRefresh() {
 	if s.refresh == nil || !s.refreshing.CompareAndSwap(false, true) {
 		return
@@ -46,9 +47,9 @@ func (s *Server) triggerRefresh() {
 	go func() {
 		defer s.refreshing.Store(false)
 		if n, err := s.refresh(); err != nil {
-			log.Printf("queryid refresh (triggered by code 336): %v", err)
+			log.Printf("queryid refresh (triggered by a stale queryId or features): %v", err)
 		} else {
-			log.Printf("queryid refresh (triggered by code 336): %d ids", n)
+			log.Printf("queryid refresh (triggered by a stale queryId or features): %d ids", n)
 		}
 	}()
 }

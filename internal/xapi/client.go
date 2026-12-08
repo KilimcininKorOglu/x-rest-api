@@ -141,10 +141,12 @@ func sendWithKeyRetry[T any](send func() (T, int, error), rebuild func(gen int) 
 	return reply, err
 }
 
-// isNotFound reports whether x.com answered the request with 404.
+// isNotFound reports whether x.com answered the request with a 404 that can come
+// from a stale key. An unknown queryId also gets 404, but a new key cannot fix
+// it, so it is left out.
 func isNotFound(err error) bool {
 	var up *UpstreamError
-	return errors.As(err, &up) && up.Status == http.StatusNotFound
+	return errors.As(err, &up) && up.Status == http.StatusNotFound && !up.QueryNotFound()
 }
 
 // transactionIDFor returns the x-client-transaction-id for an op and the gen of
