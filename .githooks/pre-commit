@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Project pre-commit hook. core.hooksPath points at ~/.githooks, whose _dispatch
+# runs the global hook first and then this file. It refuses a commit when:
+#   1. a staged .go file is not gofmt-clean or has a function over cyclomatic
+#      complexity 10 (checked on the working-tree copy);
+#   2. a staged file holds a session cookie (auth_token, ct0) or an API key
+#      value from cookie.txt or data/x-rest-api.db (checked on the staged copy;
+#      the values are never printed);
+#   3. go.mod or go.sum is staged and `go mod tidy` would change them.
+set -euo pipefail
+
+fail() {
+	printf 'pre-commit: %s\n' "$*" >&2
+	exit 1
+}
+
+need() {
+	command -v "$1" >/dev/null 2>&1 || fail "$1 is not on PATH; install it before committing"
+}
+
+# staged lists the added, copied, modified or renamed staged paths, NUL-separated.
+staged() {
+	git diff --cached --name-only --diff-filter=ACMR -z -- "$@"
+}
+
+check_go() {
+	local files=() f out
+	while IFS= read -r -d '' f; do files+=("$f"); done < <(staged '*.go')
+	((${#files[@]})) || return 0
+	if ! out=$(gofmt -l "${files[@]}" 2>&1); then
+		fail "gofmt failed:"$'\n'"$out"
+	fi
+	[ -z "$out" ] || fail "gofmt would change these files (run make fmt):"$'\n'"$out"
+	# gocyclo exits 1 both when it finds a function over the limit and when it
+	# cannot parse a file, so its stdout, not its status, tells the two apart.
+	local status=0
+	out=$(gocyclo -over 10 "${files[@]}") || status=$?
+	[ -z "$out" ] || fail "functions over cyclomatic complexity 10:"$'\n'"$out"
+	((status == 0)) || fail "gocyclo failed with status $status"
+}
+
+# secret_values prints every cookie and API key value this checkout holds, one
+# per line. A missing source is skipped: a clean clone has nothing to leak.
+secret_values() {
+	if [ -f cookie.txt ]; then
+		need jq
+		jq -r '.[] | select(.name == "auth_token" or .name == "ct0") | .value' cookie.txt
+	fi
+	if [ -f data/x-rest-api.db ]; then
+		need sqlite3
+		sqlite3 -readonly data/x-rest-api.db \
+			"SELECT auth_token FROM accounts UNION ALL SELECT ct0 FROM accounts UNION ALL SELECT key FROM api_keys;"
+	fi
+}
+
+check_secrets() {
+	local list hits=() f
+	list=$(mktemp)
+	# shellcheck disable=SC2064 # expand $list now, while it is set
+	trap "rm -f '$list'" EXIT
+	# Short values would match ordinary text; real tokens and keys are far longer.
+	secret_values | { grep -E '^.{16,}$' || true; } >"$list"
+	[ -s "$list" ] || return 0
+	while IFS= read -r -d '' f; do
+		if grep -qaFf "$list" <(git show ":$f"); then hits+=("$f"); fi
+	done < <(staged)
+	((${#hits[@]} == 0)) || fail "these staged files hold a session cookie or API key value:"$'\n'"$(printf '%s\n' "${hits[@]}")"
+}
+
+check_mod() {
+	if git diff --cached --quiet -- go.mod go.sum; then
+		return 0
+	fi
+	need go
+	local out
+	if ! out=$(go mod tidy -diff 2>&1); then
+		fail "go.mod or go.sum is not tidy (run make tidy):"$'\n'"$out"
+	fi
+}
+
+need git
+need gofmt
+need gocyclo
+check_go
+check_secrets
+check_mod
