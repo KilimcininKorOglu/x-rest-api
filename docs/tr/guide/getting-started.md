@@ -12,6 +12,10 @@ docker compose up -d --build api
 
 Servis `127.0.0.1:8430` adresinde dinler. SQLite veritabanı `./data` dizininden bağlanır. Bu yüzden `docker compose down` sonrasında da korunur.
 
+::: warning
+Docker Desktop'ta container çalışırken veritabanını host'tan açmayın (örneğin `sqlite3` ile). SQLite dosya kilitleri bind mount'tan geçmez. Bu yüzden iki taraf aynı anda yazabilir ve veri kaybolabilir. Önce container'ı durdurun veya `x-rest-api.db` ile `x-rest-api.db-wal` dosyalarının bir kopyasını açın.
+:::
+
 Port yalnızca `127.0.0.1` üzerinde yayımlanır. Bunun iki nedeni var: servis TLS sonlandırmaz ve veritabanı cookie'leri ve API key'leri düz metin olarak tutar. Servisi dışarı açmak için önüne TLS kullanan bir reverse proxy koyun. Ayrıntılar için [Güvenlik](./security) sayfasına bakın.
 
 ## Binary ile çalıştırma

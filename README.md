@@ -348,7 +348,11 @@ docker compose down
 ```
 
 The SQLite database is bind-mounted from the repo's `./data`, so it survives
-`docker compose down` and is readable from the host. The port is published on
+`docker compose down`. On Docker Desktop, do not open it from the host (for
+example with `sqlite3`) while the container runs: SQLite file locks do not cross
+the bind mount, so the two sides can write at the same time and lose data. Stop
+the container first, or open a copy of `x-rest-api.db` and
+`x-rest-api.db-wal`. The port is published on
 `127.0.0.1` because the service terminates no TLS and the database holds
 plaintext cookies and API keys; put a TLS proxy in front to expose it.
 

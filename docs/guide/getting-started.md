@@ -12,6 +12,10 @@ docker compose up -d --build api
 
 The service listens on `127.0.0.1:8430`. The SQLite database is bind-mounted from `./data`, so it survives `docker compose down`.
 
+::: warning
+On Docker Desktop, do not open the database from the host (for example with `sqlite3`) while the container runs. SQLite file locks do not cross the bind mount, so the two sides can write at the same time and lose data. Stop the container first, or open a copy of `x-rest-api.db` and `x-rest-api.db-wal`.
+:::
+
 The port is published on `127.0.0.1` only, because the service terminates no TLS and the database holds plaintext cookies and API keys. Put a TLS reverse proxy in front of it to expose it. See [Security](./security).
 
 ## Run the binary
