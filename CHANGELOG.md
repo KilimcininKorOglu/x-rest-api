@@ -4,6 +4,38 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-08
+
+### Removed
+- **Breaking:** the `/2` X API v2 compatible layer, its `/openapi-v2.json` document and its documentation pages. Every `/2` operation has a `/v1` route over the same call; for example `/2/users/me` is `/v1/account/me`, `/2/dm_events` is `/v1/dm/inbox`, and `/2/users/{id}/timelines/reverse_chronological` is `/v1/home?chronological=true`. `/v1` is now the only API
+
+### Added
+- Vote in a tweet's poll with `POST /v1/tweets/{id}/vote`
+- Grok translations: `GET /v1/tweets/{id}/translation?source=grok`, a user's profile description at `GET /v1/users/{handle}/translation`, and the community note a tweet shows at `GET /v1/tweets/{id}/note-translation`
+- Tweets carry the English Grok translation x.com attaches to some tweets and to their community note (`grok_translation`, `community_note_translation`)
+- Tweets carry `possibly_sensitive`, `edit_control` (every version id, the edit window and the edits left), `reply_settings` and the `community_id` of the Community they were posted in
+- Tweets carry `viewer_liked`, `viewer_retweeted` and `viewer_bookmarked` for the account that served the read
+- Ads in timelines are marked with `promoted` and `advertiser_screen_name`
+- The reply list of `/v1/tweets/{id}` keeps deleted and withheld replies with the `tombstone` text x.com shows in their place
+
+### Changed
+- The README and the documentation site describe the lazy chunk scan of the queryId refresh, the live tests and `XAPI_LIVE_MANIFEST`
+- Live tests can refresh queryIds and feature flags from x.com before they run
+- A project pre-commit hook checks formatting, function complexity, leaked cookies or keys, and `go mod tidy`
+
+### Fixed
+- The queryId refresh also reads the lazy client chunks, where about half of the operations live, and reads exponent-form chunk ids
+- An unknown queryId triggers a queryId refresh instead of a transaction key rebuild, and automatic refreshes run at least 15 minutes apart
+- The transaction key is rebuilt when x.com refuses an id, and the rebuild no longer blocks requests that use the current key
+- Paging stops when x.com repeats a cursor or a search cursor moves only its page counter, and reads the cursor of a replaced entry
+- An account whose search x.com refuses is rested for search, and a timed-out reply is retried on another account
+- An upstream error is never answered with a 2xx or 3xx status
+- `/thread` returns the author's self-thread; `/v1/tweets/{id}`, `/thread` and `/replies` answer 404 for a missing or withheld tweet, and a vote on a missing tweet answers 404
+- An empty list result is written as `[]` instead of `null`
+- Unreadable rate-limit headers, poll counts and transaction key numbers no longer turn into zeros
+- Read, write and close errors of the store, HTTP cache, uploads, CSV bodies, admin pages and shutdown are reported instead of dropped
+- The admin log pager reads a bad page number as page 1
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
