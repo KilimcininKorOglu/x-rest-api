@@ -70,6 +70,8 @@ type Session struct {
 	guestExp time.Time // when the cached guest token is re-minted
 
 	homeAccount func() (Account, error) // account whose cookies load x.com/home
+
+	chunks chunkCache // lazy chunk scans by URL, kept across queryId refreshes
 }
 
 // SetHomeAccount sets the source of the account whose cookies load x.com/home.

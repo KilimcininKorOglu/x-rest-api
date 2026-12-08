@@ -1,0 +1,302 @@
+package xapi
+
+// Lazy chunk scan for the queryId refresh. The main and api bundles declare
+// only part of the web client's GraphQL operations; the rest (lists, bookmarks,
+// communities, Grok and more) live in lazy chunks the browser loads on demand.
+// The home page carries the chunk URL builder, so every chunk URL can be built
+// and each chunk scanned for queryIds like the main bundle.
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"maps"
+	"regexp"
+	"slices"
+	"sync"
+)
+
+// chunkBase is the directory the web client loads its lazy chunks from.
+const chunkBase = "https://abs.twimg.com/responsive-web/client-web/"
+
+// chunkWorkers is how many chunks download at the same time.
+const chunkWorkers = 8
+
+var (
+	// chunkMapRe matches the chunk URL builder in the home page:
+	//   (({<id>:"<name>",...})[e]||e)+"."+({<id>:"<hash>",...})[e]+"a.js"
+	// The first object names some chunks; a chunk without a name uses its id.
+	chunkMapRe   = regexp.MustCompile(`\(\(\{([^{}]*)\}\)\[\w+\]\|\|\w+\)\+"\."\+\(\{([^{}]*)\}\)\[\w+\]\+"a\.js"`)
+	chunkEntryRe = regexp.MustCompile(`(\d+):"([^"]*)"`)
+	// relayHeadRe and relayNameRe match a Relay request object, which carries a
+	// persisted query id: params:{id:"<id>",metadata:<value>,name:"<op>",...}.
+	relayHeadRe = regexp.MustCompile(`params:\{id:"([^"]+)",metadata:`)
+	relayNameRe = regexp.MustCompile(`^,name:"([^"]+)"`)
+)
+
+// chunkMap is the parsed chunk URL builder: chunk ids in the hash table's order,
+// with each chunk's hash and, when it has one, its name.
+type chunkMap struct {
+	ids    []string
+	names  map[string]string
+	hashes map[string]string
+}
+
+// parseChunkMap reads the chunk URL builder from the home page.
+func parseChunkMap(home string) (chunkMap, error) {
+	m := chunkMapRe.FindStringSubmatch(home)
+	if m == nil {
+		return chunkMap{}, errors.New("queryids: chunk URL map not found in home page")
+	}
+	cm := chunkMap{names: map[string]string{}, hashes: map[string]string{}}
+	for _, e := range chunkEntryRe.FindAllStringSubmatch(m[1], -1) {
+		cm.names[e[1]] = e[2]
+	}
+	for _, e := range chunkEntryRe.FindAllStringSubmatch(m[2], -1) {
+		cm.ids = append(cm.ids, e[1])
+		cm.hashes[e[1]] = e[2]
+	}
+	if len(cm.ids) == 0 {
+		return chunkMap{}, errors.New("queryids: chunk URL map lists no chunks")
+	}
+	return cm, nil
+}
+
+// url builds the URL of chunk id the way the web client does.
+func (cm chunkMap) url(id string) string {
+	name, ok := cm.names[id]
+	if !ok {
+		name = id
+	}
+	return chunkBase + name + "." + cm.hashes[id] + "a.js"
+}
+
+// urls returns the URL of every chunk in the map.
+func (cm chunkMap) urls() []string {
+	out := make([]string, 0, len(cm.ids))
+	for _, id := range cm.ids {
+		out = append(out, cm.url(id))
+	}
+	return out
+}
+
+// chunkScan is what one chunk declares: operationName -> queryId and
+// operationName -> feature-flag names.
+type chunkScan struct {
+	ids   map[string]string
+	feats map[string][]string
+}
+
+// scanChunk reads both queryId forms from a chunk: the GraphQL op objects the
+// main bundle uses and the Relay request objects.
+func scanChunk(js string) chunkScan {
+	ids := scanRelayIDs(js)
+	maps.Copy(ids, scanQueryIDs([]string{js}))
+	return chunkScan{ids: ids, feats: scanFeatureSwitches([]string{js})}
+}
+
+// scanRelayIDs extracts operationName -> persisted query id from Relay request
+// objects. metadata is an object literal, which may nest, or a variable name.
+func scanRelayIDs(js string) map[string]string {
+	ids := map[string]string{}
+	for _, loc := range relayHeadRe.FindAllStringSubmatchIndex(js, -1) {
+		rest := js[loc[1]:]
+		n := skipJSValue(rest)
+		if n < 0 {
+			continue
+		}
+		if m := relayNameRe.FindStringSubmatch(rest[n:]); m != nil {
+			ids[m[1]] = js[loc[2]:loc[3]]
+		}
+	}
+	return ids
+}
+
+// skipJSValue returns the length of the object literal or identifier at the
+// start of s, or -1 when s starts with neither or the object never closes.
+func skipJSValue(s string) int {
+	if len(s) > 0 && s[0] == '{' {
+		return skipObject(s)
+	}
+	i := 0
+	for i < len(s) && isIdentByte(s[i]) {
+		i++
+	}
+	if i == 0 {
+		return -1
+	}
+	return i
+}
+
+// skipObject returns the length of the object literal at the start of s,
+// counting nested braces and skipping braces inside strings, or -1 when the
+// object never closes.
+func skipObject(s string) int {
+	depth := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '"', '\'':
+			if i = skipString(s, i); i < 0 {
+				return -1
+			}
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i + 1
+			}
+		}
+	}
+	return -1
+}
+
+// skipString returns the index of the quote that closes the string opening at
+// s[i], or -1 when the string never closes.
+func skipString(s string, i int) int {
+	q := s[i]
+	for j := i + 1; j < len(s); j++ {
+		switch s[j] {
+		case '\\':
+			j++
+		case q:
+			return j
+		}
+	}
+	return -1
+}
+
+func isIdentByte(c byte) bool {
+	return c == '_' || c == '$' || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')
+}
+
+// chunkCache keeps each chunk's scan by URL. A chunk URL carries the chunk's
+// content hash, so a URL scanned once never needs a second download.
+type chunkCache struct {
+	mu    sync.Mutex
+	scans map[string]chunkScan
+}
+
+func (c *chunkCache) get(url string) (chunkScan, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, ok := c.scans[url]
+	return s, ok
+}
+
+func (c *chunkCache) put(url string, s chunkScan) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.scans == nil {
+		c.scans = map[string]chunkScan{}
+	}
+	c.scans[url] = s
+}
+
+// scanAll returns the scan of every URL in order. Only URLs the cache lacks are
+// downloaded, chunkWorkers at a time, and each download is tried twice. When a
+// chunk still fails, scanAll returns an error and no scans, so a refresh never
+// applies part of the chunk set; the chunks that did download stay cached.
+func (c *chunkCache) scanAll(urls []string, fetch func(string) (string, error)) ([]chunkScan, error) {
+	out := make([]chunkScan, len(urls))
+	var missing []int
+	for i, u := range urls {
+		if s, ok := c.get(u); ok {
+			out[i] = s
+			continue
+		}
+		missing = append(missing, i)
+	}
+	errs := make([]error, len(urls))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range min(chunkWorkers, len(missing)) {
+		wg.Go(func() {
+			for i := range jobs {
+				out[i], errs[i] = c.fetchChunk(urls[i], fetch)
+			}
+		})
+	}
+	for _, i := range missing {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	if err := firstChunkError(errs); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// fetchChunk downloads and scans one chunk, trying the download twice, and
+// caches the scan on success.
+func (c *chunkCache) fetchChunk(url string, fetch func(string) (string, error)) (chunkScan, error) {
+	js, err := fetch(url)
+	if err != nil {
+		js, err = fetch(url)
+	}
+	if err != nil {
+		return chunkScan{}, fmt.Errorf("queryids: fetch chunk %s: %w", url, err)
+	}
+	s := scanChunk(js)
+	c.put(url, s)
+	return s, nil
+}
+
+// firstChunkError reports the first failed chunk and how many failed in all.
+func firstChunkError(errs []error) error {
+	var first error
+	n := 0
+	for _, err := range errs {
+		if err == nil {
+			continue
+		}
+		if first == nil {
+			first = err
+		}
+		n++
+	}
+	if first == nil {
+		return nil
+	}
+	return fmt.Errorf("%d chunk(s) failed, first: %w", n, first)
+}
+
+// mergeChunkScans joins the chunk scans. An op whose chunks all give one queryId
+// takes it. An op given different queryIds by different chunks is left out and
+// logged, because nothing tells which one the web client sends for it. Feature
+// lists keep the first chunk's list.
+func mergeChunkScans(scans []chunkScan) (map[string]string, map[string][]string) {
+	ids := map[string]string{}
+	seen := map[string][]string{}
+	feats := map[string][]string{}
+	for _, s := range scans {
+		for op, qid := range s.ids {
+			if !slices.Contains(seen[op], qid) {
+				seen[op] = append(seen[op], qid)
+			}
+			ids[op] = qid
+		}
+		for op, f := range s.feats {
+			if _, ok := feats[op]; !ok {
+				feats[op] = f
+			}
+		}
+	}
+	for _, op := range slices.Sorted(maps.Keys(seen)) {
+		if len(seen[op]) > 1 {
+			log.Printf("queryids: %s has differing queryIds in chunks %v; keeping its current one", op, seen[op])
+			delete(ids, op)
+		}
+	}
+	return ids, feats
+}
+
+// combineManifest lays the main and api bundle results over the chunk results:
+// where both declare an op, the main bundle's queryId and flag list win.
+func combineManifest(ids map[string]string, feats map[string][]string, scans []chunkScan) (map[string]string, map[string][]string) {
+	outIDs, outFeats := mergeChunkScans(scans)
+	maps.Copy(outIDs, ids)
+	maps.Copy(outFeats, feats)
+	return outIDs, outFeats
+}

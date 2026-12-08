@@ -26,6 +26,11 @@ func (s *Session) fetchBundleJS() ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("queryids: fetch home: %w", err)
 	}
+	return s.bundleJS(home)
+}
+
+// bundleJS returns the JS text of the main and api bundles the home page lists.
+func (s *Session) bundleJS(home string) ([]string, error) {
 	bundles := dedupeStrings(bundleURLRe.FindAllString(home, -1))
 	if len(bundles) == 0 {
 		return nil, fmt.Errorf("queryids: no client bundle URL found in home page")
@@ -63,10 +68,16 @@ func (s *Session) FetchQueryIDs() (map[string]string, error) {
 	return ids, nil
 }
 
-// FetchManifest fetches the bundle once and returns both the queryId overrides and
-// the per-op feature-flag names, so a refresh does not download the bundle twice.
+// FetchManifest returns the queryId overrides and the per-op feature-flag names
+// from the main and api bundles and from every lazy chunk the home page lists.
+// The main and api bundles win where they and a chunk declare the same op.
+// Chunks already scanned by an earlier refresh are not downloaded again.
 func (s *Session) FetchManifest() (map[string]string, map[string][]string, error) {
-	js, err := s.fetchBundleJS()
+	home, err := s.fetchHome()
+	if err != nil {
+		return nil, nil, fmt.Errorf("queryids: fetch home: %w", err)
+	}
+	js, err := s.bundleJS(home)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -74,7 +85,16 @@ func (s *Session) FetchManifest() (map[string]string, map[string][]string, error
 	if len(ids) == 0 {
 		return nil, nil, fmt.Errorf("queryids: no queryId/operationName pairs found in bundle(s)")
 	}
-	return ids, scanFeatureSwitches(js), nil
+	cm, err := parseChunkMap(home)
+	if err != nil {
+		return nil, nil, err
+	}
+	scans, err := s.chunks.scanAll(cm.urls(), s.fetchAsset)
+	if err != nil {
+		return nil, nil, err
+	}
+	outIDs, outFeats := combineManifest(ids, scanFeatureSwitches(js), scans)
+	return outIDs, outFeats, nil
 }
 
 // scanQueryIDs extracts operationName -> queryId from the bundle texts.
