@@ -54,9 +54,11 @@ Then open `http://localhost:8430/admin`:
 - **`X-Account: <label>`** pins any read to one account instead of rotating. The
   label is the account's x.com handle without the `@`; `/admin` reads it from the
   cookies when the account is added and refreshes it on every account test.
-- **`/v1/home` and `/v1/bookmarks`** are account-scoped (they read the logged-in
-  account's own feed), so they need a specific account: send `X-Account` or bind
-  the API key to an account.
+- **Account-scoped reads** (marked "account-scoped" in the tables below, such as
+  `/v1/home`, `/v1/bookmarks`, DMs and `/2/users/me`) read the logged-in
+  account's own data, so they never rotate and need a specific account. The
+  server takes `X-Account` first, then the account the API key is bound to;
+  with neither it answers 400. A key bound to an account needs no header.
 - **Bans auto-disable.** When x.com reports bad/expired cookies or access denied
   (error code 32/326, or 88 with budget left, or 403 "OK"), the account is turned
   off (`enabled=0`) with the reason shown in `/admin`; re-enable it after fixing
@@ -64,8 +66,10 @@ Then open `http://localhost:8430/admin`:
 - **Daily cap.** A per-account request cap (`daily_request_limit` in Settings,
   0 = unlimited) benches an account for the rest of the UTC day once it serves
   that many reads, spreading load and lowering the flag risk.
-- **Writes never rotate.** A write acts as one identity, so it needs a specific
-  account (`X-Account` or the key's bound account) and returns 400 without one.
+- **Writes never rotate.** A write acts as one identity, so it picks its account
+  the same way (`X-Account`, else the key's bound account) and returns 400
+  without one. Writes also need `enable_writes` on in Settings and a key with
+  write permission.
 
 ## Endpoints
 
@@ -372,12 +376,19 @@ curl -H "Authorization: Bearer $KEY" \
   toggle, delete; set write permission and bound account.
 - **Request log** — every `/v1` and `/2` request (method, path, status, upstream status, latency,
   account, key, IP, error) with path filter and paging.
-- **Query IDs** — refresh each operation's `queryId` live from the x.com client
-  bundle (they rotate on web releases); overrides persist and win over the
-  embedded `ops.json`, while `variables` stay from `ops.json`. The same refresh
-  reads each op's `featureSwitches` from the bundle and adds any flag x.com
-  introduced that `ops.json` lacks (defaulted off), which clears stale-features
-  (code 336) errors caused by a new flag.
+- **Query IDs** — refresh each operation's `queryId` live from x.com's web
+  client (they rotate on web releases). The refresh reads the main client
+  bundles and every chunk the client loads on demand, where lists, bookmarks,
+  communities, Grok and others live, so it updates about 900 operations, not
+  only the ones in the main bundle. Overrides persist and win over the embedded
+  `ops.json`, while `variables` stay from `ops.json`. The same refresh reads
+  each op's `featureSwitches` and adds any flag x.com introduced that `ops.json`
+  lacks (defaulted off), which clears stale-features (code 336) errors caused by
+  a new flag. The first refresh after a start downloads all chunks (about
+  32 MB); the server keeps what it read in memory, so later refreshes download
+  only new chunks. A chunk that fails to download twice stops the refresh, and
+  nothing is stored. The refresh needs at least one enabled account, because
+  x.com serves its web client only to a signed-in browser.
 - **Settings** — toggle writes, the public no-auth fallback, log retention, the
   per-account daily request cap, and transport (proxy / User-Agent / TLS client
   profile / `x-client-transaction-id` override). The TLS client profile (a
@@ -439,6 +450,18 @@ The compose `test` service builds the Dockerfile's `test` stage and runs
 `make test` (`go test -count=1`, cache disabled). It publishes no port and needs
 no cookies. `helper-projects/` is excluded by `.dockerignore`, so it never enters
 the image.
+
+Live tests call the real x.com and sit behind the `live` build tag, so neither
+`make test` nor CI runs them. They read the `auth_token` and `ct0` cookies of one
+account from a `cookie.txt` (JSON cookie export) in the repo root and skip when
+the file is missing. Every write they make is reversed in the same test.
+`XAPI_LIVE_MANIFEST=1` runs a queryId refresh first, so the tests send the ids
+x.com serves today.
+
+```bash
+go test -tags live -run TestLiveReads -count=1 -v ./internal/xapi/
+XAPI_LIVE_MANIFEST=1 go test -tags live -run TestLiveReads -count=1 -v ./internal/xapi/
+```
 
 ## Security notes
 
