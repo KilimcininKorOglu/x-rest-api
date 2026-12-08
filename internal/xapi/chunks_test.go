@@ -59,6 +59,8 @@ func TestChunkURLsMissing(t *testing.T) {
 		"no builder":    `<html><script src="https://abs.twimg.com/responsive-web/client-web/main.1a.js"></script></html>`,
 		"empty table":   `t.u=e=>(({})[e]||e)+"."+({})[e]+"a.js"`,
 		"huge exponent": `t.u=e=>(({})[e]||e)+"."+({1e99:"0123456789abcdef"})[e]+"a.js"`,
+		// In JavaScript 1e3 and 1000 are the same object key.
+		"same id twice": `t.u=e=>(({})[e]||e)+"."+({1e3:"0123456789abcdef",1000:"fedcba9876543210"})[e]+"a.js"`,
 	}
 	for name, page := range pages {
 		if cm, err := parseChunkMap(page); err == nil {

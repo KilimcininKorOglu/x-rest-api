@@ -87,7 +87,7 @@ func (s *Session) FetchManifest() (map[string]string, map[string][]string, error
 	}
 	cm, err := parseChunkMap(home)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("queryids: %w", err)
 	}
 	scans, err := s.chunks.scanAll(cm.urls(), s.fetchAsset)
 	if err != nil {

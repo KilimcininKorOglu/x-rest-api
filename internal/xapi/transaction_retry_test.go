@@ -29,7 +29,9 @@ func synthHomeKey(fill byte) string {
 	for i := range 4 {
 		b.WriteString(frame(i))
 	}
-	b.WriteString(`<script>e={,42:"ondemand.s"}; h={,42:"abc123"}</script></body></html>`)
+	b.WriteString(`<script>`)
+	b.WriteString(chunkBuilder(`7:"bundle.Lists",42:"ondemand.s"`, `7:"0123456789abcdef",42:"abc123"`))
+	b.WriteString(`</script></body></html>`)
 	return b.String()
 }
 
@@ -89,16 +91,21 @@ func TestTxGenBuildsOnce(t *testing.T) {
 	}
 }
 
-// TestFetchOndemandHash checks the chunk URL is built from the hash that
-// carries the ondemand.s index, including a non-hex hash, and that a page with
-// two hashes for that index is refused instead of guessed.
+// chunkBuilder is the chunk URL builder in the shape the logged-in home page
+// carries it, with the given name and hash table entries.
+func chunkBuilder(names, hashes string) string {
+	return `t.u=e=>(({` + names + `})[e]||e)+"."+({` + hashes + `})[e]+"a.js"`
+}
+
+// TestFetchOndemandHash checks the ondemand.s URL is built from the hash the
+// chunk map gives that chunk, including a non-hex hash.
 func TestFetchOndemandHash(t *testing.T) {
 	var asked []string
 	g := newTxGen(nil, func(url string) (string, error) {
 		asked = append(asked, url)
 		return synthOndemand, nil
 	})
-	page := `e={,42:"ondemand.s"}; h={,42:"a1B2_c-3"}`
+	page := chunkBuilder(`7:"bundle.Lists",42:"ondemand.s"`, `7:"0123456789abcdef",42:"a1B2_c-3"`)
 	if _, err := g.fetchOndemand(page); err != nil {
 		t.Fatalf("fetchOndemand: %v", err)
 	}
@@ -106,14 +113,31 @@ func TestFetchOndemandHash(t *testing.T) {
 	if len(asked) != 1 || asked[0] != want {
 		t.Errorf("asset requests = %q, want [%s]", asked, want)
 	}
+}
 
-	asked = nil
-	twoHashes := `e={,42:"ondemand.s"}; h={,42:"abc123"}; c={,42:"def456"}`
-	if _, err := g.fetchOndemand(twoHashes); err == nil {
-		t.Error("two hashes for one chunk: want an error")
+// TestFetchOndemandRefusesAmbiguousMaps checks that a chunk map which could
+// point at the wrong file is refused before any chunk is requested.
+func TestFetchOndemandRefusesAmbiguousMaps(t *testing.T) {
+	pages := map[string]string{
+		"no builder":           `e={,42:"ondemand.s"}; h={,42:"abc123"}`,
+		"chunk listed twice":   chunkBuilder(`42:"ondemand.s"`, `42:"abc123",42:"def456"`),
+		"hash not URL-safe":    chunkBuilder(`42:"ondemand.s"`, `42:"ab/../c"`),
+		"no ondemand.s chunk":  chunkBuilder(`7:"bundle.Lists"`, `7:"abc123",42:"def456"`),
+		"two ondemand.s names": chunkBuilder(`41:"ondemand.s",42:"ondemand.s"`, `41:"abc123",42:"def456"`),
+		"ondemand.s no hash":   chunkBuilder(`42:"ondemand.s"`, `7:"abc123"`),
 	}
-	if len(asked) != 0 {
-		t.Errorf("two hashes for one chunk: asset requests = %q, want none", asked)
+	for name, page := range pages {
+		var asked []string
+		g := newTxGen(nil, func(url string) (string, error) {
+			asked = append(asked, url)
+			return synthOndemand, nil
+		})
+		if _, err := g.fetchOndemand(page); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+		if len(asked) != 0 {
+			t.Errorf("%s: asset requests = %q, want none", name, asked)
+		}
 	}
 }
 

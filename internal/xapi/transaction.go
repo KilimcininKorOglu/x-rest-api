@@ -27,15 +27,13 @@ import (
 const (
 	defaultKeyword       = "obfiowerehiring"
 	additionalRandom     = 3
-	onDemandFileURL      = "https://abs.twimg.com/responsive-web/client-web/ondemand.s.%sa.js"
 	txEpochOffsetSeconds = 1682924400
 	txTotalTime          = 4096
 )
 
 var (
-	onDemandFileRe = regexp.MustCompile(`,(\d+):["']ondemand\.s["']`)
-	indicesRe      = regexp.MustCompile(`\(\w\[(\d{1,2})\],\s*16\)`)
-	digitsRe       = regexp.MustCompile(`[^\d]+`)
+	indicesRe = regexp.MustCompile(`\(\w\[(\d{1,2})\],\s*16\)`)
+	digitsRe  = regexp.MustCompile(`[^\d]+`)
 )
 
 // txRetryAfter is how long a failed first build is reused before x.com is asked
@@ -212,20 +210,18 @@ func (g *txGen) build() (*txKey, error) {
 	return k, nil
 }
 
-// fetchOndemand resolves the ondemand.s file URL from the home HTML and fetches it.
+// fetchOndemand finds the ondemand.s chunk in the home page's chunk URL map,
+// the same map the queryId refresh reads, and fetches it.
 func (g *txGen) fetchOndemand(home string) (string, error) {
-	m := onDemandFileRe.FindStringSubmatch(home)
-	if m == nil {
-		return "", fmt.Errorf("tx: ondemand.s index not found")
+	cm, err := parseChunkMap(home)
+	if err != nil {
+		return "", fmt.Errorf("tx: %w", err)
 	}
-	// The chunk hash is not always hex, so accept the URL-safe set. Exactly one
-	// entry may carry the index: with two, the wrong chunk could be loaded.
-	hashRe := regexp.MustCompile(`,` + m[1] + `:"([a-zA-Z0-9_-]+)"`)
-	hm := hashRe.FindAllStringSubmatch(home, -1)
-	if len(hm) != 1 {
-		return "", fmt.Errorf("tx: want one ondemand.s hash for chunk %s, found %d", m[1], len(hm))
+	id, err := cm.idOf("ondemand.s")
+	if err != nil {
+		return "", fmt.Errorf("tx: %w", err)
 	}
-	return g.asset(fmt.Sprintf(onDemandFileURL, hm[0][1]))
+	return g.asset(cm.url(id))
 }
 
 // parseIndices extracts the row index and key-byte indices from the ondemand file.

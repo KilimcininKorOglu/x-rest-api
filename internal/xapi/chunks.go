@@ -32,6 +32,8 @@ var (
 	// chunkEntryRe matches one table entry. The minifier writes a round chunk id
 	// in exponent form (1e3 for 1000, 9e3 for 9000), so the key takes one too.
 	chunkEntryRe = regexp.MustCompile(`(\d+(?:e\d+)?):"([^"]*)"`)
+	// chunkHashRe is the URL-safe set a chunk hash is made of; it is not always hex.
+	chunkHashRe = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	// relayHeadRe and relayNameRe match a Relay request object, which carries a
 	// persisted query id: params:{id:"<id>",metadata:<value>,name:"<op>",...}.
 	relayHeadRe = regexp.MustCompile(`params:\{id:"([^"]+)",metadata:`)
@@ -50,24 +52,57 @@ type chunkMap struct {
 func parseChunkMap(home string) (chunkMap, error) {
 	m := chunkMapRe.FindStringSubmatch(home)
 	if m == nil {
-		return chunkMap{}, errors.New("queryids: chunk URL map not found in home page")
+		return chunkMap{}, errors.New("chunk URL map not found in home page")
 	}
 	cm := chunkMap{names: map[string]string{}, hashes: map[string]string{}}
 	err := readChunkEntries(m[1], func(id, name string) { cm.names[id] = name })
 	if err != nil {
 		return chunkMap{}, err
 	}
-	err = readChunkEntries(m[2], func(id, hash string) {
-		cm.ids = append(cm.ids, id)
-		cm.hashes[id] = hash
-	})
-	if err != nil {
+	if err := cm.readHashes(m[2]); err != nil {
 		return chunkMap{}, err
 	}
-	if len(cm.ids) == 0 {
-		return chunkMap{}, errors.New("queryids: chunk URL map lists no chunks")
-	}
 	return cm, nil
+}
+
+// readHashes fills the hash table. A hash outside the URL-safe set, or a chunk
+// listed twice, is an error: either would load a chunk the page did not mean.
+func (cm *chunkMap) readHashes(table string) error {
+	for _, e := range chunkEntryRe.FindAllStringSubmatch(table, -1) {
+		id, err := chunkID(e[1])
+		if err != nil {
+			return err
+		}
+		if _, dup := cm.hashes[id]; dup {
+			return fmt.Errorf("chunk map lists chunk %s twice", id)
+		}
+		if !chunkHashRe.MatchString(e[2]) {
+			return fmt.Errorf("chunk map hash %q of chunk %s is not URL-safe", e[2], id)
+		}
+		cm.ids = append(cm.ids, id)
+		cm.hashes[id] = e[2]
+	}
+	if len(cm.ids) == 0 {
+		return errors.New("chunk map lists no chunks")
+	}
+	return nil
+}
+
+// idOf returns the id of the one chunk named name.
+func (cm chunkMap) idOf(name string) (string, error) {
+	var ids []string
+	for id, n := range cm.names {
+		if n == name {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) != 1 {
+		return "", fmt.Errorf("want one chunk named %s, found %d", name, len(ids))
+	}
+	if _, ok := cm.hashes[ids[0]]; !ok {
+		return "", fmt.Errorf("chunk %s (%s) has no hash", name, ids[0])
+	}
+	return ids[0], nil
 }
 
 // readChunkEntries calls add with the decimal id and value of every entry in
@@ -96,7 +131,7 @@ func chunkID(key string) (string, error) {
 	}
 	n, err := strconv.Atoi(exp)
 	if err != nil || n > maxChunkIDExp {
-		return "", fmt.Errorf("queryids: chunk id %q out of range", key)
+		return "", fmt.Errorf("chunk id %q out of range", key)
 	}
 	return mant + strings.Repeat("0", n), nil
 }
