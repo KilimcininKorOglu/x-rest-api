@@ -370,6 +370,9 @@ func parseTweetDepth(result map[string]any, depth int) *Tweet {
 		EditControl:         parseEditControl(t["edit_control"]),
 		ReplySettings:       replySettings(legacy["conversation_control"]),
 		CommunityID:         communityID(t),
+		GrokTranslation:     parseGrokTranslation(t["grok_translated_post_with_availability"]),
+		CommunityNoteTranslation: parseGrokTranslation(dig(t, "birdwatch_pivot", "note",
+			"grok_translated_community_note_with_availability")),
 	}
 	tw.Attribution, tw.AttributionLink = parseAttribution(legacy)
 	if depth < maxNestDepth {

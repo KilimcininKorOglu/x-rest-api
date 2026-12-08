@@ -102,6 +102,22 @@ type Tweet struct {
 	// CommunityID is the Community the tweet was posted in
 	// (community_results.result.id_str). x.com sends only the id, not the name.
 	CommunityID string `json:"community_id,omitempty"`
+	// GrokTranslation is the Grok translation x.com attaches to the tweet
+	// (grok_translated_post_with_availability), into the request's client
+	// language (en). x.com sends it only for some source languages.
+	GrokTranslation *GrokTranslation `json:"grok_translation,omitempty"`
+	// CommunityNoteTranslation is the Grok translation of the shown community
+	// note (birdwatch_pivot.note.grok_translated_community_note_with_availability);
+	// CommunityNote keeps the note in its own language.
+	CommunityNoteTranslation *GrokTranslation `json:"community_note_translation,omitempty"`
+}
+
+// GrokTranslation is a machine translation x.com made with Grok. Text keeps
+// the t.co links as they appear, as Tweet.Text does.
+type GrokTranslation struct {
+	Text                string `json:"text"`
+	SourceLanguage      string `json:"source_language,omitempty"`
+	DestinationLanguage string `json:"destination_language,omitempty"`
 }
 
 // TextLink is one URL entity: the expanded target, the display text, and the

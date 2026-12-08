@@ -143,6 +143,28 @@ func parseCommunityNote(t map[string]any) string {
 	return asString(dig(t, "birdwatch_pivot", "subtitle", "text"))
 }
 
+// parseGrokTranslation reads a Grok translation block x.com attaches to a tweet
+// or to its community note: {is_available, data:{translation, source_language,
+// destination_language, ...}}. It is kept only when is_available is the boolean
+// true and translation is a non-empty string; preview_translation (the first
+// ~280 characters) and the entity lists are not read.
+func parseGrokTranslation(block any) *GrokTranslation {
+	g := asMap(block)
+	if g["is_available"] != true {
+		return nil
+	}
+	data := asMap(g["data"])
+	text := asString(data["translation"])
+	if text == "" {
+		return nil
+	}
+	return &GrokTranslation{
+		Text:                text,
+		SourceLanguage:      asString(data["source_language"]),
+		DestinationLanguage: asString(data["destination_language"]),
+	}
+}
+
 // parseAttribution reads the source account of a re-uploaded video from
 // legacy.extended_entities.media[].additional_media_info.source_user. When x.com
 // shows "video by @other" on a repost, this recovers the original author and the

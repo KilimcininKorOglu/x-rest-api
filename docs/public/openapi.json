@@ -426,6 +426,20 @@
         },
         "type": "object"
       },
+      "GrokTranslation": {
+        "properties": {
+          "destination_language": {
+            "type": "string"
+          },
+          "source_language": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Hashflag": {
         "properties": {
           "asset_url": {
@@ -955,6 +969,9 @@
           "community_note": {
             "type": "string"
           },
+          "community_note_translation": {
+            "$ref": "#/components/schemas/GrokTranslation"
+          },
           "conversation_id": {
             "type": "string"
           },
@@ -966,6 +983,9 @@
           },
           "edit_control": {
             "$ref": "#/components/schemas/EditControl"
+          },
+          "grok_translation": {
+            "$ref": "#/components/schemas/GrokTranslation"
           },
           "hashtags": {
             "items": {

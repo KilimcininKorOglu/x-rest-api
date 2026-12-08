@@ -182,7 +182,9 @@ absent when the tweet came from the FxTwitter fallback), `tombstone` with the
 sentence x.com shows in place of a deleted or protected tweet (only in the reply
 list of `/v1/tweets/{id}`; such an item carries only `rest_id`), `community_id`
 with the Community the tweet was posted in when x.com sends it (x.com sends only
-the id; on `/2` it is the standard `tweet.fields=community_id`), and richer profile fields. Endpoints marked "raw GQL" have
+the id; on `/2` it is the standard `tweet.fields=community_id`), `grok_translation`
+and `community_note_translation` with the English Grok translation x.com attaches
+to some non-English tweets and to their shown community note (`/v1` only), and richer profile fields. Endpoints marked "raw GQL" have
 no flat model and always return the raw response.
 
 Any endpoint that takes a `{handle}` also accepts a numeric id, an `@handle`, or a
