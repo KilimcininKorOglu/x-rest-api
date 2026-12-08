@@ -8042,15 +8042,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Return the unparsed GraphQL response instead of the flat model.",
-            "in": "query",
-            "name": "raw",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
         "responses": {

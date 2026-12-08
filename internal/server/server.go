@@ -245,7 +245,7 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "source", In: "query", Type: "string", Desc: "google (default) or grok. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131)."},
 			{Name: "lang", In: "query", Type: "string", Desc: "Target language code (default: English). google: a code such as de or pt-br; a code x.com does not translate into is a 400. grok: one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400."},
 		}), s.tweetTranslation),
-		with(route("GET", "/v1/tweets/{id}/note-translation", "Grok's English translation of the community note the tweet shows; 404 when the tweet shows none", xapi.GrokTranslation{}, rawOnlyParams), s.tweetNoteTranslation),
+		with(route("GET", "/v1/tweets/{id}/note-translation", "Grok's English translation of the community note the tweet shows; 404 when the tweet shows none", xapi.GrokTranslation{}, nil), s.tweetNoteTranslation),
 		usersList("/v1/tweets/{id}/retweeters", "Users who reposted a tweet", s.getRetweeters),
 		usersList("/v1/tweets/{id}/likers", "Users who liked a tweet", s.getLikers),
 		with(route("GET", "/v1/tweets/by", "Look up many tweets by numeric id", tweets, idsParams), s.tweetsByIDs),
