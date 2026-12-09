@@ -74,6 +74,8 @@ func TestDecodeGraphQLKeepsRealSearchResults(t *testing.T) {
 		"no results": `{"data":{"search_by_raw_query":{"search_timeline":{"timeline":{"instructions":[]}}}}}`,
 		"partial": `{"data":{"search_by_raw_query":{"search_timeline":{"timeline":{"instructions":[]}}}},` +
 			`"errors":[{"message":"Internal server error","path":["search_by_raw_query","search_timeline","timeline"]}]}`,
+		"partial community page": `{"data":{"search_by_raw_query":{"communities_posts_search_page":{"timeline":{"instructions":[]}}}},` +
+			`"errors":[{"message":"Internal server error","path":["search_by_raw_query","communities_posts_search_page","timeline"]}]}`,
 		"partial with a validation error": `{"data":{"search_by_raw_query":{"search_timeline":{"timeline":{"instructions":[` +
 			`{"type":"TimelineClearCache"}]}}}},"errors":[{"kind":"Validation","message":"BadRequest",` +
 			`"path":["search_by_raw_query","search_timeline"]}]}`,

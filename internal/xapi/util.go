@@ -112,13 +112,13 @@ func searchInvalid(payload map[string]any) (string, bool) {
 }
 
 // searchRefused reports x.com's refusal of an account's search: a 2xx reply whose
-// search_timeline is empty and whose error points into search_by_raw_query, as in
+// search page is empty and whose error points into search_by_raw_query, as in
 // {"data":{"search_by_raw_query":{"search_timeline":{}}},"errors":[{"message":
 // "Internal server error","path":["search_by_raw_query","search_timeline",
 // "timeline"]}]}. x.com sends it to that account for every query, so it is a
 // refusal of the account, not an empty result. It returns the error message.
 func searchRefused(payload map[string]any) (string, bool) {
-	if len(asMap(dig(payload, "data", "search_by_raw_query", "search_timeline"))) > 0 {
+	if searchPageFilled(payload) {
 		return "", false
 	}
 	for _, e := range asSlice(payload["errors"]) {
@@ -128,6 +128,18 @@ func searchRefused(payload map[string]any) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// searchPageFilled reports whether any page under search_by_raw_query carries a
+// field. The page name depends on the op: search_timeline for SearchTimeline,
+// communities_posts_search_page for the Community post search.
+func searchPageFilled(payload map[string]any) bool {
+	for _, page := range asMap(dig(payload, "data", "search_by_raw_query")) {
+		if len(asMap(page)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // transientErrors are the x.com service-level error names that mean the backend
