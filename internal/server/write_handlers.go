@@ -27,11 +27,14 @@ type createTweetBody struct {
 	// TaggedUsers are user ids tagged in every attached photo or video: at
 	// most 10, each once. x.com drops a user who does not allow tags.
 	TaggedUsers []string `json:"tagged_users"`
+	// ReplySettings limits who can reply, with the reply_settings values the
+	// tweet reads show; empty or "everyone" lets anyone reply.
+	ReplySettings string `json:"reply_settings"`
 }
 
 // checkTweetBody refuses a tweet body before any account is used: one with
-// nothing to post, tags without media, or a tag list x.com's web client would
-// not send.
+// nothing to post, tags without media, a tag list x.com's web client would
+// not send, or an unknown reply_settings value.
 func checkTweetBody(b createTweetBody) error {
 	if b.Text == "" && len(b.MediaIDs) == 0 && b.QuoteOf == "" {
 		return errors.New("provide text, media_ids, or quote_of")
@@ -39,7 +42,39 @@ func checkTweetBody(b createTweetBody) error {
 	if len(b.TaggedUsers) > 0 && len(b.MediaIDs) == 0 {
 		return errors.New("tagged_users needs media_ids")
 	}
-	return xapi.CheckMediaTags(b.TaggedUsers)
+	if err := xapi.CheckMediaTags(b.TaggedUsers); err != nil {
+		return err
+	}
+	if b.ReplySettings == "" {
+		return nil
+	}
+	_, err := xapi.ReplyMode(b.ReplySettings)
+	return err
+}
+
+// replySettingsBody is the JSON body for PUT /v1/tweets/{id}/reply-settings.
+type replySettingsBody struct {
+	// ReplySettings is everyone, following, mentionedUsers, verified,
+	// subscribers or MyNetwork, the values the tweet reads show.
+	ReplySettings string `json:"reply_settings"`
+}
+
+// setReplySettings changes who can reply to one of the account's tweets. An
+// unknown value is refused before any account is used, because x.com answers
+// it with HTTP 422.
+func (s *Server) setReplySettings(w http.ResponseWriter, r *http.Request) {
+	var body replySettingsBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if _, err := xapi.ReplyMode(body.ReplySettings); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	s.actWrite(w, r, "ConversationControlChange", "updated", func(c *xapi.XClient, id string) error {
+		return c.SetReplySettings(id, body.ReplySettings)
+	})
 }
 
 // errWriteForbidden signals a key without can_write -> 403.
@@ -123,7 +158,10 @@ func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	tw, err := cli.CreateTweet(body.Text, body.ReplyTo, body.MediaIDs, body.TaggedUsers, body.QuoteOf)
+	tw, err := cli.PostTweet(xapi.TweetRequest{
+		Text: body.Text, ReplyTo: body.ReplyTo, QuoteOf: body.QuoteOf,
+		MediaIDs: body.MediaIDs, TaggedUsers: body.TaggedUsers, ReplySettings: body.ReplySettings,
+	})
 	s.pool.Observe(acct.ID, "CreateTweet", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateTweet", err)

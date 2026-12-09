@@ -2682,6 +2682,23 @@
 		},
 		"features": {}
 	},
+	"ConversationControlChange": {
+		"queryId": "JWeo7tCAhI_HwcuPcL4JrQ",
+		"method": "POST",
+		"variables": {
+			"tweet_id": "",
+			"mode": ""
+		},
+		"features": {}
+	},
+	"ConversationControlDelete": {
+		"queryId": "OoMO_aSZ1ZXjegeamF9QmA",
+		"method": "POST",
+		"variables": {
+			"tweet_id": ""
+		},
+		"features": {}
+	},
 	"EditDraftTweet": {
 		"queryId": "JIeXE-I6BZXHfxsgOkyHYQ",
 		"method": "POST",

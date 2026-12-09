@@ -60,7 +60,7 @@ var families = []family{
 	{key: "groups", name: "Lists & communities", contains: []string{"list", "communit", "moderat", "membersslice"}},
 	{key: "users", name: "Users", contains: []string{"user", "follower", "following", "viewer", "favoriters", "retweeters", "account"}},
 	{key: "timeline", name: "Timelines", contains: []string{"timeline", "home", "explore", "trend", "storytopic", "notification", "likes", "bookmarks", "bookmarkfolder"}},
-	{key: "tweets", name: "Tweets", contains: []string{"tweet", "favorite", "bookmark"}},
+	{key: "tweets", name: "Tweets", contains: []string{"tweet", "favorite", "bookmark", "conversationcontrol"}},
 }
 
 var otherFamily = family{key: "other", name: "Other"}

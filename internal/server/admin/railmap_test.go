@@ -40,6 +40,8 @@ func TestOpFamily(t *testing.T) {
 		"TweetDetail":                   "tweets",
 		"CreateBookmark":                "tweets",
 		"FavoriteTweet":                 "tweets",
+		"ConversationControlChange":     "tweets",
+		"ConversationControlDelete":     "tweets",
 		"AudioSpaceById":                "other",
 	}
 	for op, want := range cases {

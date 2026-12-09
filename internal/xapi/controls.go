@@ -1,6 +1,8 @@
 package xapi
 
 import (
+	"errors"
+	"fmt"
 	"strconv"
 	"time"
 )
@@ -24,6 +26,59 @@ var replyPolicies = map[string]string{
 	"Community":    "following",
 	"Subscribers":  "subscribers",
 	"Verified":     "verified",
+}
+
+// replyModes maps a reply_settings value to the conversation_control mode the
+// web client sends for it: the inverse of replyPolicies, plus MyNetwork, which
+// x.com reads back under its own name. "everyone" has no mode: the web client
+// removes the control instead.
+var replyModes = map[string]string{
+	"following":      "Community",
+	"mentionedUsers": "ByInvitation",
+	"verified":       "Verified",
+	"subscribers":    "Subscribers",
+	"MyNetwork":      "MyNetwork",
+}
+
+// ReplyMode returns the conversation_control mode for a reply_settings value,
+// "" for "everyone", and ErrBadInput for any other value, because x.com
+// answers an unknown mode with HTTP 422.
+func ReplyMode(setting string) (string, error) {
+	if setting == "everyone" {
+		return "", nil
+	}
+	if mode, ok := replyModes[setting]; ok {
+		return mode, nil
+	}
+	return "", fmt.Errorf("%w: reply_settings must be everyone, following, mentionedUsers, verified, subscribers or MyNetwork, not %q", ErrBadInput, setting)
+}
+
+// SetReplySettings changes who can reply to one of the account's tweets:
+// ConversationControlChange for a limit, ConversationControlDelete for
+// "everyone". x.com answers another account's tweet with code 37 (403) and an
+// id that names no tweet with code 214 "BadRequest: Tweet not found", which is
+// returned as ErrNotFound.
+func (c *XClient) SetReplySettings(tweetID, setting string) error {
+	mode, err := ReplyMode(setting)
+	if err != nil {
+		return err
+	}
+	if mode == "" {
+		err = c.writeDone("ConversationControlDelete", "tweet_conversation_control_delete", map[string]any{"tweet_id": tweetID})
+	} else {
+		err = c.writeDone("ConversationControlChange", "tweet_conversation_control_put", map[string]any{"tweet_id": tweetID, "mode": mode})
+	}
+	return tweetNotFound(err)
+}
+
+// tweetNotFound turns the reply-control answer for a tweet id that names
+// nothing into ErrNotFound. Code 214 alone is not enough: x.com also uses it
+// for other bad requests.
+func tweetNotFound(err error) error {
+	if up, ok := errors.AsType[*UpstreamError](err); ok && up.Code == 214 && up.Msg == "BadRequest: Tweet not found" {
+		return fmt.Errorf("%s: %w: %s", up.Op, ErrNotFound, up.Msg)
+	}
+	return err
 }
 
 // parseEditControl reads an edit_control block. The newest version of an edited

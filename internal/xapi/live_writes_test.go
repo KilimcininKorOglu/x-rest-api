@@ -279,6 +279,46 @@ func restorePin(t *testing.T, c *XClient, before []string, testTweet string) {
 	}
 }
 
+// TestLiveWriteReplySettings limits who can reply to one of the account's own
+// tweets, reads the limit back, and puts back the setting the tweet had. It
+// uses an existing tweet, because creating one per run trips x.com's
+// automation check (error 226).
+func TestLiveWriteReplySettings(t *testing.T) {
+	c, _ := liveWriteClient(t)
+	me, err := c.Me()
+	if err != nil {
+		t.Fatalf("Me: %v", err)
+	}
+	target := unpinnedOwnTweet(t, c, me.ScreenName, nil)
+	before := replySettingOf(t, c, target)
+	defer func() {
+		if err := c.SetReplySettings(target, before); err != nil {
+			t.Errorf("cleanup SetReplySettings(%s, %s): %v", target, before, err)
+		}
+		if got := replySettingOf(t, c, target); got != before {
+			t.Errorf("reply_settings after cleanup = %q, want %q", got, before)
+		}
+	}()
+	for _, s := range []string{"mentionedUsers", "following", "everyone"} {
+		if err := c.SetReplySettings(target, s); err != nil {
+			t.Fatalf("SetReplySettings(%s): %v", s, err)
+		}
+		if got := replySettingOf(t, c, target); got != s {
+			t.Errorf("reply_settings after setting %q = %q", s, got)
+		}
+	}
+}
+
+// replySettingOf reads a tweet's reply_settings value.
+func replySettingOf(t *testing.T, c *XClient, id string) string {
+	t.Helper()
+	tw, err := c.GetTweetResult(id)
+	if err != nil {
+		t.Fatalf("GetTweetResult(%s): %v", id, err)
+	}
+	return tw.ReplySettings
+}
+
 // TestLiveWriteScheduled schedules a tweet far enough ahead to cancel it again,
 // and edits its text and send time in between.
 func TestLiveWriteScheduled(t *testing.T) {

@@ -1,6 +1,7 @@
 package xapi
 
 import (
+	"cmp"
 	"fmt"
 )
 
@@ -12,21 +13,23 @@ import (
 // attaches them. taggedUsers are user ids tagged in every attached item; x.com
 // drops a user who does not allow tags without an error.
 func (c *XClient) CreateTweet(text, replyToID string, mediaIDs, taggedUsers []string, quoteID string) (*Tweet, error) {
-	if err := checkTweetTags(mediaIDs, taggedUsers); err != nil {
+	return c.PostTweet(TweetRequest{Text: text, ReplyTo: replyToID, QuoteOf: quoteID, MediaIDs: mediaIDs, TaggedUsers: taggedUsers})
+}
+
+// TweetRequest is a tweet for PostTweet. ReplySettings takes a reply_settings
+// value; "" and "everyone" let anyone reply.
+type TweetRequest struct {
+	Text, ReplyTo, QuoteOf string
+	MediaIDs, TaggedUsers  []string
+	ReplySettings          string
+}
+
+// PostTweet posts a tweet as CreateTweet does, and also limits who can reply
+// with the conversation_control the web client's composer sends.
+func (c *XClient) PostTweet(t TweetRequest) (*Tweet, error) {
+	vars, err := tweetVars(t)
+	if err != nil {
 		return nil, err
-	}
-	vars := map[string]any{"tweet_text": text}
-	if replyToID != "" {
-		vars["reply"] = map[string]any{
-			"in_reply_to_tweet_id":   replyToID,
-			"exclude_reply_user_ids": []string{},
-		}
-	}
-	if quoteID != "" {
-		vars["attachment_url"] = "https://x.com/i/status/" + quoteID
-	}
-	if len(mediaIDs) > 0 {
-		vars["media"] = map[string]any{"media_entities": mediaEntities(mediaIDs, taggedUsers), "possibly_sensitive": false}
 	}
 	payload, err := c.call("CreateTweet", vars)
 	if err != nil {
@@ -38,6 +41,35 @@ func (c *XClient) CreateTweet(text, replyToID string, mediaIDs, taggedUsers []st
 		return nil, fmt.Errorf("CreateTweet: %s", responseErr(payload))
 	}
 	return tw, nil
+}
+
+// tweetVars builds the CreateTweet variables of t and refuses tags or a
+// reply_settings value the web client would not send.
+func tweetVars(t TweetRequest) (map[string]any, error) {
+	if err := checkTweetTags(t.MediaIDs, t.TaggedUsers); err != nil {
+		return nil, err
+	}
+	mode, err := ReplyMode(cmp.Or(t.ReplySettings, "everyone"))
+	if err != nil {
+		return nil, err
+	}
+	vars := map[string]any{"tweet_text": t.Text}
+	if t.ReplyTo != "" {
+		vars["reply"] = map[string]any{
+			"in_reply_to_tweet_id":   t.ReplyTo,
+			"exclude_reply_user_ids": []string{},
+		}
+	}
+	if t.QuoteOf != "" {
+		vars["attachment_url"] = "https://x.com/i/status/" + t.QuoteOf
+	}
+	if len(t.MediaIDs) > 0 {
+		vars["media"] = map[string]any{"media_entities": mediaEntities(t.MediaIDs, t.TaggedUsers), "possibly_sensitive": false}
+	}
+	if mode != "" {
+		vars["conversation_control"] = map[string]any{"mode": mode}
+	}
+	return vars, nil
 }
 
 // responseErr renders a GraphQL 200-with-errors payload's first error message, or

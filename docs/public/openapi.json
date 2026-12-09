@@ -1665,6 +1665,9 @@
           "quote_of": {
             "type": "string"
           },
+          "reply_settings": {
+            "type": "string"
+          },
           "reply_to": {
             "type": "string"
           },
@@ -1747,6 +1750,14 @@
         "properties": {
           "choice": {
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "replySettingsBody": {
+        "properties": {
+          "reply_settings": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -9306,7 +9317,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept",
+        "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork",
         "tags": [
           "Tweets"
         ]
@@ -10505,6 +10516,78 @@
           }
         ],
         "summary": "Direct replies to a tweet; 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/reply-settings": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/replySettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change who can reply to one of your tweets: everyone, following, mentionedUsers, verified, subscribers or MyNetwork, the reply_settings values the tweet reads show. Another account's tweet is 403",
         "tags": [
           "Tweets"
         ]

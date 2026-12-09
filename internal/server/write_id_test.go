@@ -40,6 +40,7 @@ var idWrites = []idWrite{
 	{http.MethodDelete, "/v1/tweets/%s/pin", ""},
 	{http.MethodPost, "/v1/tweets/%s/hide", ""},
 	{http.MethodDelete, "/v1/tweets/%s/hide", ""},
+	{http.MethodPut, "/v1/tweets/%s/reply-settings", `{"reply_settings":"following"}`},
 	{http.MethodPatch, "/v1/drafts/%s", `{"text":"x"}`},
 	{http.MethodDelete, "/v1/drafts/%s", ""},
 	{http.MethodPatch, "/v1/scheduled/%s", `{"text":"x","execute_at":4102444800}`},
