@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -50,6 +51,7 @@ func trendFromItem(it map[string]any) Trend {
 		Query:           trendQuery(it),
 		SocialContext:   asString(dig(it, "social_context", "text")),
 		IsAITrend:       asBool(it["is_ai_trend"]),
+		TrendID:         aiTrendID(it),
 	}
 	if pm := asMap(it["promoted_metadata"]); pm != nil {
 		t.Promoted = true
@@ -73,6 +75,21 @@ func trendQuery(it map[string]any) string {
 		return q
 	}
 	return asString(it["name"])
+}
+
+// aiTrendDeeplink matches the deeplink of an AI story trend; a plain trend
+// links to a search (twitter://search/?query=...) instead.
+var aiTrendDeeplink = regexp.MustCompile(`^twitter://trending/([0-9]+)$`)
+
+// aiTrendID returns the story id of an AI trend from its deeplink
+// (trend_url.url, else trend_metadata.url.url), or "" for any other trend.
+func aiTrendID(it map[string]any) string {
+	for _, raw := range []string{asString(dig(it, "trend_url", "url")), asString(dig(it, "trend_metadata", "url", "url"))} {
+		if m := aiTrendDeeplink.FindStringSubmatch(raw); m != nil {
+			return m[1]
+		}
+	}
+	return ""
 }
 
 // queryParam extracts and unescapes the query= parameter from a trend deeplink.

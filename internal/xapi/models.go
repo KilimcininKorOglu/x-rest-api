@@ -536,6 +536,7 @@ type Trend struct {
 	SocialContext        string `json:"social_context,omitempty"`   // e.g. "11 hours ago · News · 2.1K posts"
 	Promoted             bool   `json:"promoted,omitempty"`
 	IsAITrend            bool   `json:"is_ai_trend,omitempty"`            // AI-summarized "Today's News" story
+	TrendID              string `json:"trend_id,omitempty"`               // AI story id for /v1/trends/ai/{id}
 	AdvertiserScreenName string `json:"advertiser_screen_name,omitempty"` // promoter handle
 }
 

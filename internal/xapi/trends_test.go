@@ -37,6 +37,30 @@ func TestParseTrends(t *testing.T) {
 	})
 }
 
+// TestAITrendID checks the story id comes only from a twitter://trending/<digits>
+// deeplink, in trend_url or in trend_metadata.url: x.com links an AI story
+// there and a plain trend to a search.
+func TestAITrendID(t *testing.T) {
+	cases := []struct{ item, want string }{
+		{`{"trend_url":{"url":"twitter://trending/12"}}`, "12"},
+		{`{"trend_metadata":{"url":{"url":"twitter://trending/34"}}}`, "34"},
+		{`{"trend_url":{"url":"twitter://search/?query=trending/12"}}`, ""},
+		{`{"trend_url":{"url":"twitter://trending/12abc"}}`, ""},
+		{`{"trend_url":{"url":"twitter://trending/"}}`, ""},
+		{`{"trend_url":{"url":"https://example.com/twitter://trending/12"}}`, ""},
+		{`{}`, ""},
+	}
+	for _, tc := range cases {
+		var it map[string]any
+		if err := json.Unmarshal([]byte(tc.item), &it); err != nil {
+			t.Fatalf("unmarshal %s: %v", tc.item, err)
+		}
+		if got := aiTrendID(it); got != tc.want {
+			t.Errorf("aiTrendID(%s) = %q; want %q", tc.item, got, tc.want)
+		}
+	}
+}
+
 // TestParseExploreTrends verifies parseTrends handles the deeper ExplorePage
 // nesting and extracts AI "Today's News" story trends with their social_context.
 func TestParseExploreTrends(t *testing.T) {
@@ -51,25 +75,18 @@ func TestParseExploreTrends(t *testing.T) {
 		t.Fatalf("parseTrends returned %d trends, want 2 (event summary excluded)", len(tr))
 	}
 
-	ai := tr[0]
-	if !ai.IsAITrend {
-		t.Error("AI story trend not flagged IsAITrend")
-	}
-	if ai.Name != "New Feature Ships in Popular App" {
-		t.Errorf("AI Name = %q", ai.Name)
-	}
-	if ai.SocialContext != "11 hours ago · News · 2.1K posts" {
-		t.Errorf("SocialContext = %q", ai.SocialContext)
-	}
-	if ai.Query != ai.Name {
-		t.Errorf("AI Query = %q, want the name (deeplink has no query=)", ai.Query)
-	}
+	ai, o := tr[0], tr[1]
+	checkFields(t, []fieldCheck{
+		{"AI IsAITrend", ai.IsAITrend, true},
+		{"AI Name", ai.Name, "New Feature Ships in Popular App"},
+		{"AI SocialContext", ai.SocialContext, "11 hours ago · News · 2.1K posts"},
+		// The deeplink has no query=, so the query is the name.
+		{"AI Query", ai.Query, "New Feature Ships in Popular App"},
+		{"AI TrendID", ai.TrendID, "1"},
 
-	o := tr[1]
-	if o.Name != "Weather" || o.IsAITrend {
-		t.Errorf("organic trend = %+v", o)
-	}
-	if o.Query != "Weather" {
-		t.Errorf("organic Query = %q", o.Query)
-	}
+		{"organic Name", o.Name, "Weather"},
+		{"organic IsAITrend", o.IsAITrend, false},
+		{"organic Query", o.Query, "Weather"},
+		{"organic TrendID", o.TrendID, ""},
+	})
 }

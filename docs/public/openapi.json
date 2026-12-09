@@ -1204,6 +1204,9 @@
           },
           "social_context": {
             "type": "string"
+          },
+          "trend_id": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -4565,7 +4568,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Explore \"For You\" trends, incl. AI news stories (ExplorePage)",
+        "summary": "Explore \"For You\" trends, incl. AI news stories (ExplorePage); an AI story carries trend_id",
         "tags": [
           "Explore"
         ]
