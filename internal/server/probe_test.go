@@ -16,20 +16,46 @@ import (
 // viewerReply is a Viewer reply that names the synthetic account alice.
 const viewerReply = `{"data":{"viewer":{"user_results":{"result":{"__typename":"User","rest_id":"1","core":{"screen_name":"alice","name":"Alice"}}}}}}`
 
-// probeFake answers the Viewer GraphQL read with viewerReply and the
-// verify_credentials read with status and creds.
+// probeFake answers the Viewer GraphQL read with viewer (viewerReply with 200
+// when viewerStatus is 0) and the verify_credentials read with status and
+// creds, and counts the verify_credentials reads.
 type probeFake struct {
 	tls_client.HttpClient
-	status int
-	creds  string
+	status       int
+	creds        string
+	viewerStatus int
+	viewer       string
+	verifyCalls  int
 }
 
 func (f *probeFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
 	status, body := http.StatusOK, viewerReply
+	if f.viewerStatus != 0 {
+		status, body = f.viewerStatus, f.viewer
+	}
 	if strings.HasSuffix(req.URL.Path, "/account/verify_credentials.json") {
+		f.verifyCalls++
 		status, body = f.status, f.creds
 	}
 	return &fhttp.Response{StatusCode: status, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+
+// TestProbeStopsOnViewerAuthFailure checks cookies x.com refuses on the Viewer
+// read (401 code 32) disable the account and end the test there, without the
+// suspension read.
+func TestProbeStopsOnViewerAuthFailure(t *testing.T) {
+	f := &probeFake{status: http.StatusOK, creds: `{"suspended":false}`,
+		viewerStatus: http.StatusUnauthorized, viewer: `{"errors":[{"code":32,"message":"Could not authenticate you."}]}`}
+	r := probeAccount(t, f)
+	if r.err == nil || !r.disabled || r.handle != "" {
+		t.Errorf("ProbeAccount = %q, %v, %v; want \"\", true and the upstream error", r.handle, r.disabled, r.err)
+	}
+	if r.acct.Enabled || r.acct.ErrorMsg != "x.com code 32: Could not authenticate you. (http 401)" {
+		t.Errorf("account %+v; want disabled with the code 32 reason", r.acct)
+	}
+	if f.verifyCalls != 0 {
+		t.Errorf("verify_credentials read %d times after a failed Viewer read, want 0", f.verifyCalls)
+	}
 }
 
 // probeResultOf is what one ProbeAccount call answered and left in the store.
