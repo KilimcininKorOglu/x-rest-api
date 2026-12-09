@@ -101,3 +101,26 @@ func TestDecodeGraphQLRefusesDataLessReplies(t *testing.T) {
 		}
 	}
 }
+
+// TestDecodeGraphQLNamedNotFound checks the codeless NotFound error the X Calls
+// ops send for an unknown event id (shape measured on scheduledCallsApiCancel)
+// is ErrNotFound, whether the name is at the top or only in extensions, and that
+// a codeless error with another name stays an UpstreamError.
+func TestDecodeGraphQLNamedNotFound(t *testing.T) {
+	bodies := map[string]string{
+		"measured":        `{"data":{},"errors":[{"message":"NotFound: unknown event_id","name":"NotFound","extensions":{"kind":"NonFatal","name":"NotFound","source":"Server"}}]}`,
+		"extensions only": `{"data":{},"errors":[{"message":"NotFound: unknown event_id","extensions":{"name":"NotFound"}}]}`,
+		"top only":        `{"data":{},"errors":[{"message":"NotFound: unknown event_id","name":"NotFound"}]}`,
+	}
+	for name, body := range bodies {
+		if _, err := decode200(t, body); !errors.Is(err, ErrNotFound) {
+			t.Errorf("%s: got %v; want ErrNotFound", name, err)
+		}
+	}
+	other := `{"data":{},"errors":[{"message":"Internal","name":"InternalServerError","extensions":{"kind":"NonFatal","name":"InternalServerError"}}]}`
+	if _, err := decode200(t, other); errors.Is(err, ErrNotFound) {
+		t.Errorf("other name: got ErrNotFound; want an UpstreamError")
+	} else if _, ok := errors.AsType[*UpstreamError](err); !ok {
+		t.Errorf("other name: got %v; want an UpstreamError", err)
+	}
+}

@@ -47,7 +47,8 @@ func (c *XClient) mutate(op string, vars map[string]any) (map[string]any, error)
 // and no data, or nil. It applies to reads and writes alike: a parsed read
 // would otherwise take such a reply for an empty result and answer 200. Codes
 // 34 and 144 mean the id names nothing, and 441 that a community does not
-// exist (measured on CreateTweet), so they give ErrNotFound; any other code is
+// exist (measured on CreateTweet), so they give ErrNotFound, as does an error
+// named NotFound (namedNotFound); any other code is
 // an UpstreamError that keeps x.com's code, so the server acts on it as on any
 // other upstream error (326 disables the account). An error x.com files under
 // the Permissions kind (code 37 for a feature the account lacks) carries status
@@ -60,7 +61,7 @@ func dataLessReplyError(op string, payload map[string]any) error {
 	first := asMap(errs[0])
 	msg := asString(first["message"])
 	code, isNum := first["code"].(float64)
-	if isNum && (code == 34 || code == 144 || code == 441) {
+	if (isNum && (code == 34 || code == 144 || code == 441)) || namedNotFound(first) {
 		return fmt.Errorf("%s: %w: %s", op, ErrNotFound, msg)
 	}
 	status := http.StatusOK
@@ -68,4 +69,11 @@ func dataLessReplyError(op string, payload map[string]any) error {
 		status = http.StatusForbidden
 	}
 	return &UpstreamError{Op: op, Status: status, Body: msg, Code: int(code), Msg: msg}
+}
+
+// namedNotFound reports whether a GraphQL error is filed under the NotFound
+// name with no code. The X Calls ops answer an unknown event id this way
+// (measured on scheduledCallsApiCancel: "NotFound: unknown event_id").
+func namedNotFound(e map[string]any) bool {
+	return asString(e["name"]) == "NotFound" || asString(dig(e, "extensions", "name")) == "NotFound"
 }
