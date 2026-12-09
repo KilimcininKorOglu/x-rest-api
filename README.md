@@ -44,7 +44,10 @@ Then open `http://localhost:8430/admin`:
   that returns 429/404, or whose `x-rate-limit-remaining` hits 0, is locked
   **for that operation only** until its `x-rate-limit-reset` and skipped
   (failover). x.com rate-limits each GraphQL op separately, so an account cooling
-  down on `search` still serves timelines. Active per-op locks show in `/admin`.
+  down on `search` still serves timelines. An account x.com cannot be reached
+  through (its proxy is down, the connection is refused or times out) is locked
+  on that operation for 5 minutes and the read moves to the next account; a read
+  pinned with `X-Account` gets 502 instead. Active per-op locks show in `/admin`.
 - **`X-Account: <label>`** pins any read to one account instead of rotating. The
   label is the account's x.com handle without the `@`; `/admin` reads it from the
   cookies when the account is added and refreshes it on every account test.
