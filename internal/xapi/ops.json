@@ -3704,5 +3704,14 @@
 			"limit": 3
 		},
 		"features": {}
+	},
+	"GetPublicKeysQuery": {
+		"queryId": "rI534IFr5sEIbZY8tVvCDw",
+		"method": "GET",
+		"variables": {
+			"ids": [],
+			"include_juicebox_tokens": false
+		},
+		"features": {}
 	}
 }

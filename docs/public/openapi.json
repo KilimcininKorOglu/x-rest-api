@@ -1801,6 +1801,32 @@
         },
         "type": "object"
       },
+      "XChatStatus": {
+        "properties": {
+          "can_dm": {
+            "type": "boolean"
+          },
+          "can_dm_on_xchat": {
+            "type": "boolean"
+          },
+          "dm_blocking": {
+            "type": "boolean"
+          },
+          "has_keys": {
+            "type": "boolean"
+          },
+          "key_count": {
+            "type": "integer"
+          },
+          "passes_premium_check": {
+            "type": "boolean"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "XUser": {
         "properties": {
           "blue": {
@@ -16222,6 +16248,65 @@
           }
         ],
         "summary": "A user's verified followers",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{handle}/xchat": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/XChatStatus"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether a user has set up XChat (how many XChat public keys the user has registered; no key material) and the user's chat permissions as x.com shows them to the account that serves the read, so they can differ between accounts; pin one with X-Account. No raw form, because x.com's reply carries the keys",
         "tags": [
           "Users"
         ]

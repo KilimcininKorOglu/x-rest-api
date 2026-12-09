@@ -745,6 +745,16 @@ func (s *Server) userAbout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// userXChat serves a user's XChat status. It has no raw form: x.com's reply
+// carries the user's public keys.
+func (s *Server) userXChat(w http.ResponseWriter, r *http.Request) {
+	handle := chi.URLParam(r, "handle")
+	s.serveRead(w, r, false, "GetPublicKeysQuery", func(c *xapi.XClient) (any, string, error) {
+		st, err := c.XChatStatus(handle)
+		return st, "", err
+	})
+}
+
 // userOriginals serves a user's own posts without reposts. ?sort=popular asks
 // x.com for the most-liked order; any other non-empty sort is refused before
 // x.com is asked.

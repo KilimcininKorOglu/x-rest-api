@@ -290,6 +290,7 @@ func (s *Server) v1Routes() []apiRoute {
 		usersList("/v1/users/{handle}/subscriptions", "Creators a user subscribes to", s.readUsers("handle", "UserCreatorSubscriptions", (*xapi.XClient).Subscriptions)),
 		usersList("/v1/users/{handle}/affiliates", "A user's business-profile affiliates", s.readUsers("handle", "UserBusinessProfileTeamTimeline", (*xapi.XClient).Affiliates)),
 		with(route("GET", "/v1/users/{handle}/about", "Account origin, username history, identity verification", xapi.AccountAbout{}, rawOnlyParams), s.userAbout),
+		with(route("GET", "/v1/users/{handle}/xchat", "Whether a user has set up XChat (how many XChat public keys the user has registered; no key material) and the user's chat permissions as x.com shows them to the account that serves the read, so they can differ between accounts; pin one with X-Account. No raw form, because x.com's reply carries the keys", xapi.XChatStatus{}, nil), s.userXChat),
 		with(route("GET", "/v1/users/{handle}/translation", "Grok's translation of a user's profile description; 404 when the profile has no description", xapi.GrokTranslation{}, []openapi.Param{
 			{Name: "lang", In: "query", Type: "string", Desc: "Target language (default: English): one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400."},
 		}), s.userTranslation),
