@@ -560,6 +560,10 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 	if err := xapi.ValidateProxy(proxy); err != nil {
 		return nil, err
 	}
+	profile := strings.TrimSpace(r.FormValue("client_profile"))
+	if err := xapi.ValidateProfile(profile); err != nil {
+		return nil, err
+	}
 	return [][2]string{
 		{store.SettingEnableWrites, checkbox(r, "enable_writes")},
 		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
@@ -568,7 +572,7 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 		{store.SettingRateLimitReserve, reserve},
 		{store.SettingProxy, proxy},
 		{store.SettingUserAgent, r.FormValue("user_agent")},
-		{store.SettingClientProfile, r.FormValue("client_profile")},
+		{store.SettingClientProfile, profile},
 		{store.SettingTxID, r.FormValue("tx_id")},
 	}, nil
 }

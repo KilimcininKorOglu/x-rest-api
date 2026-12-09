@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"fmt"
+	"log"
 	"maps"
 	"strings"
 	"sync"
@@ -37,12 +38,33 @@ const defaultProfile = "chrome_154_PSK"
 // again before adding an entry: older profiles do differ from current Chrome.
 var handshakeChrome = map[string]string{"154": "158"}
 
+// ValidateProfile checks a client_profile setting: empty (the default) or a
+// chrome_ profile the library knows. The headers name Chrome (profileUA,
+// chromeHints), so a Firefox, Safari or Brave handshake under them would tell
+// x.com the client is not the browser it claims to be.
+func ValidateProfile(name string) error {
+	if name == "" || chromeProfile(name) {
+		return nil
+	}
+	return fmt.Errorf("client_profile must be empty or a chrome_ profile tls-client knows, got %q", name)
+}
+
+// chromeProfile reports whether name is a chrome_ profile the library knows.
+func chromeProfile(name string) bool {
+	_, ok := profiles.MappedTLSClients[name]
+	return ok && strings.HasPrefix(name, "chrome_")
+}
+
 // resolveProfile returns the tls-client profile name a session uses (e.g.
-// "chrome_154"): name when the library knows it, otherwise defaultProfile, so an
-// empty or mistyped setting still gets a current, browser-like fingerprint.
+// "chrome_154"): name when it is a chrome_ profile the library knows, otherwise
+// defaultProfile, so an empty, mistyped or non-Chrome setting still gets a
+// handshake that matches the Chrome headers.
 func resolveProfile(name string) string {
-	if _, ok := profiles.MappedTLSClients[name]; ok {
+	if chromeProfile(name) {
 		return name
+	}
+	if name != "" {
+		log.Printf("tls profile %q is not a known chrome_ profile; using %s", name, defaultProfile)
 	}
 	return defaultProfile
 }
@@ -50,7 +72,8 @@ func resolveProfile(name string) string {
 // profileUA returns the User-Agent for a resolved profile name. A chrome_N
 // profile (with or without a suffix such as _PSK) gets the User-Agent of the
 // Chrome that handshakes like it (handshakeChrome, else Chrome N), so the header
-// and the handshake name the same browser; any other family keeps defaultUA.
+// and the handshake name the same browser. resolveProfile only returns chrome_
+// names; any other name keeps defaultUA.
 func profileUA(name string) string {
 	rest, ok := strings.CutPrefix(name, "chrome_")
 	if !ok {

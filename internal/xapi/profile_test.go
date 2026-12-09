@@ -39,6 +39,9 @@ func TestSessionUAFollowsProfile(t *testing.T) {
 		{"", "chrome_154_PSK", "chrome_154_PSK", "Chrome/158."},
 		{"", "", defaultProfile, "Chrome/158."},
 		{"", "no_such_profile", defaultProfile, "Chrome/158."},
+		{"", "firefox_117", defaultProfile, "Chrome/158."},
+		{"", "safari_16_0", defaultProfile, "Chrome/158."},
+		{"", "brave_146", defaultProfile, "Chrome/158."},
 		{"Custom/1.0", "chrome_146", "chrome_146", "Custom/1.0"},
 	}
 	for _, tc := range cases {
@@ -51,6 +54,23 @@ func TestSessionUAFollowsProfile(t *testing.T) {
 		}
 		if !strings.Contains(sess.userAgent, tc.wantUA) {
 			t.Errorf("NewSession(%q, %q) user agent %q lacks %q", tc.ua, tc.profile, sess.userAgent, tc.wantUA)
+		}
+	}
+}
+
+// TestValidateProfileAcceptsOnlyChrome checks the client_profile setting takes
+// only empty or a chrome_ profile the library knows. The User-Agent and the
+// client hints always name Chrome, so a Firefox, Safari or Brave handshake under
+// them, or a name the library does not know, is refused.
+func TestValidateProfileAcceptsOnlyChrome(t *testing.T) {
+	for _, ok := range []string{"", "chrome_146", "chrome_154_PSK", "chrome_116_PSK_PQ"} {
+		if err := ValidateProfile(ok); err != nil {
+			t.Errorf("ValidateProfile(%q) = %v, want nil", ok, err)
+		}
+	}
+	for _, bad := range []string{"firefox_117", "safari_16_0", "brave_146", "chrome_999", "no_such_profile", "chrome_"} {
+		if err := ValidateProfile(bad); err == nil {
+			t.Errorf("ValidateProfile(%q) = nil, want an error", bad)
 		}
 	}
 }
