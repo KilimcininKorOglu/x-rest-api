@@ -1606,6 +1606,17 @@
         },
         "type": "object"
       },
+      "createNoteBody": {
+        "properties": {
+          "reply_to": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "createTweetBody": {
         "properties": {
           "media_ids": {
@@ -6476,7 +6487,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/createTweetBody"
+                "$ref": "#/components/schemas/createNoteBody"
               }
             }
           },

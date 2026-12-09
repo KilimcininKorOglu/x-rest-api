@@ -840,10 +840,16 @@ func (s *Server) deleteScheduled(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "DeleteScheduledTweet", "unscheduled", (*xapi.XClient).DeleteScheduledTweet)
 }
 
-// createNote posts a long-form (note) tweet. Body is the same {text, reply_to}
-// shape as POST /v1/tweets.
+// createNoteBody is the JSON body for POST /v1/notes. CreateNoteTweet takes
+// only the text and a reply target, so the body lists no media or quote field.
+type createNoteBody struct {
+	Text    string `json:"text"`
+	ReplyTo string `json:"reply_to"`
+}
+
+// createNote posts a long-form (note) tweet from a {text, reply_to} body.
 func (s *Server) createNote(w http.ResponseWriter, r *http.Request) {
-	var body createTweetBody
+	var body createNoteBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
