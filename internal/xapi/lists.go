@@ -2,6 +2,32 @@ package xapi
 
 import "fmt"
 
+// listPaginate pages a list timeline op (tweets, members, subscribers). x.com
+// answers an id that names no list the account can see with an empty object
+// under data.list.<field>, while an empty list it can see carries a timeline
+// there, so that reply is ErrNotFound and not an empty result.
+func listPaginate[T any](
+	c *XClient, op, field, listID string,
+	parse func(map[string]any) ([]T, string), key func(T) string, count int, cursor string,
+) ([]T, string, error) {
+	page := pageFetch(c, op, map[string]any{"listId": listID})
+	fetch := func(cur string) (map[string]any, error) {
+		payload, err := page(cur)
+		if err == nil && listGone(payload, field) {
+			return nil, fmt.Errorf("%s: %w: list %s", op, ErrNotFound, listID)
+		}
+		return payload, err
+	}
+	return pageThrough(fetch, parse, key, count, cursor, nil)
+}
+
+// listGone reports a list timeline reply whose data.list.<field> is an empty
+// object, the reply for a list the account cannot see.
+func listGone(payload map[string]any, field string) bool {
+	tl, ok := dig(payload, "data", "list", field).(map[string]any)
+	return ok && len(tl) == 0
+}
+
 // List parsing. A List can arrive as a standalone `data.list` (ListByRestId,
 // UpdateList) or as timeline entries whose itemContent carries a `list` object
 // (ListsManagementPageTimeline). Both feed parseList.

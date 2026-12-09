@@ -365,7 +365,13 @@ func paginate[T any](
 	c *XClient, op string, variables map[string]any,
 	parse func(map[string]any) ([]T, string), key func(T) string, count int, startCursor string,
 ) ([]T, string, error) {
-	fetch := func(cur string) (map[string]any, error) {
+	return pageThrough(pageFetch(c, op, variables), parse, key, count, startCursor, endRule(op))
+}
+
+// pageFetch returns the page fetch of paginate: op with variables, a page of
+// pageSize records and the cursor when one is given.
+func pageFetch(c *XClient, op string, variables map[string]any) func(cur string) (map[string]any, error) {
+	return func(cur string) (map[string]any, error) {
 		v := map[string]any{"count": pageSize}
 		maps.Copy(v, variables)
 		if cur != "" {
@@ -373,7 +379,6 @@ func paginate[T any](
 		}
 		return c.call(op, v)
 	}
-	return pageThrough(fetch, parse, key, count, startCursor, endRule(op))
 }
 
 // endRule returns the op's own end-of-results test, or nil when it has none.
@@ -690,8 +695,7 @@ func (c *XClient) SearchUsers(query string, count int, cursor string) ([]XUser, 
 }
 
 func (c *XClient) ListTweets(listID string, count int, cursor string) ([]Tweet, string, error) {
-	return paginate(c, "ListLatestTweetsTimeline", map[string]any{"listId": listID},
-		parseTimelineTweets, tweetKey, count, cursor)
+	return listPaginate(c, "ListLatestTweetsTimeline", "tweets_timeline", listID, parseTimelineTweets, tweetKey, count, cursor)
 }
 
 // ModeratedReplies returns the hidden replies under a root tweet, keyed by
@@ -892,12 +896,12 @@ func analyticsVars(fromTime, toTime, granularity string, metrics []string, verif
 
 // ListMembers returns the members of a list (keyed by listId, not a handle).
 func (c *XClient) ListMembers(listID string, count int, cursor string) ([]XUser, string, error) {
-	return paginate(c, "ListMembers", map[string]any{"listId": listID}, parseTimelineUsers, userKey, count, cursor)
+	return listPaginate(c, "ListMembers", "members_timeline", listID, parseTimelineUsers, userKey, count, cursor)
 }
 
 // ListSubscribers returns the users subscribed to a list.
 func (c *XClient) ListSubscribers(listID string, count int, cursor string) ([]XUser, string, error) {
-	return paginate(c, "ListSubscribers", map[string]any{"listId": listID}, parseTimelineUsers, userKey, count, cursor)
+	return listPaginate(c, "ListSubscribers", "subscribers_timeline", listID, parseTimelineUsers, userKey, count, cursor)
 }
 
 // UserLists returns the lists a user owns. x.com asks with the owner as both
