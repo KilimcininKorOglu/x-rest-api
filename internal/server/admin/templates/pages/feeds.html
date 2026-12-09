@@ -1,0 +1,34 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>Feeds</h1>
+</header>
+
+<section class="panel" aria-labelledby="feeds-h">
+  <h2 id="feeds-h">Saved RSS feeds</h2>
+  <p class="hint">API callers save feeds with POST /v1/feeds. A feed address needs no key, so the panel never shows it. A feed stops when its key is disabled or deleted.</p>
+  <table class="stack">
+    <thead><tr><th scope="col">Kind</th><th scope="col">Reads</th><th scope="col">Tweets</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+      {{range .Feeds}}
+      <tr>
+        <td data-label="Kind">{{.Kind}} <span class="sub num">#{{.ID}}</span></td>
+        <td data-label="Reads" class="wrap">{{.Target}}</td>
+        <td data-label="Tweets" class="num">{{.Count}}</td>
+        <td data-label="Key" class="wrap key-name">{{.KeyName}} <span class="sub num">#{{.APIKeyID}}</span></td>
+        <td data-label="Created" class="mono nowrap"><time datetime="{{iso .Created}}">{{clock .Created}}<span class="sub">{{day .Created}}</span></time></td>
+        <td data-label="Actions" class="actions">
+          <button class="danger" type="button" popovertarget="delete-feed-{{.ID}}">Delete</button>
+          <form method="post" action="/admin/feeds/{{.ID}}/delete" class="confirm-sheet" id="delete-feed-{{.ID}}" popover>
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <p>Delete feed #{{.ID}}? Its address answers 404 at once.</p>
+            <div class="confirm-actions"><button class="danger" type="submit">Yes, delete feed</button><button class="ghost" type="button" popovertarget="delete-feed-{{.ID}}" popovertargetaction="hide">Cancel</button></div>
+          </form>
+        </td>
+      </tr>
+      {{else}}
+      <tr><td colspan="6" class="muted">No feeds yet.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}

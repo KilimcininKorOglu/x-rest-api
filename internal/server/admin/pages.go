@@ -349,6 +349,28 @@ func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
+// ---- feeds ------------------------------------------------------------------ //
+
+// feedsPage lists every saved RSS feed. The store keeps only the hash of a
+// feed's address, so the page cannot show the address.
+func (h *Handler) feedsPage(w http.ResponseWriter, r *http.Request) {
+	feeds, err := h.st.ListFeeds()
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	h.render(w, r, "feeds", map[string]any{"Title": "Feeds", "Active": "feeds", "Feeds": feeds})
+}
+
+func (h *Handler) feedDelete(w http.ResponseWriter, r *http.Request) {
+	id, ok := idParam(w, r, "/admin/feeds")
+	if !ok {
+		return
+	}
+	flashErr(w, r, h.st.DeleteFeed(id), "feed deleted")
+	http.Redirect(w, r, "/admin/feeds", http.StatusFound)
+}
+
 // ---- logs ------------------------------------------------------------------- //
 
 func (h *Handler) logsPage(w http.ResponseWriter, r *http.Request) {

@@ -18,14 +18,21 @@ import (
 // on the account, an API key, a request log row and a query-id override. Pages
 // render their row templates only when a row exists, so a template error inside
 // a range loop shows only with data.
+// seededFeedHash stands for the SHA-256 of the seeded feed's address.
+const seededFeedHash = "feed-hash-0001"
+
 func seededStore(t *testing.T) *store.Store {
 	t.Helper()
 	st, accID := signedInStore(t)
 	if err := st.LockAccountOp(accID, "SearchTimeline", time.Now().Add(10*time.Minute)); err != nil {
 		t.Fatalf("LockAccountOp: %v", err)
 	}
-	if _, err := st.CreateAPIKey("reader", "k-0001", false, &accID); err != nil {
+	keyID, err := st.CreateAPIKey("reader", "k-0001", false, &accID)
+	if err != nil {
 		t.Fatalf("CreateAPIKey: %v", err)
+	}
+	if _, err := st.CreateFeed(keyID, seededFeedHash, "user", "example_user", 20); err != nil {
+		t.Fatalf("CreateFeed: %v", err)
 	}
 	upstream := 429
 	if err := st.InsertLog(store.RequestLog{
@@ -170,7 +177,7 @@ func TestAccountsPageBarsShareOneScale(t *testing.T) {
 func TestDeleteAsksWithoutJavaScript(t *testing.T) {
 	h := New(seededStore(t), nil, nil, nil)
 	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
-	for _, path := range []string{"/accounts", "/keys"} {
+	for _, path := range []string{"/accounts", "/keys", "/feeds"} {
 		t.Run(path, func(t *testing.T) {
 			doc, err := html.Parse(strings.NewReader(get(h, path, cookie, nil).Body.String()))
 			if err != nil {
@@ -430,7 +437,7 @@ func assertRowGroundsMatch(t *testing.T, css string) {
 func TestPagesRenderEveryPostFormWithSessionToken(t *testing.T) {
 	h := New(seededStore(t), nil, nil, nil)
 	tokenInput := `name="csrf" value="` + sessionCSRF(sessionA) + `"`
-	for _, path := range []string{"/", "/accounts", "/keys", "/logs", "/query-ids", "/settings"} {
+	for _, path := range []string{"/", "/accounts", "/keys", "/feeds", "/logs", "/query-ids", "/settings"} {
 		t.Run(path, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			req.AddCookie(&http.Cookie{Name: sessionCookie, Value: sessionA})

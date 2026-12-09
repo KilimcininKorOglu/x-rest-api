@@ -83,6 +83,8 @@ func (h *Handler) Router() http.Handler {
 			pr.Post("/keys", h.keyCreate)
 			pr.Post("/keys/{id}/toggle", h.keyToggle)
 			pr.Post("/keys/{id}/delete", h.keyDelete)
+			getHead(pr, "/feeds", h.feedsPage)
+			pr.Post("/feeds/{id}/delete", h.feedDelete)
 			getHead(pr, "/logs", h.logsPage)
 			getHead(pr, "/logs/table", h.logsTable)
 			getHead(pr, "/query-ids", h.queryIDsPage)
