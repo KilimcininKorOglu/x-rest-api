@@ -120,6 +120,16 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{"communityId": "12"}},
 		{"/v1/search/community-posts", "/v1/search/community-posts?q=golang&product=Top", "GlobalCommunitiesPostSearchTimeline",
 			(*Server).searchCommunityPosts, map[string]any{"rawQuery": "golang"}},
+		{"/v1/community-notes/{id}", "/v1/community-notes/40", "BirdwatchFetchOneNote", (*Server).communityNote,
+			map[string]any{"note_id": "40"}},
+		{"/v1/community-notes/contributors/{alias}", "/v1/community-notes/contributors/calm-blue-heron", "BirdwatchFetchBirdwatchProfile",
+			(*Server).noteContributor, map[string]any{"alias": "calm-blue-heron"}},
+		{"/v1/community-notes/contributors/{alias}/notes", "/v1/community-notes/contributors/calm-blue-heron/notes", "BirdwatchFetchContributorNotesSlice",
+			(*Server).contributorNotes, map[string]any{"alias": "calm-blue-heron"}},
+		{"/v1/community-notes/timeline", "/v1/community-notes/timeline", "BirdwatchFetchGlobalTimeline", (*Server).notesTimeline,
+			map[string]any{}},
+		{"/v1/community-notes/public-data", "/v1/community-notes/public-data", "BirdwatchFetchPublicData", (*Server).notesPublicData,
+			map[string]any{}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}

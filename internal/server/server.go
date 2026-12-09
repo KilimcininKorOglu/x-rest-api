@@ -277,6 +277,11 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, rawOnlyParams), s.tweetNotes),
+		with(route("GET", "/v1/community-notes/timeline", "Tweets on the Community Notes home page: recent tweets with a note rated helpful", []xapi.Tweet{}, rawOnlyParams), s.notesTimeline),
+		with(route("GET", "/v1/community-notes/public-data", "Download links of the latest Community Notes public data files (notes, ratings, status history, enrollment)", xapi.NotesPublicData{}, rawOnlyParams), s.notesPublicData),
+		with(route("GET", "/v1/community-notes/contributors/{alias}", "A Community Notes contributor's profile and counts by alias (case-sensitive); 404 for an alias x.com has no contributor under", xapi.NoteContributor{}, rawOnlyParams), s.noteContributor),
+		with(route("GET", "/v1/community-notes/contributors/{alias}/notes", "Notes a contributor wrote; empty for a contributor with no notes, 404 for an alias x.com has no contributor under", []xapi.CommunityNoteEntry{}, countParams), s.contributorNotes),
+		with(route("GET", "/v1/community-notes/{id}", "One Community Note by id, with the tweet it is on; 404 for an id x.com has no note under", xapi.CommunityNoteEntry{}, rawOnlyParams), numericID("note", s.communityNote)),
 		with(route("GET", "/v1/tweets/{id}/history", "A tweet's edit history (raw)", map[string]any{}, rawOnlyParams), s.tweetHistory),
 		with(route("GET", "/v1/tweets/{id}/translation", "A tweet's machine translation, by the web client's Translate post (Google) or by Grok", xapi.Translation{}, []openapi.Param{
 			{Name: "source", In: "query", Type: "string", Desc: "google (default) or grok. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131)."},

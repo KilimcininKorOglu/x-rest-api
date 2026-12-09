@@ -433,6 +433,59 @@ type CommunityNoteEntry struct {
 	CreatedAt          int64      `json:"created_at,omitempty"`   // ms epoch
 	AuthorAlias        string     `json:"author_alias,omitempty"` // birdwatch aliases are pseudonymous
 	Sources            []TextLink `json:"sources,omitempty"`      // links cited in the note text
+	TweetID            string     `json:"tweet_id,omitempty"`     // the tweet the note is written on, where x.com sends it
+}
+
+// NoteContributor is a Community Notes contributor's public profile
+// (BirdwatchFetchBirdwatchProfile), looked up by pseudonymous alias.
+type NoteContributor struct {
+	Alias            string           `json:"alias"`
+	HasNotes         bool             `json:"has_notes"`
+	IsAPIContributor bool             `json:"is_api_contributor"`
+	DeletedNotes     int64            `json:"deleted_notes_count"`
+	Notes            NoteCounts       `json:"notes_count"`
+	Ratings          NoteRatingCounts `json:"ratings_count"`
+}
+
+// NoteCounts counts a contributor's notes by their current rating status.
+type NoteCounts struct {
+	AwaitingMoreRatings int64 `json:"awaiting_more_ratings"`
+	RatedHelpful        int64 `json:"currently_rated_helpful"`
+	RatedNotHelpful     int64 `json:"currently_rated_not_helpful"`
+	LastUpdatedAt       int64 `json:"last_updated_at,omitempty"` // ms epoch
+}
+
+// NoteRatingCounts counts a contributor's ratings of other notes. Successful
+// ratings matched the note's final status; unsuccessful ones did not.
+type NoteRatingCounts struct {
+	AwaitingMoreRatings int64             `json:"awaiting_more_ratings"`
+	RatedAfterDecision  int64             `json:"rated_after_decision"`
+	Successful          NoteRatingOutcome `json:"successful"`
+	Unsuccessful        NoteRatingOutcome `json:"unsuccessful"`
+	LastUpdatedAt       int64             `json:"last_updated_at,omitempty"` // ms epoch
+}
+
+// NoteRatingOutcome splits a group of ratings by the verdict the rater gave.
+type NoteRatingOutcome struct {
+	Helpful    int64 `json:"helpful_count"`
+	NotHelpful int64 `json:"not_helpful_count"`
+	Total      int64 `json:"total"`
+}
+
+// NotesPublicData lists the download links of the latest Community Notes public
+// data files (BirdwatchFetchPublicData). Each file set is a list of zip URLs.
+type NotesPublicData struct {
+	Notes             NotesDataFiles `json:"notes"`
+	Ratings           NotesDataFiles `json:"ratings"`
+	NoteStatusHistory NotesDataFiles `json:"note_status_history"`
+	UserEnrollment    NotesDataFiles `json:"user_enrollment"`
+}
+
+// NotesDataFiles is one public data file set: when x.com built it and its
+// zip URLs, sorted by name.
+type NotesDataFiles struct {
+	CreatedAt int64    `json:"created_at,omitempty"` // ms epoch
+	URLs      []string `json:"urls"`
 }
 
 // CommunityNotes is every note BirdwatchFetchNotes returns for one tweet, split

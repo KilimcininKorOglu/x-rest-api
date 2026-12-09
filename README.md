@@ -116,6 +116,11 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/tweets/{id}/quotes`                     | tweets quoting a tweet                                                            |
 | `/v1/tweets/{id}/hidden`                     | hidden replies under a tweet                                                      |
 | `/v1/tweets/{id}/notes`                      | community notes on a tweet, including proposals awaiting ratings                   |
+| `/v1/community-notes/{id}`                   | one community note with the id of the tweet it is on; 404 for an unknown note id  |
+| `/v1/community-notes/contributors/{alias}`   | a note contributor's profile and note/rating counts (alias is case-sensitive); 404 for an unknown alias |
+| `/v1/community-notes/contributors/{alias}/notes` | notes a contributor wrote; empty when they wrote none, 404 for an unknown alias |
+| `/v1/community-notes/timeline`               | tweets on the Community Notes home page (recent tweets with a note rated helpful) |
+| `/v1/community-notes/public-data`            | download links of the latest Community Notes public data files                    |
 | `/v1/tweets/by?ids=`                         | batch tweet lookup (comma-separated numeric ids, max 100)                         |
 | `/v1/search?q=&product=Latest`               | keyword/filter search (tweets)                                                    |
 | `/v1/search/people?q=`                       | keyword/filter search (users)                                                     |
