@@ -113,6 +113,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/lists`                   | lists a user owns                                                                 |
 | `/v1/users/{handle}/lists/memberships`       | lists a user is a member of (`is_member` there does not describe this user)       |
 | `/v1/users/{handle}/about`                   | account origin, username history, identity verification                           |
+| `/v1/users/{handle}/xchat`                   | whether the user has set up XChat (public key count, no key material) and the chat permissions x.com shows the reading account |
 | `/v1/users/{handle}/translation?lang=`       | Grok's translation of the profile description into `lang` (default English)       |
 | `/v1/users/{handle}/rss`                     | a user's posts as an RSS 2.0 feed                                                 |
 | `/v1/users/by?ids=` / `?handles=`            | batch profile lookup by numeric id or handle (max 100)                            |
@@ -394,8 +395,8 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
   32 MB); the server keeps what it read in memory, so later refreshes download
   only new chunks. A chunk that fails to download twice stops the refresh, and
   nothing is stored. The refresh also reads the X Calls app on `call.x.com`,
-  which holds the calendar operations; when that app cannot be read, the
-  refresh logs it and keeps the other ids. The refresh needs no account: it reads the web client
+  which holds the calendar operations, and the XChat app on `chat.x.com`;
+  when one of them cannot be read, the refresh logs it and keeps the other ids. The refresh needs no account: it reads the web client
   from `x.com/i/jf/`, which x.com serves without a sign-in. When that page
   lacks the client, the refresh loads `x.com/home` with the cookies of the
   first enabled account.
