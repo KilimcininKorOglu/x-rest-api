@@ -96,6 +96,36 @@ func TestSettingsSaveRejectsBadNumbers(t *testing.T) {
 	}
 }
 
+// TestSettingsSaveRejectsBadProxy checks a proxy the client cannot dial saves
+// nothing and the flash does not repeat the password. Stored, such a value
+// stopped the server at its next start, panel included.
+func TestSettingsSaveRejectsBadProxy(t *testing.T) {
+	const kept = "http://127.0.0.1:8080"
+	for _, bad := range []string{"bad", "127.0.0.1:8080", "ftp://user:secret@127.0.0.1:21", "http://user:secret@%zz"} {
+		t.Run(bad, func(t *testing.T) {
+			st := openStore(t)
+			if err := st.SetSetting(store.SettingProxy, kept); err != nil {
+				t.Fatalf("SetSetting: %v", err)
+			}
+			rec := httptest.NewRecorder()
+
+			New(st, nil, nil, nil).settingsSave(rec, postForm("/settings", url.Values{"proxy": {bad}}))
+
+			flash := flashOf(t, rec)
+			if !strings.HasPrefix(flash, "err|") || strings.Contains(flash, "secret") {
+				t.Errorf("flash = %q, want an err flash without the password", flash)
+			}
+			got, err := st.GetSetting(store.SettingProxy, "")
+			if err != nil {
+				t.Fatalf("GetSetting: %v", err)
+			}
+			if got != kept {
+				t.Errorf("proxy = %q after the refused save, want %q", got, kept)
+			}
+		})
+	}
+}
+
 // TestCappedCountFollowsRotationRule checks the dashboard's capped count uses
 // the rule rotation uses (Pool.underDailyCap): an enabled account is benched
 // only when its counter is for today's UTC date and has reached the limit, and

@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"x-rest-api/internal/store"
+	"x-rest-api/internal/xapi"
 )
 
 const logsPageSize = 50
@@ -512,12 +513,16 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	proxy := strings.TrimSpace(r.FormValue("proxy"))
+	if err := xapi.ValidateProxy(proxy); err != nil {
+		return nil, err
+	}
 	return [][2]string{
 		{store.SettingEnableWrites, checkbox(r, "enable_writes")},
 		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
 		{store.SettingLogRetention, retention},
 		{store.SettingDailyRequestLimit, daily},
-		{store.SettingProxy, r.FormValue("proxy")},
+		{store.SettingProxy, proxy},
 		{store.SettingUserAgent, r.FormValue("user_agent")},
 		{store.SettingClientProfile, r.FormValue("client_profile")},
 		{store.SettingTxID, r.FormValue("tx_id")},
