@@ -92,11 +92,11 @@ var rawPageCountDoc = openapi.Param{Name: "count", In: "query", Type: "integer",
 
 // rawListDoc documents ?raw= on paged reads: rawByVars returns x.com's reply
 // as is, with no top-level next_cursor.
-var rawListDoc = openapi.Param{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model. The reply has no next_cursor; the next cursor is in x.com's reply (the Bottom cursor entry on timelines)."}
+var rawListDoc = openapi.Param{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model. The reply has no next_cursor; the next cursor is in x.com's reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists (community members, articles)."}
 
 // rawCursorDoc documents ?cursor= on routes that always answer with x.com's
 // raw reply.
-var rawCursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "x.com's cursor from the previous reply (the Bottom cursor entry on timelines); the reply has no next_cursor."}
+var rawCursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists. The reply has no next_cursor."}
 
 // countParams documents the shared ?count=/?cursor=/?raw= queries on list endpoints.
 var countParams = []openapi.Param{
