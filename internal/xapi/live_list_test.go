@@ -33,6 +33,8 @@ func TestLiveListWrite(t *testing.T) {
 
 	if info, e := c.ListInfo(id); e != nil {
 		t.Errorf("ListInfo: %v", e)
+	} else if info == nil {
+		t.Errorf("ListInfo: list %s not found", id)
 	} else {
 		t.Logf("ListInfo: name=%q private=%v members=%d", info.Name, info.Private, info.MemberCount)
 	}

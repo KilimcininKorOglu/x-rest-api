@@ -6,7 +6,9 @@ import "fmt"
 // UpdateList) or as timeline entries whose itemContent carries a `list` object
 // (ListsManagementPageTimeline). Both feed parseList.
 
-// ListInfo returns a single list's metadata (ListByRestId).
+// ListInfo returns a single list's metadata (ListByRestId). x.com answers an
+// unknown list id with a list that only echoes the id and has no name, which
+// every real list has, so ListInfo returns nil and no error for one.
 func (c *XClient) ListInfo(id string) (*List, error) {
 	payload, err := c.call("ListByRestId", map[string]any{"listId": id})
 	if err != nil {
@@ -15,6 +17,9 @@ func (c *XClient) ListInfo(id string) (*List, error) {
 	l := parseList(asMap(dig(payload, "data", "list")))
 	if l == nil {
 		return nil, fmt.Errorf("ListInfo: %s", responseErr(payload))
+	}
+	if l.Name == "" {
+		return nil, nil
 	}
 	return l, nil
 }

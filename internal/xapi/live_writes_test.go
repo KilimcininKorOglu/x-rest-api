@@ -70,6 +70,9 @@ func TestLiveWriteListSubscribe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListInfo: %v", err)
 	}
+	if before == nil {
+		t.Fatalf("ListInfo: list %s not found", id)
+	}
 	if before.IsFollowing {
 		t.Skipf("account already follows list %s; not touching it", id)
 	}
@@ -97,6 +100,9 @@ func assertListFollowing(t *testing.T, c *XClient, id string, want bool) {
 	l, err := c.ListInfo(id)
 	if err != nil {
 		t.Fatalf("ListInfo: %v", err)
+	}
+	if l == nil {
+		t.Fatalf("ListInfo: list %s not found", id)
 	}
 	if l.IsFollowing != want {
 		t.Errorf("list %s following = %v, want %v", id, l.IsFollowing, want)

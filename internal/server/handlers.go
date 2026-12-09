@@ -741,8 +741,6 @@ func sortMode(r *http.Request) string {
 	return ""
 }
 
-// listInfo returns the raw ListByRestId result (name, description, member/subscriber
-// counts). Served raw because its shape is not the standard timeline.
 // listBySlug resolves a list by owner handle + slug.
 func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -757,6 +755,8 @@ func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// listInfo returns a list's metadata (ListByRestId): name, description and
+// member/subscriber counts. An id x.com has no list for is a 404.
 func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "ListByRestId", func(c *xapi.XClient) (any, string, error) {
@@ -764,6 +764,9 @@ func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
 			return rawByVars(c, "ListByRestId", map[string]any{"listId": id}, "", 0)
 		}
 		l, err := c.ListInfo(id)
+		if err == nil && l == nil {
+			return nil, "", errNotFound
+		}
 		return l, "", err
 	})
 }
