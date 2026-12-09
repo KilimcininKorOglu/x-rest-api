@@ -34,34 +34,37 @@ func (s *Server) aiTrend(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// aiTrendPosts serves GET /v1/trends/ai/{id}/posts: the tweets of the story's
-// Top (default) or Latest timeline. The story is read first, because x.com
-// names the timeline there; an unknown story is a 404 before any timeline read.
-func (s *Server) aiTrendPosts(w http.ResponseWriter, r *http.Request) {
-	label, ok := xapi.AITrendTabLabel(r.URL.Query().Get("tab"))
-	if !ok {
-		writeError(w, http.StatusBadRequest, "tab must be top or latest")
-		return
+// aiTrendPosts serves GET /v1/trends/ai/{id}/posts (label xapi.AITrendTop) and
+// /posts/latest (xapi.AITrendLatest): the tweets of the story's timeline with
+// that label. The story is read first, because x.com names the timeline there;
+// an unknown story is a 404 before any timeline read.
+func (s *Server) aiTrendPosts(label string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+		s.serveRead(w, r, false, "GenericTimelineById", func(c *xapi.XClient) (any, string, error) {
+			tid, err := c.AITrendTimelineID(id, label)
+			if err != nil {
+				return nil, "", err
+			}
+			if wantsRaw(r) {
+				return rawByVars(c, "GenericTimelineById", map[string]any{"timelineId": tid}, cursor, count)
+			}
+			return asRead(c.TimelineTweets(tid, count, cursor))
+		})
 	}
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
-	s.serveRead(w, r, false, "GenericTimelineById", func(c *xapi.XClient) (any, string, error) {
-		tid, err := c.AITrendTimelineID(id, label)
-		if err != nil {
-			return nil, "", err
-		}
-		if wantsRaw(r) {
-			return rawByVars(c, "GenericTimelineById", map[string]any{"timelineId": tid}, cursor, count)
-		}
-		return asRead(c.TimelineTweets(tid, count, cursor))
-	})
 }
 
-// aiStories serves GET /v1/trends/stories: the stories of one "Today's News"
-// topic. X-Count (1 to 250, storiesCount) is checked by the route's
-// negotiation before any account is picked.
+// aiStories serves GET /v1/trends/stories (the Top Stories topic) and
+// /v1/trends/stories/{topic}: the stories of one "Today's News" topic. X-Count
+// (1 to 250, storiesCount) is checked by the route's negotiation before any
+// account is picked.
 func (s *Server) aiStories(w http.ResponseWriter, r *http.Request) {
 	limit := countParam(r)
-	topic := r.URL.Query().Get("topic")
+	topic, err := pathText(r, "topic")
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	if topic == "" {
 		topic = defaultStoryTopic
 	}

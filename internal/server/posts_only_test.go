@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -21,14 +22,14 @@ const postsOnlyBody = `{"data":{"user":{"result":{"timeline":{"timeline":{"instr
 	`{"entryId":"cursor-bottom-1","content":{"entryType":"TimelineTimelineCursor","cursorType":"Bottom","value":"next-1"}}` +
 	`]}]}}}}}}`
 
-// servePostsOnly sends url to the /v1/users/{handle}/posts-only handler taken
-// from v1Routes, so the test covers the route's own wiring.
+// servePostsOnly sends url to the two /v1/users/{handle}/posts-only rows taken
+// from v1Routes, so the test covers the routes' own wiring.
 func servePostsOnly(t *testing.T, rec *opRecorder, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Path == "/v1/users/{handle}/posts-only" {
+		if strings.HasPrefix(rt.Path, "/v1/users/{handle}/posts-only") {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
@@ -41,15 +42,15 @@ func servePostsOnly(t *testing.T, rec *opRecorder, url string, hdr ...string) *h
 
 // TestPostsOnlyRoute checks the route reads UserOriginalsTimeline for the given
 // user with the variables the x.com client's fetchUserOriginals sends, and
-// sends sortByMostLiked only for sort=popular, as that client does.
+// sends sortByMostLiked only on /posts-only/popular, as that client does for
+// its popular order.
 func TestPostsOnlyRoute(t *testing.T) {
 	cases := []struct {
 		query string
 		liked any
 	}{
 		{"", nil},
-		{"?sort=popular", true},
-		{"?sort=POPULAR", true},
+		{"/popular", true},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: postsOnlyBody}
@@ -83,14 +84,14 @@ func checkPostsOnlyTweets(t *testing.T, w *httptest.ResponseRecorder) {
 	}
 }
 
-// TestPostsOnlyRefusesUnknownSort checks a sort value other than popular is
-// refused with 400 and x.com is never asked.
-func TestPostsOnlyRefusesUnknownSort(t *testing.T) {
-	for _, sort := range []string{"likes", "recent", "popular,likes", "%00"} {
+// TestPostsOnlyHasNoOtherOrder checks popular is the only order suffix, matched
+// exactly: any other suffix is a 404 and x.com is never asked.
+func TestPostsOnlyHasNoOtherOrder(t *testing.T) {
+	for _, order := range []string{"likes", "recent", "POPULAR", "popular,likes", "%00"} {
 		rec := &opRecorder{t: t, body: postsOnlyBody}
-		w := servePostsOnly(t, rec, "/v1/users/12/posts-only?sort="+sort)
-		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-			t.Errorf("sort %q: status %d ops %v; want 400 and no upstream call", sort, w.Code, rec.ops)
+		w := servePostsOnly(t, rec, "/v1/users/12/posts-only/"+order)
+		if w.Code != http.StatusNotFound || len(rec.ops) != 0 {
+			t.Errorf("order %q: status %d ops %v; want 404 and no upstream call", order, w.Code, rec.ops)
 		}
 	}
 }
@@ -99,7 +100,7 @@ func TestPostsOnlyRefusesUnknownSort(t *testing.T) {
 // same op, user and order.
 func TestPostsOnlyRouteRaw(t *testing.T) {
 	rec := &opRecorder{t: t}
-	url := "/v1/users/12/posts-only"
-	w := servePostsOnly(t, rec, url+"?sort=popular", "Accept", mediaRaw, "X-Count", "1")
+	url := "/v1/users/12/posts-only/popular"
+	w := servePostsOnly(t, rec, url, "Accept", mediaRaw, "X-Count", "1")
 	checkRawReply(t, url, w, rec, "UserOriginalsTimeline", map[string]any{"userId": "12", "sortByMostLiked": true})
 }

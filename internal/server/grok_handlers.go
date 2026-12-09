@@ -3,7 +3,6 @@ package server
 import (
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -14,11 +13,6 @@ import (
 // limit on Grok translation never cools down the Google translation op
 // (TranslateTweet), or the reverse. A target x.com cannot find comes back as
 // x.com's own error (500 code 131), as the route docs say.
-
-// langParam reads ?lang= trimmed and lowercased.
-func langParam(r *http.Request) string {
-	return strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
-}
 
 // grokLang returns the Grok target language, English when lang is empty, and
 // writes a 400 when it is not one of x.com's languages.
@@ -33,9 +27,15 @@ func grokLang(w http.ResponseWriter, lang string) (string, bool) {
 	return lang, true
 }
 
-// grokTweetTranslation serves /v1/tweets/{id}/translation?source=grok.
-func (s *Server) grokTweetTranslation(w http.ResponseWriter, r *http.Request, id, lang string) {
-	lang, ok := grokLang(w, lang)
+// tweetGrokTranslation serves /v1/tweets/{id}/grok-translation and
+// /grok-translation/{lang}: Grok's translation of the tweet, English when
+// {lang} is absent.
+func (s *Server) tweetGrokTranslation(w http.ResponseWriter, r *http.Request) {
+	id, ok := translationID(w, r)
+	if !ok {
+		return
+	}
+	lang, ok := grokLang(w, pathLang(r))
 	if !ok {
 		return
 	}
@@ -45,12 +45,13 @@ func (s *Server) grokTweetTranslation(w http.ResponseWriter, r *http.Request, id
 	})
 }
 
-// userTranslation serves /v1/users/{handle}/translation: Grok's translation of
-// the profile description. The handle is resolved first, so an unknown user is
-// a 404 and no translation request is sent for it.
+// userTranslation serves /v1/users/{handle}/translation and
+// /translation/{lang}: Grok's translation of the profile description. The
+// handle is resolved first, so an unknown user is a 404 and no translation
+// request is sent for it.
 func (s *Server) userTranslation(w http.ResponseWriter, r *http.Request) {
 	handle := chi.URLParam(r, "handle")
-	lang, ok := grokLang(w, langParam(r))
+	lang, ok := grokLang(w, pathLang(r))
 	if !ok {
 		return
 	}

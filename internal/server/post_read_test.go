@@ -68,12 +68,13 @@ func TestGetOnUserSearchReadsTheHandle(t *testing.T) {
 // a number past int64.
 func TestTweetRoutesRefuseBadIDs(t *testing.T) {
 	bad := []string{"search", "lookup", "1%20OR%20from:alice", "99999999999999999999"}
+	selectors := strings.NewReplacer("{lang}", "de", "{sort}", "likes")
 	for _, rt := range (&Server{}).v1Routes() {
 		if !strings.HasPrefix(rt.Path, "/v1/tweets/{id}") {
 			continue
 		}
 		for _, id := range bad {
-			checkTweetIDRefused(t, rt.Method, strings.Replace(rt.Path, "{id}", id, 1))
+			checkTweetIDRefused(t, rt.Method, selectors.Replace(strings.Replace(rt.Path, "{id}", id, 1)))
 		}
 	}
 }

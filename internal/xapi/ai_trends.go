@@ -2,19 +2,12 @@ package xapi
 
 import "fmt"
 
-// aiTrendTabs maps a posts tab of an AI story to the label x.com gives its
-// timeline in the AiTrendByRestId reply (page.post_timelines[].label).
-var aiTrendTabs = map[string]string{"top": "Top", "latest": "Latest"}
-
-// AITrendTabLabel returns x.com's label for a posts tab: "" and "top" are Top,
-// "latest" is Latest. ok is false for any other tab.
-func AITrendTabLabel(tab string) (label string, ok bool) {
-	if tab == "" {
-		tab = "top"
-	}
-	label, ok = aiTrendTabs[tab]
-	return label, ok
-}
+// The labels x.com gives the post timelines of an AI story in the
+// AiTrendByRestId reply (page.post_timelines[].label).
+const (
+	AITrendTop    = "Top"
+	AITrendLatest = "Latest"
+)
 
 // AITrend returns the AI "Today's News" story with id, or nil when x.com has
 // none. For an unknown id x.com answers 200 with a result that holds no title

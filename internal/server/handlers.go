@@ -692,50 +692,20 @@ func (s *Server) userXChat(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// userOriginals serves a user's own posts without reposts. ?sort=popular asks
-// x.com for the most-liked order; any other non-empty sort is refused before
-// x.com is asked.
-func (s *Server) userOriginals(w http.ResponseWriter, r *http.Request) {
-	popular, ok := popularSort(r)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "sort must be popular or left out")
-		return
+// userOriginals serves a user's own posts without reposts: newest first on
+// /posts-only, x.com's most-liked order on /posts-only/popular.
+func (s *Server) userOriginals(popular bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
+		s.serveRead(w, r, false, "UserOriginalsTimeline", func(c *xapi.XClient) (any, string, error) {
+			if wantsRaw(r) {
+				return rawForUser(c, "UserOriginalsTimeline", handle, func(uid string) map[string]any {
+					return xapi.OriginalsVars(uid, popular)
+				}, cursor, count)
+			}
+			return asRead(c.UserOriginals(handle, popular, count, cursor))
+		})
 	}
-	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
-	s.serveRead(w, r, false, "UserOriginalsTimeline", func(c *xapi.XClient) (any, string, error) {
-		if wantsRaw(r) {
-			return rawForUser(c, "UserOriginalsTimeline", handle, func(uid string) map[string]any {
-				return xapi.OriginalsVars(uid, popular)
-			}, cursor, count)
-		}
-		return asRead(c.UserOriginals(handle, popular, count, cursor))
-	})
-}
-
-// popularSort reads ?sort= on the posts-only route: popular is true for
-// "popular", and ok is false for any other non-empty value.
-func popularSort(r *http.Request) (popular, ok bool) {
-	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("sort"))) {
-	case "":
-		return false, true
-	case "popular":
-		return true, true
-	}
-	return false, false
-}
-
-// sortMode maps ?sort=relevance|recency|likes to x.com's rankingMode, "" for the
-// op default.
-func sortMode(r *http.Request) string {
-	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("sort"))) {
-	case "relevance":
-		return "Relevance"
-	case "recency":
-		return "Recency"
-	case "likes":
-		return "Likes"
-	}
-	return ""
 }
 
 // listBySlug resolves a list by owner handle + slug.
@@ -844,10 +814,15 @@ var trendTimelineIDs = map[string]string{
 	"entertainment": "VGltZWxpbmU6DAC2CwABAAAADWVudGVydGFpbm1lbnQAAA==",
 }
 
-// trends returns the raw GenericTimelineById result for a category (default
-// trending). An unknown category is passed through as a literal timeline id.
+// trends returns the raw GenericTimelineById result for the trending category
+// on /v1/trends, or for {category} on /v1/trends/categories/{category}. An
+// unknown category is passed through as a literal timeline id.
 func (s *Server) trends(w http.ResponseWriter, r *http.Request) {
-	cat := r.URL.Query().Get("category")
+	cat, err := pathText(r, "category")
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
 	tid, ok := trendTimelineIDs[cat]
 	if !ok {
 		tid = trendTimelineIDs["trending"]
@@ -1071,29 +1046,27 @@ func (s *Server) tweetHistory(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tweetTranslation returns a tweet's translation into ?lang= (English when
-// absent). The id and lang become part of the upstream URL path, so a
-// non-numeric id or a lang that is not a language code is a 400 before any
-// account is used.
-func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
+// translationID returns the {id} of a translation route, writing a 400 when it
+// is not numeric: the id becomes part of the upstream URL path.
+func translationID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := chi.URLParam(r, "id")
 	if !allDigits(id) {
 		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
-		return
+		return "", false
 	}
-	lang := langParam(r)
-	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("source"))) {
-	case "", "google":
-		s.googleTranslation(w, r, id, lang)
-	case "grok":
-		s.grokTweetTranslation(w, r, id, lang)
-	default:
-		writeError(w, http.StatusBadRequest, "source must be google or grok")
-	}
+	return id, true
 }
 
-// googleTranslation serves the web client's "Translate post" translation.
-func (s *Server) googleTranslation(w http.ResponseWriter, r *http.Request, id, lang string) {
+// tweetTranslation serves /v1/tweets/{id}/translation and /translation/{lang}:
+// the web client's "Translate post" translation (Google), English when {lang}
+// is absent. The lang becomes part of the upstream URL path too, so one that is
+// not a language code is a 400 before any account is used.
+func (s *Server) tweetTranslation(w http.ResponseWriter, r *http.Request) {
+	id, ok := translationID(w, r)
+	if !ok {
+		return
+	}
+	lang := pathLang(r)
 	if lang != "" && !xapi.ValidTranslationLang(lang) {
 		writeError(w, http.StatusBadRequest, "lang must be a language code such as de or pt-br")
 		return
@@ -1182,9 +1155,15 @@ func focalNotFound(err error) error {
 	return err
 }
 
-// tweetReplies returns the direct replies to a tweet.
+// tweetReplies returns the direct replies to a tweet, ranked by x.com's
+// default on /replies or by {sort} on /replies/{sort}.
 func (s *Server) tweetReplies(w http.ResponseWriter, r *http.Request) {
-	id, mode := chi.URLParam(r, "id"), sortMode(r)
+	mode, ok := replyRanking(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "sort must be relevance, recency or likes")
+		return
+	}
+	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", threadVars(id, mode), "", 0)
@@ -1340,14 +1319,15 @@ func (s *Server) bookmarks(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// suggestions serves who-to-follow recommendations (account-scoped).
-// ?creator_only=true limits them to creators.
-func (s *Server) suggestions(w http.ResponseWriter, r *http.Request) {
-	count, cursor := countParam(r), cursorParam(r)
-	creatorOnly := r.URL.Query().Get("creator_only") == "true"
-	s.serveRead(w, r, true, "ConnectTabTimeline", func(c *xapi.XClient) (any, string, error) {
-		return asRead(c.Suggestions(creatorOnly, count, cursor))
-	})
+// suggestions serves who-to-follow recommendations (account-scoped):
+// everyone on /suggestions, creators only on /suggestions/creators.
+func (s *Server) suggestions(creatorOnly bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		count, cursor := countParam(r), cursorParam(r)
+		s.serveRead(w, r, true, "ConnectTabTimeline", func(c *xapi.XClient) (any, string, error) {
+			return asRead(c.Suggestions(creatorOnly, count, cursor))
+		})
+	}
 }
 
 // ownLists serves the authenticated account's own lists (account-scoped).
@@ -1449,23 +1429,23 @@ func (s *Server) jobLocations(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// home serves the ranked home timeline, or the chronological one with
-// ?chronological=true (aka ?latest=true).
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	count, cursor := countParam(r), cursorParam(r)
-	q := r.URL.Query()
-	latest := q.Get("chronological") == "true" || q.Get("latest") == "true"
+// home serves the ranked home timeline on /home, or the chronological
+// Following one on /home/following.
+func (s *Server) home(latest bool) http.HandlerFunc {
 	op := "HomeTimeline"
 	if latest {
 		op = "HomeLatestTimeline"
 	}
-	s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
-		if wantsRaw(r) {
-			return rawByVars(c, op, map[string]any{}, cursor, count)
-		}
-		if latest {
-			return asRead(c.HomeLatest(count, cursor))
-		}
-		return asRead(c.Home(count, cursor))
-	})
+	return func(w http.ResponseWriter, r *http.Request) {
+		count, cursor := countParam(r), cursorParam(r)
+		s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
+			if wantsRaw(r) {
+				return rawByVars(c, op, map[string]any{}, cursor, count)
+			}
+			if latest {
+				return asRead(c.HomeLatest(count, cursor))
+			}
+			return asRead(c.Home(count, cursor))
+		})
+	}
 }

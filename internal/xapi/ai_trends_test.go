@@ -70,28 +70,6 @@ func TestParseAITrendWithoutTopics(t *testing.T) {
 	}
 }
 
-// TestAITrendTabLabel checks the posts tabs map to the labels x.com gives the
-// timelines, top by default, and any other tab is refused.
-func TestAITrendTabLabel(t *testing.T) {
-	cases := []struct {
-		tab, label string
-		ok         bool
-	}{
-		{"", "Top", true},
-		{"top", "Top", true},
-		{"latest", "Latest", true},
-		{"Top", "", false},
-		{"media", "", false},
-		{"top ", "", false},
-	}
-	for _, tc := range cases {
-		label, ok := AITrendTabLabel(tc.tab)
-		if label != tc.label || ok != tc.ok {
-			t.Errorf("AITrendTabLabel(%q) = %q, %v; want %q, %v", tc.tab, label, ok, tc.label, tc.ok)
-		}
-	}
-}
-
 // storyTopicBody is a useStoryTopicQuery reply with synthetic values: x.com
 // sends created_at_ms as a number and post_count as a string. The last two
 // items lack a story id or core fields, which the x.com client skips.

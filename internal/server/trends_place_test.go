@@ -66,14 +66,14 @@ func trendsData(t *testing.T, w *httptest.ResponseRecorder, out any) {
 	}
 }
 
-// TestPlaceTrendsDecodesQueries checks GET /v1/trends/place/{woeid} reads
+// TestPlaceTrendsDecodesQueries checks GET /v1/trends/locations/{woeid} reads
 // x.com's trends/place for that WOEID and returns each query decoded (a quoted
 // two-word term and a non-ASCII hashtag), a missing post count as null, the
 // place and as_of.
 func TestPlaceTrendsDecodesQueries(t *testing.T) {
 	fake := &trendsFake{status: 200, body: placeReply}
 	s := statusServer(t, fake)
-	w := sendTrends(s, "/v1/trends/place/2")
+	w := sendTrends(s, "/v1/trends/locations/2")
 	if w.Code != http.StatusOK || len(fake.urls) != 1 {
 		t.Fatalf("status %d after %d calls (%s); want 200 after 1", w.Code, len(fake.urls), w.Body)
 	}
@@ -93,11 +93,12 @@ func TestPlaceTrendsDecodesQueries(t *testing.T) {
 	}
 }
 
-// TestPlaceTrendsExcludeHashtags checks ?exclude=hashtags reaches x.com.
-func TestPlaceTrendsExcludeHashtags(t *testing.T) {
+// TestPlaceTrendsWithoutHashtags checks /without-hashtags sends x.com
+// exclude=hashtags.
+func TestPlaceTrendsWithoutHashtags(t *testing.T) {
 	fake := &trendsFake{status: 200, body: placeReply}
 	s := statusServer(t, fake)
-	if w := sendTrends(s, "/v1/trends/place/1?exclude=hashtags"); w.Code != http.StatusOK || len(fake.urls) != 1 {
+	if w := sendTrends(s, "/v1/trends/locations/1/without-hashtags"); w.Code != http.StatusOK || len(fake.urls) != 1 {
 		t.Fatalf("status %d after %d calls; want 200 after 1", w.Code, len(fake.urls))
 	}
 	assertUpstream(t, fake.urls[0], "/i/api/1.1/trends/place.json", url.Values{"id": {"1"}, "exclude": {"hashtags"}})
@@ -126,7 +127,7 @@ func TestPlaceTrendsUnknownWOEIDIsNotFound(t *testing.T) {
 	for _, c := range cases {
 		fake := &trendsFake{status: c.status, body: c.body}
 		s := statusServer(t, fake)
-		if w := sendTrends(s, "/v1/trends/place/999999999"); w.Code != http.StatusNotFound || len(fake.urls) != 1 {
+		if w := sendTrends(s, "/v1/trends/locations/999999999"); w.Code != http.StatusNotFound || len(fake.urls) != 1 {
 			t.Errorf("%s: status %d after %d calls; want 404 after 1", c.body, w.Code, len(fake.urls))
 		}
 		assertAccountUntouched(t, s)
@@ -134,29 +135,34 @@ func TestPlaceTrendsUnknownWOEIDIsNotFound(t *testing.T) {
 	}
 }
 
-// TestTrendRoutesRefuseBadInput checks a WOEID that is not a number, an
-// exclude value x.com does not take (it ignores one without a word, measured)
-// and coordinates x.com answers with 400 code 3 get 400 with no call to x.com
-// and no change to the account.
+// TestTrendRoutesRefuseBadInput checks a WOEID that is not a number and
+// coordinates x.com answers with 400 code 3 get 400, and a path with a
+// missing coordinate or a suffix no route has gets 404, all with no call to
+// x.com and no change to the account. /v1/trends/locations/closest alone is
+// read as the WOEID "closest", which is not a number.
 func TestTrendRoutesRefuseBadInput(t *testing.T) {
-	bad := []string{
-		"/v1/trends/place/abc", "/v1/trends/place/-1", "/v1/trends/place/1.5",
-		"/v1/trends/place/99999999999999999999",
-		"/v1/trends/place/1?exclude=bogus", "/v1/trends/place/1?exclude=HASHTAGS",
-		"/v1/trends/locations/closest", "/v1/trends/locations/closest?lat=1",
-		"/v1/trends/locations/closest?long=1", "/v1/trends/locations/closest?lat=abc&long=1",
-		"/v1/trends/locations/closest?lat=91&long=1", "/v1/trends/locations/closest?lat=-90.5&long=1",
-		"/v1/trends/locations/closest?lat=1&long=181", "/v1/trends/locations/closest?lat=1&long=-180.01",
-		"/v1/trends/locations/closest?lat=NaN&long=1", "/v1/trends/locations/closest?lat=1&long=Inf",
+	cases := []struct {
+		target string
+		status int
+	}{
+		{"/v1/trends/locations/abc", 400}, {"/v1/trends/locations/-1", 400},
+		{"/v1/trends/locations/1.5", 400}, {"/v1/trends/locations/99999999999999999999", 400},
+		{"/v1/trends/locations/abc/without-hashtags", 400}, {"/v1/trends/locations/closest", 400},
+		{"/v1/trends/locations/closest/abc/1", 400}, {"/v1/trends/locations/closest/91/1", 400},
+		{"/v1/trends/locations/closest/-90.5/1", 400}, {"/v1/trends/locations/closest/1/181", 400},
+		{"/v1/trends/locations/closest/1/-180.01", 400}, {"/v1/trends/locations/closest/NaN/1", 400},
+		{"/v1/trends/locations/closest/1/Inf", 400},
+		{"/v1/trends/locations/1/hashtags", 404}, {"/v1/trends/locations/1/WITHOUT-HASHTAGS", 404},
+		{"/v1/trends/locations/closest/1", 404},
 	}
-	for _, target := range bad {
+	for _, c := range cases {
 		fake := &trendsFake{status: 200, body: placeReply}
 		s := statusServer(t, fake)
-		if w := sendTrends(s, target); w.Code != http.StatusBadRequest || len(fake.urls) != 0 {
-			t.Errorf("%s: status %d after %d calls; want 400 after 0", target, w.Code, len(fake.urls))
+		if w := sendTrends(s, c.target); w.Code != c.status || len(fake.urls) != 0 {
+			t.Errorf("%s: status %d after %d calls; want %d after 0", c.target, w.Code, len(fake.urls), c.status)
 		}
 		assertAccountUntouched(t, s)
-		assertNoLocks(t, s, target)
+		assertNoLocks(t, s, c.target)
 	}
 }
 
@@ -190,14 +196,14 @@ func TestTrendLocationsMapFields(t *testing.T) {
 }
 
 // TestClosestTrendLocationsSendsCoordinates checks GET
-// /v1/trends/locations/closest passes the coordinates to x.com's
+// /v1/trends/locations/closest/{lat}/{long} passes the coordinates to x.com's
 // trends/closest, the range ends included, and maps the reply.
 func TestClosestTrendLocationsSendsCoordinates(t *testing.T) {
 	cases := []struct{ lat, long string }{{"40.5", "-74"}, {"-90", "180"}, {"90", "-180"}}
 	for _, c := range cases {
 		fake := &trendsFake{status: 200, body: locationsReply}
 		s := statusServer(t, fake)
-		w := sendTrends(s, "/v1/trends/locations/closest?lat="+c.lat+"&long="+c.long)
+		w := sendTrends(s, "/v1/trends/locations/closest/"+c.lat+"/"+c.long)
 		if w.Code != http.StatusOK || len(fake.urls) != 1 {
 			t.Fatalf("%s,%s: status %d after %d calls (%s); want 200 after 1", c.lat, c.long, w.Code, len(fake.urls), w.Body)
 		}

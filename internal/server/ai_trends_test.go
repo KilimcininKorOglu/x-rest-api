@@ -46,7 +46,8 @@ func serveAITrends(t *testing.T, rec *opRecorder, target string, hdr ...string) 
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
 		switch rt.Path {
-		case "/v1/trends/ai/{id}", "/v1/trends/ai/{id}/posts", "/v1/trends/stories":
+		case "/v1/trends/ai/{id}", "/v1/trends/ai/{id}/posts", "/v1/trends/ai/{id}/posts/latest",
+			"/v1/trends/stories", "/v1/trends/stories/{topic}":
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
@@ -97,7 +98,7 @@ func TestAITrendRouteUnknownID(t *testing.T) {
 func TestAITrendRoutesRefuseBadIDs(t *testing.T) {
 	for _, target := range []string{
 		"/v1/trends/ai/abc", "/v1/trends/ai/-1", "/v1/trends/ai/99999999999999999999",
-		"/v1/trends/ai/abc/posts", "/v1/trends/ai/1%2F2/posts",
+		"/v1/trends/ai/abc/posts", "/v1/trends/ai/1%2F2/posts", "/v1/trends/ai/abc/posts/latest",
 	} {
 		rec := &opRecorder{t: t, body: aiTrendBody}
 		w, s := serveAITrends(t, rec, target)
@@ -108,13 +109,13 @@ func TestAITrendRoutesRefuseBadIDs(t *testing.T) {
 	}
 }
 
-// TestAITrendPostsReadTheTabTimeline checks the posts route reads the story,
-// then the timeline x.com labels with the tab, and answers its tweets.
+// TestAITrendPostsReadTheTabTimeline checks the posts routes read the story,
+// then the timeline x.com labels Top (/posts) or Latest (/posts/latest), and
+// answer its tweets.
 func TestAITrendPostsReadTheTabTimeline(t *testing.T) {
 	cases := []struct{ query, timeline string }{
 		{"", "VG9w"},
-		{"?tab=top", "VG9w"},
-		{"?tab=latest", "TGF0ZXN0"},
+		{"/latest", "TGF0ZXN0"},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, byOp: map[string]string{"AiTrendByRestId": aiTrendBody, "GenericTimelineById": postsOnlyBody}}
@@ -145,15 +146,15 @@ func checkStoryThenTimeline(t *testing.T, target string, rec *opRecorder, timeli
 	}
 }
 
-// TestAITrendPostsRefuseBadTab checks a tab other than top or latest is a 400
-// with no upstream call.
-func TestAITrendPostsRefuseBadTab(t *testing.T) {
-	for _, tab := range []string{"media", "Top", "LATEST", "top%20", "%00"} {
+// TestAITrendPostsHaveNoOtherTab checks latest is the only tab suffix, matched
+// exactly: any other suffix is a 404 with no upstream call.
+func TestAITrendPostsHaveNoOtherTab(t *testing.T) {
+	for _, tab := range []string{"media", "top", "Latest", "LATEST", "latest%20", "%00"} {
 		rec := &opRecorder{t: t, body: aiTrendBody}
-		target := "/v1/trends/ai/12/posts?tab=" + tab
+		target := "/v1/trends/ai/12/posts/" + tab
 		w, s := serveAITrends(t, rec, target)
-		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-			t.Errorf("%s: status %d ops %v; want 400 and no upstream call", target, w.Code, rec.ops)
+		if w.Code != http.StatusNotFound || len(rec.ops) != 0 {
+			t.Errorf("%s: status %d ops %v; want 404 and no upstream call", target, w.Code, rec.ops)
 		}
 		assertNoLocks(t, s, target)
 	}
@@ -178,7 +179,7 @@ func TestAITrendPostsUnknownID(t *testing.T) {
 // reply for the tab's timeline id.
 func TestAITrendPostsRaw(t *testing.T) {
 	rec := &opRecorder{t: t, byOp: map[string]string{"AiTrendByRestId": aiTrendBody, "GenericTimelineById": postsOnlyBody}}
-	target := "/v1/trends/ai/12/posts?tab=latest"
+	target := "/v1/trends/ai/12/posts/latest"
 	w, _ := serveAITrends(t, rec, target, "Accept", mediaRaw)
 	checkRawReply(t, target, w, rec, "GenericTimelineById", map[string]any{"timelineId": "TGF0ZXN0"})
 }
@@ -192,8 +193,8 @@ func TestStoriesRoute(t *testing.T) {
 		limit               float64
 	}{
 		{"", "", "Top Stories", 40},
-		{"?topic=News", "250", "News", 250},
-		{"?topic=" + url.QueryEscape(`a"b&c`), "1", `a"b&c`, 1},
+		{"/News", "250", "News", 250},
+		{"/" + url.PathEscape(`a"b&c`), "1", `a"b&c`, 1},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: storyRouteBody}

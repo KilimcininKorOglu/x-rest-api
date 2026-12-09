@@ -7508,21 +7508,104 @@
             }
           },
           {
-            "description": "true for the Following (latest) feed.",
-            "in": "query",
-            "name": "chronological",
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
             "required": false,
             "schema": {
-              "type": "boolean"
+              "type": "integer"
             }
           },
           {
-            "description": "Alias of chronological.",
-            "in": "query",
-            "name": "latest",
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
             "required": false,
             "schema": {
-              "type": "boolean"
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Home feed, ranked For You (account-scoped)",
+        "tags": [
+          "Home"
+        ]
+      }
+    },
+    "/v1/home/following": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -7608,7 +7691,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Home feed (account-scoped)",
+        "summary": "Home feed, the chronological Following timeline (account-scoped)",
         "tags": [
           "Home"
         ]
@@ -9910,12 +9993,88 @@
             }
           },
           {
-            "description": "Limit to creators.",
-            "in": "query",
-            "name": "creator_only",
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
             "required": false,
             "schema": {
-              "type": "boolean"
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who-to-follow recommendations (account-scoped)",
+        "tags": [
+          "Suggestions"
+        ]
+      }
+    },
+    "/v1/suggestions/creators": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -9985,7 +10144,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Who-to-follow recommendations (account-scoped)",
+        "summary": "Who-to-follow recommendations limited to creators (account-scoped)",
         "tags": [
           "Suggestions"
         ]
@@ -10074,15 +10233,6 @@
             }
           },
           {
-            "description": "trending | news | sport | entertainment, or a literal timeline id (default trending).",
-            "in": "query",
-            "name": "category",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "description": "Page size sent to x.com, 1 to 100 (default 40); the reply is that one page. Any other value is a 400.",
             "in": "header",
             "name": "X-Count",
@@ -10153,7 +10303,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Trends by category (raw)",
+        "summary": "Trends of the trending category (raw)",
         "tags": [
           "Trends"
         ]
@@ -10250,9 +10400,109 @@
             }
           },
           {
-            "description": "top | latest (default top).",
-            "in": "query",
-            "name": "tab",
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Posts of an AI \"Today's News\" story, from its Top timeline; 404 for an id x.com has no story for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/ai/{id}/posts/latest": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -10341,7 +10591,104 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Posts of an AI \"Today's News\" story, from its Top or Latest timeline; 404 for an id x.com has no story for",
+        "summary": "Posts of an AI \"Today's News\" story, from its Latest timeline; 404 for an id x.com has no story for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/categories/{category}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size sent to x.com, 1 to 100 (default 40); the reply is that one page. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists.",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Trends of one category (raw): trending, news, sport or entertainment, or a literal timeline id, percent-encoded (%2F for a /)",
         "tags": [
           "Trends"
         ]
@@ -10406,21 +10753,11 @@
         ]
       }
     },
-    "/v1/trends/locations/closest": {
+    "/v1/trends/locations/closest/{lat}/{long}": {
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Latitude in degrees, -90 to 90.",
-            "in": "query",
+            "in": "path",
             "name": "lat",
             "required": true,
             "schema": {
@@ -10428,10 +10765,18 @@
             }
           },
           {
-            "description": "Longitude in degrees, -180 to 180.",
-            "in": "query",
+            "in": "path",
             "name": "long",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -10477,13 +10822,13 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The place x.com keeps trends for that is closest to the coordinates (REST 1.1 trends/closest)",
+        "summary": "The place x.com keeps trends for that is closest to the coordinates (REST 1.1 trends/closest): {lat} in degrees from -90 to 90, {long} from -180 to 180",
         "tags": [
           "Trends"
         ]
       }
     },
-    "/v1/trends/place/{woeid}": {
+    "/v1/trends/locations/{woeid}": {
       "get": {
         "parameters": [
           {
@@ -10498,15 +10843,6 @@
             "description": "Pin the request to a specific account label instead of rotating.",
             "in": "header",
             "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "hashtags leaves hashtag trends out. No other value is taken.",
-            "in": "query",
-            "name": "exclude",
             "required": false,
             "schema": {
               "type": "string"
@@ -10546,6 +10882,65 @@
           }
         ],
         "summary": "Trends of one place by its WOEID (REST 1.1 trends/place): about 50 trends, each with its decoded search query and x.com's post count (null when x.com gives none); 1 is worldwide, /v1/trends/locations lists the others. 404 for a WOEID x.com has no trends for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/locations/{woeid}/without-hashtags": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "woeid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlaceTrends"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Trends of one place by its WOEID like /v1/trends/locations/{woeid}, hashtag trends left out",
         "tags": [
           "Trends"
         ]
@@ -10634,9 +11029,87 @@
             }
           },
           {
-            "description": "Topic name, case-sensitive (default \"Top Stories\", the topic of x.com's \"Today's News\" sidebar; \"For You\", \"News\" and \"Sports\" also return stories). x.com answers a name it does not know with an empty list.",
-            "in": "query",
+            "description": "Stories to return, 1 to 250 (default 40). There is no cursor: 250 is all x.com returns. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/AIStory"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stories of the \"Top Stories\" topic, the topic of x.com's \"Today's News\" sidebar (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{id}",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/stories/{topic}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
             "name": "topic",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -10703,7 +11176,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Stories of a \"Today's News\" topic (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{id}",
+        "summary": "Stories of a \"Today's News\" topic by name, case-sensitive and percent-encoded (\"For You\", \"News\" and \"Sports\" return stories); x.com answers a name it does not know with an empty list",
         "tags": [
           "Trends"
         ]
@@ -11213,6 +11686,132 @@
           }
         ],
         "summary": "Bookmark a tweet",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/grok-translation": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Translation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grok's English translation of a tweet. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131)",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/grok-translation/{lang}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lang",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Translation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grok's translation of a tweet into {lang}, one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400. A deleted or protected tweet gets x.com's own 500 error (code 131)",
         "tags": [
           "Tweets"
         ]
@@ -12125,11 +12724,93 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Direct replies to a tweet in x.com's default ranking (relevance); 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/replies/{sort}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           },
           {
-            "description": "Reply ranking: relevance | recency | likes (default relevance).",
-            "in": "query",
+            "in": "path",
             "name": "sort",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -12192,7 +12873,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Direct replies to a tweet; 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "summary": "Direct replies to a tweet ranked by {sort}: relevance, recency or likes (any other value is a 400); 404 like /v1/tweets/{id} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]
@@ -12668,20 +13349,69 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Translation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
           },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
           {
-            "description": "google (default) or grok. Grok sends no source_language and answers a deleted or protected tweet with x.com's own 500 error (code 131).",
-            "in": "query",
-            "name": "source",
-            "required": false,
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A tweet's English machine translation by the web client's Translate post (Google)",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/translation/{lang}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
             "schema": {
               "type": "string"
             }
           },
           {
-            "description": "Target language code (default: English). google: a code such as de or pt-br; a code x.com does not translate into is a 400. grok: one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400.",
-            "in": "query",
+            "in": "path",
             "name": "lang",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -12720,7 +13450,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "A tweet's machine translation, by the web client's Translate post (Google) or by Grok",
+        "summary": "A tweet's machine translation by the web client's Translate post (Google) into {lang}, a code such as de or pt-br; a code x.com does not translate into is a 400",
         "tags": [
           "Tweets"
         ]
@@ -15390,9 +16120,109 @@
             }
           },
           {
-            "description": "popular for x.com's popular order, most-liked posts first (x.com ranks them; like counts are not strictly descending across pages); leave out for the newest first. Any other value is refused with 400.",
-            "in": "query",
-            "name": "sort",
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A user's own posts without reposts, newest first",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{handle}/posts-only/popular": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -15481,7 +16311,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "A user's own posts without reposts, newest first or most-liked first",
+        "summary": "A user's own posts without reposts in x.com's popular order, most-liked first (x.com ranks them; like counts are not strictly descending across pages)",
         "tags": [
           "Users"
         ]
@@ -15937,11 +16767,69 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GrokTranslation"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Grok's English translation of a user's profile description; 404 when the profile has no description",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{handle}/translation/{lang}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           },
           {
-            "description": "Target language (default: English): one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400.",
-            "in": "query",
+            "in": "path",
             "name": "lang",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
@@ -15980,7 +16868,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Grok's translation of a user's profile description; 404 when the profile has no description",
+        "summary": "Grok's translation of a user's profile description into {lang}, one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400. 404 when the profile has no description",
         "tags": [
           "Users"
         ]

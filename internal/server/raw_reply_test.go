@@ -39,7 +39,7 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 		disabled        bool
 	}{
 		{"permission", foldersDeniedBody, "/v1/bookmarks/folders", http.StatusForbidden, "not authorized to use bookmark collections", false},
-		{"no data", timelineFailedBody, "/v1/trends?category=VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error", false},
+		{"no data", timelineFailedBody, "/v1/trends/categories/VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error", false},
 		{"partial", partialBody, "/v1/trends", http.StatusOK, `"name":"Example"`, false},
 		{"empty", `{"data":{}}`, "/v1/trends", http.StatusOK, `"data":{}`, false},
 		{"user by id", timelineFailedBody, "/v1/users/42", http.StatusBadGateway, "Internal server error", false},
@@ -52,7 +52,7 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 		router := chi.NewRouter()
 		for _, rt := range s.v1Routes() {
 			switch rt.Path {
-			case "/v1/bookmarks/folders", "/v1/trends", "/v1/users/{handle}":
+			case "/v1/bookmarks/folders", "/v1/trends", "/v1/trends/categories/{category}", "/v1/users/{handle}":
 				if rt.Method == http.MethodGet {
 					router.Get(rt.Path, rt.Handler)
 				}
