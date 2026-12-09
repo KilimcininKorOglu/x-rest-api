@@ -365,6 +365,17 @@
         },
         "type": "object"
       },
+      "CallRoomRef": {
+        "properties": {
+          "calendar_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CallUser": {
         "properties": {
           "blue": {
@@ -1423,6 +1434,17 @@
         },
         "type": "object"
       },
+      "ScheduledCall": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "meeting_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Space": {
         "properties": {
           "admin_screen_names": {
@@ -1902,6 +1924,157 @@
         },
         "type": "object"
       },
+      "callCreateBody": {
+        "properties": {
+          "attendee_user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "guest_emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notify_by_email": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/CallRoomRef"
+            },
+            "type": "array"
+          },
+          "rrule": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callMetadataBody": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "occurrence_start": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callRSVPBody": {
+        "properties": {
+          "occurrence_start": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callReminderBody": {
+        "properties": {
+          "minutes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "occurrence_start": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callUpdateBody": {
+        "properties": {
+          "attendee_user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "duration_minutes": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "guest_emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notify_by_email": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "occurrence_start": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/CallRoomRef"
+            },
+            "type": "array"
+          },
+          "rrule": {
+            "nullable": true,
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "start": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "tz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "createListBody": {
         "properties": {
           "description": {
@@ -1968,6 +2141,23 @@
       "draftBody": {
         "properties": {
           "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "externalRSVPBody": {
+        "properties": {
+          "all_occurrences": {
+            "type": "boolean"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -3546,6 +3736,65 @@
         "tags": [
           "Calls"
         ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ScheduledCall"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Schedule an X Calls event: start (unix seconds, a multiple of 60) and tz are required, duration_minutes defaults to 60, rrule repeats it; returns the event id and meeting link",
+        "tags": [
+          "Calls"
+        ]
       }
     },
     "/v1/calls/calendars": {
@@ -3606,6 +3855,186 @@
           }
         ],
         "summary": "Google and Outlook calendars linked to the account's X Calls calendar (account-scoped)",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/calendars/refresh": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ask x.com to read the linked Google and Outlook calendars again",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/calendars/{provider}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove the linked google or outlook calendar",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/external/rsvp": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/externalRSVPBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Answer an event of a linked Google or Outlook calendar by the provider and external_id a calendar read shows",
         "tags": [
           "Calls"
         ]
@@ -3687,6 +4116,381 @@
           }
         ],
         "summary": "Search the accounts the X Calls app offers to invite (account-scoped)",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "THIS, THIS_AND_FOLLOWING or ALL.",
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL.",
+            "in": "query",
+            "name": "occurrence_start",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "true or false: whether x.com emails the guests; absent leaves the choice to x.com.",
+            "in": "query",
+            "name": "notify_by_email",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel X Calls event occurrences named by scope and occurrence_start",
+        "tags": [
+          "Calls"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change an X Calls event: scope (THIS, THIS_AND_FOLLOWING or ALL) is required and occurrence_start (from a calendar read) too unless scope is ALL; fields left out stay, tz goes only with start, rrule \"\" stops a repeat, attendee_user_ids [] leaves only the account invited, as the X Calls app does",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/metadata": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callMetadataBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace the account's own color and hidden flag on X Calls event occurrences; an empty color and hidden false clear both",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/reminder": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callReminderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set the account's reminder on X Calls event occurrences, 0 to 10080 minutes before the start",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/rsvp": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callRSVPBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Answer an X Calls invitation with ACCEPTED, DECLINED or TENTATIVE",
         "tags": [
           "Calls"
         ]

@@ -52,6 +52,11 @@ var idWrites = []idWrite{
 	{http.MethodDelete, "/v1/bookmarks/folders/%s", ""},
 	{http.MethodPost, "/v1/bookmarks/folders/%s/tweets/20", ""},
 	{http.MethodDelete, "/v1/bookmarks/folders/%s/tweets/20", ""},
+	{http.MethodPatch, "/v1/calls/%s", `{"scope":"ALL","title":"x"}`},
+	{http.MethodDelete, "/v1/calls/%s?scope=ALL", ""},
+	{http.MethodPost, "/v1/calls/%s/rsvp", `{"scope":"ALL","status":"ACCEPTED"}`},
+	{http.MethodPut, "/v1/calls/%s/reminder", `{"scope":"ALL","minutes":15}`},
+	{http.MethodPut, "/v1/calls/%s/metadata", `{"scope":"ALL","color":"BLUE"}`},
 }
 
 // writeIDServer is rawServer with writes switched on, so a write that passes

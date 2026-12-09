@@ -509,6 +509,15 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/users/{handle}/calls", "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles", []xapi.CalendarEvent{}, callWindowParams), s.userCalls),
 		with(route("GET", "/v1/calls/people", "Search the accounts the X Calls app offers to invite (account-scoped)", []xapi.CallUser{}, callPeopleParams), s.callPeople),
 		with(route("GET", "/v1/calls/calendars", "Google and Outlook calendars linked to the account's X Calls calendar (account-scoped)", []xapi.CalendarLink{}, rawOnlyParams), s.calendarLinks),
+		writeRoute(route("POST", "/v1/calls", "Schedule an X Calls event: start (unix seconds, a multiple of 60) and tz are required, duration_minutes defaults to 60, rrule repeats it; returns the event id and meeting link", xapi.ScheduledCall{}, nil), callCreateBody{}, 201, s.createCall),
+		writeRoute(route("PATCH", "/v1/calls/{id}", "Change an X Calls event: scope (THIS, THIS_AND_FOLLOWING or ALL) is required and occurrence_start (from a calendar read) too unless scope is ALL; fields left out stay, tz goes only with start, rrule \"\" stops a repeat, attendee_user_ids [] leaves only the account invited, as the X Calls app does", writeOK, nil), callUpdateBody{}, 200, numericID("call", s.updateCall)),
+		writeRoute(route("DELETE", "/v1/calls/{id}", "Cancel X Calls event occurrences named by scope and occurrence_start", writeOK, callCancelParams), nil, 200, numericID("call", s.cancelCall)),
+		writeRoute(route("POST", "/v1/calls/{id}/rsvp", "Answer an X Calls invitation with ACCEPTED, DECLINED or TENTATIVE", writeOK, nil), callRSVPBody{}, 200, numericID("call", s.rsvpCall)),
+		writeRoute(route("PUT", "/v1/calls/{id}/reminder", "Set the account's reminder on X Calls event occurrences, 0 to 10080 minutes before the start", writeOK, nil), callReminderBody{}, 200, numericID("call", s.setCallReminder)),
+		writeRoute(route("PUT", "/v1/calls/{id}/metadata", "Replace the account's own color and hidden flag on X Calls event occurrences; an empty color and hidden false clear both", writeOK, nil), callMetadataBody{}, 200, numericID("call", s.setCallMetadata)),
+		writeRoute(route("POST", "/v1/calls/external/rsvp", "Answer an event of a linked Google or Outlook calendar by the provider and external_id a calendar read shows", writeOK, nil), externalRSVPBody{}, 200, s.rsvpExternalCall),
+		writeRoute(route("POST", "/v1/calls/calendars/refresh", "Ask x.com to read the linked Google and Outlook calendars again", writeOK, nil), nil, 200, s.refreshCalendars),
+		writeRoute(route("DELETE", "/v1/calls/calendars/{provider}", "Remove the linked google or outlook calendar", writeOK, nil), nil, 200, s.unlinkCalendar),
 	}
 	return rs
 }

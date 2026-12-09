@@ -762,6 +762,109 @@
 		"variables": {},
 		"features": {}
 	},
+	"scheduledCallsApiSchedule": {
+		"queryId": "N1jYdbFWCzhldiLvy1FjEg",
+		"method": "POST",
+		"variables": {
+			"event": {},
+			"emailGuests": null,
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiUpdate": {
+		"queryId": "-SIlLNh5yZBsPcMSgoRAOA",
+		"method": "POST",
+		"variables": {
+			"eventId": "",
+			"occurrenceStartMin": null,
+			"scope": "",
+			"event": {},
+			"emailGuests": null,
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiCancel": {
+		"queryId": "5pOI1IQ4QanA2vYAKx-dEA",
+		"method": "POST",
+		"variables": {
+			"eventId": "",
+			"occurrenceStartMin": null,
+			"scope": "",
+			"emailGuests": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiRsvp": {
+		"queryId": "Fr6xaBip3kMeuV1A73k09Q",
+		"method": "POST",
+		"variables": {
+			"eventId": "",
+			"occurrenceStartMin": null,
+			"scope": "",
+			"status": "",
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiSetEventReminder": {
+		"queryId": "DOwFHdkLNLHCfCemTvmm8w",
+		"method": "POST",
+		"variables": {
+			"eventId": "",
+			"occurrenceStartMin": null,
+			"scope": "",
+			"notifyBeforeMin": 0,
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiSetEventMetadata": {
+		"queryId": "zTzSDwCIh3cFuDuTA9AE9A",
+		"method": "POST",
+		"variables": {
+			"eventId": "",
+			"occurrenceStartMin": null,
+			"scope": "",
+			"metadata": null,
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"scheduledCallsApiRespondExternal": {
+		"queryId": "vyZTDocRJWjeAxkIcfy8hA",
+		"method": "POST",
+		"variables": {
+			"provider": "",
+			"externalId": "",
+			"status": "",
+			"allOccurrences": false
+		},
+		"features": {}
+	},
+	"scheduledCallsApiRefreshExternal": {
+		"queryId": "UPArLl37udnvRqu_Ky4Eyg",
+		"method": "POST",
+		"variables": {
+			"fromMin": null,
+			"toMin": null
+		},
+		"features": {}
+	},
+	"externalCalendarLinksUnlink": {
+		"queryId": "3OpvGfqiBiHVGlef9z1vHA",
+		"method": "POST",
+		"variables": {
+			"provider": ""
+		},
+		"features": {}
+	},
 	"TopicByRestId": {
 		"queryId": "4OUZZOonV2h60I0wdlQb_w",
 		"method": "GET",
