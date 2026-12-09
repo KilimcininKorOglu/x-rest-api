@@ -191,6 +191,10 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/jobs/locations?query=`                  | job location suggestions                                                          |
 | `/v1/dm/inbox`                               | direct message inbox (account-scoped)                                             |
 | `/v1/dm/conversations/{id}`                  | a DM conversation (account-scoped)                                                |
+| `/v1/calls?from=&to=`                        | your X Calls calendar between two unix times on a whole minute (default: now to 30 days on), one entry per occurrence of a repeating event; x.com adds its holiday calendar (account-scoped) |
+| `/v1/users/{handle}/calls?from=&to=`         | the busy times a user's X Calls calendar shows your account: times and state only, no titles (account-scoped) |
+| `/v1/calls/people?q=&count=`                 | accounts the X Calls app offers to invite, 1 to 50 (default 8; account-scoped)    |
+| `/v1/calls/calendars`                        | Google and Outlook calendars linked to your X Calls calendar (account-scoped)     |
 
 Every list read accepts `?cursor=<c>` for manual paging (the response then carries
 a top-level `next_cursor`), `?raw=true` to return the unparsed GraphQL response
@@ -298,6 +302,15 @@ specific account):
 | `PATCH /v1/drafts/{id}`                   | `{"text": "..."}`                                                                | replace a draft's text; `text` must not be blank                  |
 | `DELETE /v1/drafts/{id}`                  | none                                                                             | delete a draft tweet                                              |
 | `POST /v1/grok/chat`                      | `{"messages": [{"role": "user", "content": "..."}], "conversation_id": "..."}`   | chat with Grok; omit `conversation_id` to start a new chat        |
+| `POST /v1/calls`                          | `{"start": <unix>, "tz": "Europe/Istanbul", "duration_minutes": 30, "title": "...", "description": "...", "rrule": "FREQ=WEEKLY;COUNT=4", "attendee_user_ids": ["<id>"], "guest_emails": ["..."], "notify_by_email": false}` | schedule an X Calls event and get its `id` and `meeting_url`; `start` is unix seconds on a whole minute, `tz` an IANA zone (x.com refuses an unknown one with 400), `duration_minutes` defaults to 60, `rrule` is an RFC 5545 rule without the `RRULE:` prefix |
+| `PATCH /v1/calls/{id}`                    | `{"scope": "THIS", "occurrence_start": <unix>, "title": "..."}`                  | change event occurrences: `scope` is `THIS`, `THIS_AND_FOLLOWING` or `ALL`, and every scope but `ALL` needs the occurrence's `occurrence_start` from a calendar read; fields left out stay; `start` needs `tz` and `tz` goes only with `start`; `rrule` `""` stops a repeat; an empty `attendee_user_ids` leaves only your account invited, as the X Calls app does |
+| `DELETE /v1/calls/{id}?scope=&occurrence_start=&notify_by_email=` | none                                                     | cancel event occurrences named as for `PATCH`                     |
+| `POST /v1/calls/{id}/rsvp`                | `{"scope": "ALL", "status": "ACCEPTED"}`                                         | answer an invitation: `ACCEPTED`, `DECLINED` or `TENTATIVE`       |
+| `PUT /v1/calls/{id}/reminder`             | `{"scope": "ALL", "minutes": 15}`                                                | your reminder, 0 to 10080 minutes before the start                |
+| `PUT /v1/calls/{id}/metadata`             | `{"scope": "ALL", "color": "BLUE", "hidden": false}`                             | replace your own color (`GRAY`, `RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `PURPLE`, `MAGENTA` or `""`) and hidden flag |
+| `POST /v1/calls/external/rsvp`            | `{"provider": "GOOGLE", "external_id": "...", "status": "ACCEPTED", "all_occurrences": false}` | answer an event of a linked Google or Outlook calendar by the `external` values a calendar read shows |
+| `POST /v1/calls/calendars/refresh`        | none                                                                             | ask x.com to read the linked calendars again                      |
+| `DELETE /v1/calls/calendars/{provider}`   | none                                                                             | remove the linked `google` or `outlook` calendar                  |
 | `POST /v1/lists`                          | `{"name": "...", "description": "...", "is_private": false}`                     | create a list, returns `{"id": "..."}`                            |
 | `PATCH /v1/lists/{id}`                    | `{"name": "...", "description": "...", "is_private": true}`                      | update a list (omit fields to leave unchanged)                    |
 | `DELETE /v1/lists/{id}`                   | none                                                                             | delete a list                                                     |
@@ -380,7 +393,9 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
   a stale-features error (code 336). The first refresh after a start downloads all chunks (about
   32 MB); the server keeps what it read in memory, so later refreshes download
   only new chunks. A chunk that fails to download twice stops the refresh, and
-  nothing is stored. The refresh needs no account: it reads the web client
+  nothing is stored. The refresh also reads the X Calls app on `call.x.com`,
+  which holds the calendar operations; when that app cannot be read, the
+  refresh logs it and keeps the other ids. The refresh needs no account: it reads the web client
   from `x.com/i/jf/`, which x.com serves without a sign-in. When that page
   lacks the client, the refresh loads `x.com/home` with the cookies of the
   first enabled account.

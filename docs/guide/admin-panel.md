@@ -45,6 +45,8 @@ x.com identifies each GraphQL operation by a query id that changes with its web 
 
 The first refresh after a start downloads all chunks, about 32 MB. The server keeps what it read from each chunk in memory, so a later refresh downloads only the chunks x.com added since. If a chunk fails to download twice, the refresh stops and stores nothing.
 
+The refresh also reads the X Calls app on `call.x.com`, because the calendar operations are in none of the web client's chunks. When that app cannot be read, the refresh logs it and keeps the other ids.
+
 The refresh also reads each operation's feature flags and adds the ones the binary does not know yet, so each request carries the flags the web client sends. x.com answers a request that lacks a flag with data, not with a stale-features error (code `336`). A code `336` starts a refresh by itself.
 
 The refresh needs no account. It reads the client bundle list from the page `x.com/i/jf/`, which x.com serves without a sign-in. When that page does not carry the bundle list, the refresh loads `x.com/home` with the cookies of the first enabled account, because x.com serves the bundle list on that page only to a logged-in browser.
