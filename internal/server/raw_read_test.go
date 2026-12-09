@@ -121,7 +121,7 @@ var rawReadCases = []struct {
 		map[string]any{"userId": "12", "sortByMostLiked": true}},
 	{"/v1/tweets/{tweetId}/replies/{sort}", "/v1/tweets/30/replies/likes", "TweetDetail",
 		map[string]any{"focalTweetId": "30", "rankingMode": "Likes"}},
-	{"/v1/home/following", "/v1/home/following", "HomeLatestTimeline",
+	{"/v1/me/home/following", "/v1/me/home/following", "HomeLatestTimeline",
 		map[string]any{}},
 	{"/v1/topics/{topicId}", "/v1/topics/12", "TopicByRestId",
 		map[string]any{"topicId": "12"}},

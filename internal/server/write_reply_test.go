@@ -24,7 +24,7 @@ var replyWrites = []idWrite{
 	{http.MethodDelete, "/v1/tweets/40/bookmark", ""},
 	{http.MethodPost, "/v1/tweets/40/pin", ""},
 	{http.MethodDelete, "/v1/tweets/40/pin", ""},
-	{http.MethodDelete, "/v1/scheduled/40", ""},
+	{http.MethodDelete, "/v1/me/scheduled-tweets/40", ""},
 }
 
 // sendReplyWrite sends wr to a server whose x.com answers body, and returns the

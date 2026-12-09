@@ -76,7 +76,7 @@ func (s *Server) pickAccount(r *http.Request, scoped bool, op string) (store.Acc
 // pagination cursor ("" when there is none or the endpoint is not paginated).
 type readFn func(*xapi.XClient) (any, string, error)
 
-// blockedAccounts serves GET /v1/blocks: the account's blocked users
+// blockedAccounts serves GET /v1/me/blocks: the account's blocked users
 // (account-scoped, BlockedAccountsAll).
 func (s *Server) blockedAccounts(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, true, "BlockedAccountsAll", func(c *xapi.XClient) (any, string, error) {
@@ -84,7 +84,7 @@ func (s *Server) blockedAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// mutedAccounts serves GET /v1/mutes: the account's muted users
+// mutedAccounts serves GET /v1/me/mutes: the account's muted users
 // (account-scoped, MutedAccounts).
 func (s *Server) mutedAccounts(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, true, "MutedAccounts", func(c *xapi.XClient) (any, string, error) {
@@ -92,7 +92,7 @@ func (s *Server) mutedAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// followRequests serves GET /v1/follow-requests/incoming and /outgoing: one
+// followRequests serves GET /v1/me/follow-requests/incoming and /outgoing: one
 // page of the account's pending follow requests (account-scoped).
 func (s *Server) followRequests(direction string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -145,7 +145,7 @@ func (s *Server) hashflags(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// liveSpaces serves GET /v1/spaces/live: currently-live Spaces from the account's
+// liveSpaces serves GET /v1/me/spaces/live: currently-live Spaces from the account's
 // network (account-scoped, Fleetline).
 func (s *Server) liveSpaces(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, true, "Fleetline", func(c *xapi.XClient) (any, string, error) {
@@ -242,7 +242,7 @@ func (s *Server) userMentions(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// accountMe serves GET /v1/account/me: the authenticated account's own profile
+// accountMe serves GET /v1/me: the authenticated account's own profile
 // (account-scoped, Viewer).
 func (s *Server) accountMe(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, true, "Viewer", func(c *xapi.XClient) (any, string, error) {

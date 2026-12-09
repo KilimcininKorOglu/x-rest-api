@@ -16,7 +16,7 @@ const suspendedReply = `{"errors":[{"code":64,"message":"Your account is suspend
 func TestSuspendedAccountIsDisabled(t *testing.T) {
 	for _, c := range []struct{ method, url string }{
 		{http.MethodPost, "/v1/users/50/follow"},
-		{http.MethodGet, "/v1/follow-requests/incoming"},
+		{http.MethodGet, "/v1/me/follow-requests/incoming"},
 	} {
 		fake := &statusFake{status: http.StatusForbidden, body: suspendedReply}
 		s := statusServer(t, fake)

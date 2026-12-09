@@ -33,15 +33,15 @@ type folderCase struct {
 }
 
 var folderCases = []folderCase{
-	{http.MethodPost, "/v1/bookmarks/folders", `{"name":"  Reading "}`, "createBookmarkFolder",
+	{http.MethodPost, "/v1/me/bookmarks/folders", `{"name":"  Reading "}`, "createBookmarkFolder",
 		map[string]any{"name": "Reading"}, http.StatusCreated},
-	{http.MethodPatch, "/v1/bookmarks/folders/40", `{"name":"Reading\n"}`, "EditBookmarkFolder",
+	{http.MethodPatch, "/v1/me/bookmarks/folders/40", `{"name":"Reading\n"}`, "EditBookmarkFolder",
 		map[string]any{"bookmark_collection_id": "40", "name": "Reading"}, http.StatusOK},
-	{http.MethodDelete, "/v1/bookmarks/folders/40", "", "DeleteBookmarkFolder",
+	{http.MethodDelete, "/v1/me/bookmarks/folders/40", "", "DeleteBookmarkFolder",
 		map[string]any{"bookmark_collection_id": "40"}, http.StatusOK},
-	{http.MethodPost, "/v1/bookmarks/folders/40/tweets/20", "", "bookmarkTweetToFolder",
+	{http.MethodPost, "/v1/me/bookmarks/folders/40/tweets/20", "", "bookmarkTweetToFolder",
 		map[string]any{"bookmark_collection_id": "40", "tweet_id": "20"}, http.StatusOK},
-	{http.MethodDelete, "/v1/bookmarks/folders/40/tweets/20", "", "RemoveTweetFromBookmarkFolder",
+	{http.MethodDelete, "/v1/me/bookmarks/folders/40/tweets/20", "", "RemoveTweetFromBookmarkFolder",
 		map[string]any{"bookmark_collection_id": "40", "tweet_id": "20"}, http.StatusOK},
 }
 
@@ -79,7 +79,7 @@ func stringVars(vars map[string]any) map[string]string {
 func TestCreateFolderReturnsTheFolder(t *testing.T) {
 	rec := &opRecorder{t: t, byOp: folderReplies}
 	s := writeIDServer(t, rec)
-	w := sendWrite(t, s, http.MethodPost, "/v1/bookmarks/folders", `{"name":"Reading"}`)
+	w := sendWrite(t, s, http.MethodPost, "/v1/me/bookmarks/folders", `{"name":"Reading"}`)
 	var got struct {
 		Data map[string]string `json:"data"`
 	}
@@ -100,9 +100,9 @@ var badFolderNames = []string{
 // TestFolderWritesRefuseBadName checks create and rename answer 400 without a
 // call to x.com for a name the web client refuses.
 func TestFolderWritesRefuseBadName(t *testing.T) {
-	for _, url := range []string{"/v1/bookmarks/folders", "/v1/bookmarks/folders/40"} {
+	for _, url := range []string{"/v1/me/bookmarks/folders", "/v1/me/bookmarks/folders/40"} {
 		method := http.MethodPost
-		if url != "/v1/bookmarks/folders" {
+		if url != "/v1/me/bookmarks/folders" {
 			method = http.MethodPatch
 		}
 		for _, body := range badFolderNames {
@@ -120,7 +120,7 @@ func TestCreateFolderChecksNameBeforeKey(t *testing.T) {
 	for _, body := range append(badFolderNames, `{"name":"Reading"}`) {
 		rec := &opRecorder{t: t, byOp: folderReplies}
 		s := writeIDServer(t, rec)
-		w := sendReadOnly(s, "/v1/bookmarks/folders", body)
+		w := sendReadOnly(s, "/v1/me/bookmarks/folders", body)
 		want := http.StatusBadRequest
 		if body == `{"name":"Reading"}` {
 			want = http.StatusForbidden
@@ -139,7 +139,7 @@ func TestFolderTweetWritesRefuseBadTweetID(t *testing.T) {
 		for _, id := range []string{"abc", "12a", "-5", "9223372036854775808"} {
 			rec := &opRecorder{t: t, byOp: folderReplies}
 			s := writeIDServer(t, rec)
-			url := "/v1/bookmarks/folders/40/tweets/" + id
+			url := "/v1/me/bookmarks/folders/40/tweets/" + id
 			expectRefused(t, s, rec, sendWrite(t, s, method, url, ""), method+" "+url)
 		}
 	}
@@ -150,10 +150,10 @@ func TestFolderTweetWritesRefuseBadTweetID(t *testing.T) {
 // checked before the write gate, and none of these calls reaches x.com.
 func TestFolderWritesCheckIDsBeforeKey(t *testing.T) {
 	cases := map[string]int{
-		"/v1/bookmarks/folders/abc":           http.StatusBadRequest,
-		"/v1/bookmarks/folders/abc/tweets/20": http.StatusBadRequest,
-		"/v1/bookmarks/folders/40/tweets/abc": http.StatusBadRequest,
-		"/v1/bookmarks/folders/40/tweets/20":  http.StatusForbidden,
+		"/v1/me/bookmarks/folders/abc":           http.StatusBadRequest,
+		"/v1/me/bookmarks/folders/abc/tweets/20": http.StatusBadRequest,
+		"/v1/me/bookmarks/folders/40/tweets/abc": http.StatusBadRequest,
+		"/v1/me/bookmarks/folders/40/tweets/20":  http.StatusForbidden,
 	}
 	for url, want := range cases {
 		if checked := checkReadOnlyMethods(t, url, want); checked != 2 {
@@ -202,7 +202,7 @@ func sendReadOnlyMethod(s *Server, method, url, body string, hdr ...string) *htt
 	return w
 }
 
-// TestFolderTweetsReadChecksID checks GET /v1/bookmarks/folders/{folderId} answers
+// TestFolderTweetsReadChecksID checks GET /v1/me/bookmarks/folders/{folderId} answers
 // 400 without a call to x.com for an id x.com cannot parse, on both branches,
 // and lets a numeric id through. x.com answers such an id with a ParseInt error
 // and no data (measured live), which the typed read gave as an empty 200.
@@ -210,7 +210,7 @@ func TestFolderTweetsReadChecksID(t *testing.T) {
 	bad := []string{"abc", "12a", "-5", "%2B12", "9223372036854775808", "99999999999999999999"}
 	for _, accept := range []string{mediaJSON, mediaRaw} {
 		for _, id := range bad {
-			url := "/v1/bookmarks/folders/" + id
+			url := "/v1/me/bookmarks/folders/" + id
 			rec := &opRecorder{t: t, body: `{"data":{}}`}
 			s := writeIDServer(t, rec)
 			if w := sendReadOnlyMethod(s, http.MethodGet, url, "", "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
@@ -219,9 +219,9 @@ func TestFolderTweetsReadChecksID(t *testing.T) {
 			assertAccountUntouched(t, s)
 		}
 		rec := &opRecorder{t: t, body: `{"data":{}}`}
-		sendReadOnlyMethod(writeIDServer(t, rec), http.MethodGet, "/v1/bookmarks/folders/40", "", "Accept", accept)
+		sendReadOnlyMethod(writeIDServer(t, rec), http.MethodGet, "/v1/me/bookmarks/folders/40", "", "Accept", accept)
 		if len(rec.ops) != 1 || rec.ops[0] != "BookmarkFolderTimeline" {
-			t.Errorf("/v1/bookmarks/folders/40 (%s): ops %v; want one BookmarkFolderTimeline call", accept, rec.ops)
+			t.Errorf("/v1/me/bookmarks/folders/40 (%s): ops %v; want one BookmarkFolderTimeline call", accept, rec.ops)
 		}
 	}
 }

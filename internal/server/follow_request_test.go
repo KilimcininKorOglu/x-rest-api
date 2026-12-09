@@ -14,9 +14,9 @@ import (
 
 // followRequestWrites are the three follow request write routes.
 var followRequestWrites = []struct{ method, url string }{
-	{http.MethodPost, "/v1/users/50/follow-request/accept"},
-	{http.MethodPost, "/v1/users/50/follow-request/deny"},
-	{http.MethodDelete, "/v1/users/50/follow-request"},
+	{http.MethodPut, "/v1/me/follow-requests/incoming/50"},
+	{http.MethodDelete, "/v1/me/follow-requests/incoming/50"},
+	{http.MethodDelete, "/v1/me/follow-requests/outgoing/50"},
 }
 
 // TestFollowRequestWithoutRequestIs409 checks x.com's answer for a user with
@@ -42,7 +42,7 @@ func TestFollowRequestWithoutRequestIs409(t *testing.T) {
 // request write answers the status its OpenAPI row documents, 200, as the
 // other user actions do.
 func TestFollowRequestWritesAnswerTheDocumentedStatus(t *testing.T) {
-	paths := []string{"/v1/users/{handle}/follow-request/accept", "/v1/users/{handle}/follow-request/deny", "/v1/users/{handle}/follow-request"}
+	paths := []string{"/v1/me/follow-requests/incoming/{handle}", "/v1/me/follow-requests/incoming/{handle}", "/v1/me/follow-requests/outgoing/{handle}"}
 	for i, c := range followRequestWrites {
 		fake := &statusFake{status: http.StatusOK, body: `{"id_str":"50"}`}
 		s := statusServer(t, fake)
@@ -76,7 +76,7 @@ func TestFollowRequestListsNeedAnAccount(t *testing.T) {
 	s := &Server{store: st, pool: NewPool(st)}
 	for _, direction := range []string{"incoming", "outgoing"} {
 		w := httptest.NewRecorder()
-		s.followRequests(direction)(w, httptest.NewRequest(http.MethodGet, "/v1/follow-requests/"+direction, nil))
+		s.followRequests(direction)(w, httptest.NewRequest(http.MethodGet, "/v1/me/follow-requests/"+direction, nil))
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "needs a specific account") {
 			t.Errorf("%s: status %d body %s, want 400 needing an account", direction, w.Code, w.Body.String())
 		}
@@ -86,7 +86,7 @@ func TestFollowRequestListsNeedAnAccount(t *testing.T) {
 // TestFollowRequestListsRefuseBadCursor checks an X-Cursor that is not an
 // integer is a 400 before any call to x.com, with the account untouched.
 func TestFollowRequestListsRefuseBadCursor(t *testing.T) {
-	cases := map[string]string{"/v1/follow-requests/incoming": "abc", "/v1/follow-requests/outgoing": "1&count=1"}
+	cases := map[string]string{"/v1/me/follow-requests/incoming": "abc", "/v1/me/follow-requests/outgoing": "1&count=1"}
 	for url, cursor := range cases {
 		fake := &statusFake{status: http.StatusOK, body: `{"ids":[]}`}
 		s := statusServer(t, fake)
@@ -117,7 +117,7 @@ func TestFollowRequestListServesUsers(t *testing.T) {
 	for _, direction := range []string{"incoming", "outgoing"} {
 		fake := &pathFake{body: `{"ids":[],"next_cursor_str":"0"}`}
 		s := statusServer(t, fake)
-		w := sendReadOnlyMethod(s, http.MethodGet, "/v1/follow-requests/"+direction, "")
+		w := sendReadOnlyMethod(s, http.MethodGet, "/v1/me/follow-requests/"+direction, "")
 		var reply map[string]json.RawMessage
 		if err := json.Unmarshal(w.Body.Bytes(), &reply); err != nil {
 			t.Fatalf("%s: body %s: %v", direction, w.Body.String(), err)

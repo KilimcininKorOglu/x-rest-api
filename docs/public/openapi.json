@@ -2909,1087 +2909,6 @@
   },
   "openapi": "3.0.3",
   "paths": {
-    "/v1/account/me": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/XUser"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your own profile (account-scoped)",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/account/password": {
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/passwordBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Change your password (may rotate the session)",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/account/profile": {
-      "patch": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/updateProfileBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Update your profile (name/url/location/description)",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/account/profile/banner": {
-      "put": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/bannerBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Set your banner from base64",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/account/profile/image": {
-      "put": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/imageBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Set your avatar from base64",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/account/username": {
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/usernameBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Change your @username",
-        "tags": [
-          "Account"
-        ]
-      }
-    },
-    "/v1/blocks": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Blocked accounts (account-scoped)",
-        "tags": [
-          "Blocks"
-        ]
-      }
-    },
-    "/v1/bookmarks": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Bookmarks (account-scoped)",
-        "tags": [
-          "Bookmarks"
-        ]
-      }
-    },
-    "/v1/bookmarks/folders": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists.",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Bookmark folders (raw, account-scoped)",
-        "tags": [
-          "Bookmarks"
-        ]
-      },
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/folderNameBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/BookmarkFolder"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Create a bookmark folder (X Premium; 403 for an account without folders). name is trimmed, at most 25 UTF-16 code units and not blank",
-        "tags": [
-          "Bookmarks"
-        ]
-      }
-    },
-    "/v1/bookmarks/folders/{folderId}": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "folderId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Delete a bookmark folder; its tweets stay bookmarked",
-        "tags": [
-          "Bookmarks"
-        ]
-      },
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "folderId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Tweets in a bookmark folder (account-scoped)",
-        "tags": [
-          "Bookmarks"
-        ]
-      },
-      "patch": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "folderId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/folderNameBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/BookmarkFolder"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Rename a bookmark folder; name follows the rules of POST /v1/bookmarks/folders",
-        "tags": [
-          "Bookmarks"
-        ]
-      }
-    },
-    "/v1/bookmarks/folders/{folderId}/tweets/{tweetId}": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "folderId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "tweetId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Take a tweet out of a bookmark folder",
-        "tags": [
-          "Bookmarks"
-        ]
-      },
-      "post": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "folderId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "tweetId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Put a tweet in a bookmark folder",
-        "tags": [
-          "Bookmarks"
-        ]
-      }
-    },
     "/v1/broadcasts/{broadcastId}": {
       "get": {
         "parameters": [
@@ -6870,263 +5789,6 @@
         ]
       }
     },
-    "/v1/drafts": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your saved draft tweets (raw, account-scoped)",
-        "tags": [
-          "Drafts"
-        ]
-      },
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/draftBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Save a draft tweet",
-        "tags": [
-          "Drafts"
-        ]
-      }
-    },
-    "/v1/drafts/{draftId}": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draftId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Delete a draft tweet",
-        "tags": [
-          "Drafts"
-        ]
-      },
-      "patch": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "draftId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/draftBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Replace the text of a saved draft; text must not be blank",
-        "tags": [
-          "Drafts"
-        ]
-      }
-    },
     "/v1/explore": {
       "get": {
         "parameters": [
@@ -7220,158 +5882,6 @@
         "summary": "Explore \"For You\" trends, incl. AI news stories (ExplorePage); an AI story carries trend_id",
         "tags": [
           "Explore"
-        ]
-      }
-    },
-    "/v1/follow-requests/incoming": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor of the previous page, an integer; the list ends when a reply carries none.",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Users waiting for the account to accept their follow request, which a protected account receives (account-scoped). One page of up to 100 users per call",
-        "tags": [
-          "Follow-requests"
-        ]
-      }
-    },
-    "/v1/follow-requests/outgoing": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor of the previous page, an integer; the list ends when a reply carries none.",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Protected users the account asked to follow and that have not answered (account-scoped). One page of up to 100 users per call",
-        "tags": [
-          "Follow-requests"
         ]
       }
     },
@@ -7492,208 +6002,6 @@
         "summary": "Active hashflag emojis (hashmojis)",
         "tags": [
           "Hashflags"
-        ]
-      }
-    },
-    "/v1/home": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Home feed, ranked For You (account-scoped)",
-        "tags": [
-          "Home"
-        ]
-      }
-    },
-    "/v1/home/following": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Home feed, the chronological Following timeline (account-scoped)",
-        "tags": [
-          "Home"
         ]
       }
     },
@@ -7921,89 +6229,6 @@
       }
     },
     "/v1/lists": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/List"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your own lists (account-scoped)",
-        "tags": [
-          "Lists"
-        ]
-      },
       "post": {
         "parameters": [
           {
@@ -9035,6 +7260,68 @@
         ]
       }
     },
+    "/v1/me": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/XUser"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your own profile (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/v1/me/analytics": {
       "post": {
         "parameters": [
@@ -9180,6 +7467,2563 @@
         ]
       }
     },
+    "/v1/me/blocks": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Blocked accounts (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/bookmarks": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bookmarks (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/bookmarks/folders": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists.",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bookmark folders (raw, account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/folderNameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BookmarkFolder"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a bookmark folder (X Premium; 403 for an account without folders). name is trimmed, at most 25 UTF-16 code units and not blank",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/bookmarks/folders/{folderId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a bookmark folder; its tweets stay bookmarked",
+        "tags": [
+          "Me"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Tweets in a bookmark folder (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/folderNameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BookmarkFolder"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a bookmark folder; name follows the rules of POST /v1/me/bookmarks/folders",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/bookmarks/folders/{folderId}/tweets/{tweetId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tweetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a tweet out of a bookmark folder",
+        "tags": [
+          "Me"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tweetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put a tweet in a bookmark folder",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/drafts": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your saved draft tweets (raw, account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/draftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save a draft tweet",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/drafts/{draftId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draftId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a draft tweet",
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draftId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/draftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace the text of a saved draft; text must not be blank",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/follow-requests/incoming": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor of the previous page, an integer; the list ends when a reply carries none.",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Users waiting for the account to accept their follow request, which a protected account receives (account-scoped). One page of up to 100 users per call",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/follow-requests/incoming/{handle}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deny a user's request to follow the account; 409 when the user has no pending request",
+        "tags": [
+          "Me"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Accept a user's request to follow the account; 409 when the user has no pending request",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/follow-requests/outgoing": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor of the previous page, an integer; the list ends when a reply carries none.",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Protected users the account asked to follow and that have not answered (account-scoped). One page of up to 100 users per call",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/follow-requests/outgoing/{handle}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel the account's own pending request to follow a protected user; 409 when there is none",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/home": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Home feed, ranked For You (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/home/following": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Home feed, the chronological Following timeline (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/lists": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/List"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your own lists (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/mutes": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Muted accounts (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/notifications": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size sent to x.com, 1 to 100 (default 40); the reply is that one page. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists.",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Notifications timeline (raw, account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/password": {
+      "put": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/passwordBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change your password (may rotate the session)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/profile": {
+      "patch": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/updateProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update your profile (name/url/location/description)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/profile/banner": {
+      "put": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/bannerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set your banner from base64",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/profile/image": {
+      "put": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/imageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set your avatar from base64",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/scheduled-tweets": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your scheduled (unsent) tweets (raw, account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/scheduleTweetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Schedule a tweet for a future time; text must not be blank and execute_at (unix seconds) must be in the future",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/scheduled-tweets/{scheduledTweetId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheduledTweetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel a scheduled tweet",
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheduledTweetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/scheduleTweetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/spaces/live": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/LiveSpace"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Live Spaces from your network (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/suggestions": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who-to-follow recommendations (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/suggestions/creators": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/XUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who-to-follow recommendations limited to creators (account-scoped)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/username": {
+      "put": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/usernameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change your @username",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/v1/media": {
       "post": {
         "parameters": [
@@ -9302,91 +10146,6 @@
         ]
       }
     },
-    "/v1/mutes": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Muted accounts (account-scoped)",
-        "tags": [
-          "Mutes"
-        ]
-      }
-    },
     "/v1/notes": {
       "post": {
         "parameters": [
@@ -9445,409 +10204,6 @@
         "summary": "Post a long-form (note) tweet or reply (requires X Premium)",
         "tags": [
           "Notes"
-        ]
-      }
-    },
-    "/v1/notifications": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Page size sent to x.com, 1 to 100 (default 40); the reply is that one page. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "x.com's cursor from the previous reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists.",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Notifications timeline (raw, account-scoped)",
-        "tags": [
-          "Notifications"
-        ]
-      }
-    },
-    "/v1/scheduled": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your scheduled (unsent) tweets (raw, account-scoped)",
-        "tags": [
-          "Scheduled"
-        ]
-      },
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/scheduleTweetBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Schedule a tweet for a future time; text must not be blank and execute_at (unix seconds) must be in the future",
-        "tags": [
-          "Scheduled"
-        ]
-      }
-    },
-    "/v1/scheduled/{scheduledTweetId}": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "scheduledTweetId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Cancel a scheduled tweet",
-        "tags": [
-          "Scheduled"
-        ]
-      },
-      "patch": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "scheduledTweetId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/scheduleTweetBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet",
-        "tags": [
-          "Scheduled"
-        ]
-      }
-    },
-    "/v1/spaces/live": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/LiveSpace"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Live Spaces from your network (account-scoped)",
-        "tags": [
-          "Spaces"
         ]
       }
     },
@@ -9977,176 +10333,6 @@
         "summary": "A Space's live stream status",
         "tags": [
           "Spaces"
-        ]
-      }
-    },
-    "/v1/suggestions": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Who-to-follow recommendations (account-scoped)",
-        "tags": [
-          "Suggestions"
-        ]
-      }
-    },
-    "/v1/suggestions/creators": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Who-to-follow recommendations limited to creators (account-scoped)",
-        "tags": [
-          "Suggestions"
         ]
       }
     },
@@ -14709,192 +14895,6 @@
           }
         ],
         "summary": "Follow a user",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
-    "/v1/users/{handle}/follow-request": {
-      "delete": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handle",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Cancel the account's own pending request to follow a protected user; 409 when there is none",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
-    "/v1/users/{handle}/follow-request/accept": {
-      "post": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handle",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Accept a user's request to follow the account; 409 when the user has no pending request",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
-    "/v1/users/{handle}/follow-request/deny": {
-      "post": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handle",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Deny a user's request to follow the account; 409 when the user has no pending request",
         "tags": [
           "Users"
         ]

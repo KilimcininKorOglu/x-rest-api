@@ -354,8 +354,8 @@ func (s *Server) deleteBookmark(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "tweetId", "DeleteBookmark", "unbookmarked", (*xapi.XClient).DeleteBookmark)
 }
 
-// folderNameBody is the JSON body for POST /v1/bookmarks/folders and
-// PATCH /v1/bookmarks/folders/{folderId}.
+// folderNameBody is the JSON body for POST /v1/me/bookmarks/folders and
+// PATCH /v1/me/bookmarks/folders/{folderId}.
 type folderNameBody struct {
 	Name string `json:"name"` // trimmed; at most 25 UTF-16 code units, not blank
 }
@@ -657,12 +657,12 @@ func (s *Server) postDM(w http.ResponseWriter, r *http.Request, param string, se
 	writeJSON(w, http.StatusCreated, map[string]any{"data": dm})
 }
 
-// usernameBody is the JSON body for POST /v1/account/username.
+// usernameBody is the JSON body for PUT /v1/me/username.
 type usernameBody struct {
 	Username string `json:"username"`
 }
 
-// updateProfileBody is the JSON body for PATCH /v1/account/profile; nil fields
+// updateProfileBody is the JSON body for PATCH /v1/me/profile; nil fields
 // are left unchanged.
 type updateProfileBody struct {
 	Name        *string `json:"name"`
@@ -679,7 +679,7 @@ type bannerBody struct {
 	BannerBase64 string `json:"banner_base64"`
 }
 
-// passwordBody is the JSON body for POST /v1/account/password.
+// passwordBody is the JSON body for PUT /v1/me/password.
 type passwordBody struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`
@@ -837,7 +837,7 @@ func (s *Server) unsubscribeList(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "listId", "ListUnsubscribe", "unsubscribed", (*xapi.XClient).UnsubscribeList)
 }
 
-// scheduleTweetBody is the JSON body for POST /v1/scheduled.
+// scheduleTweetBody is the JSON body for POST /v1/me/scheduled-tweets.
 type scheduleTweetBody struct {
 	Text      string `json:"text"`
 	ExecuteAt int64  `json:"execute_at"` // unix seconds; when the tweet should post

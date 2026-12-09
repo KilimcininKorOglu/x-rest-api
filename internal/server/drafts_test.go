@@ -20,7 +20,7 @@ func TestCreateDraftRefusesBadBody(t *testing.T) {
 	for body, want := range cases {
 		s := &Server{}
 		w := httptest.NewRecorder()
-		s.createDraft(w, httptest.NewRequest(http.MethodPost, "/v1/drafts", strings.NewReader(body)))
+		s.createDraft(w, httptest.NewRequest(http.MethodPost, "/v1/me/drafts", strings.NewReader(body)))
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), want) {
 			t.Errorf("body %q: status %d body %s, want 400 %q", body, w.Code, w.Body.String(), want)
 		}

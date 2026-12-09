@@ -16,8 +16,8 @@ func TestAccountListReadsNeedAnAccount(t *testing.T) {
 	st := openPoolStore(t)
 	s := &Server{store: st, pool: NewPool(st)}
 	cases := map[string]http.HandlerFunc{
-		"/v1/blocks":                         s.blockedAccounts,
-		"/v1/mutes":                          s.mutedAccounts,
+		"/v1/me/blocks":                      s.blockedAccounts,
+		"/v1/me/mutes":                       s.mutedAccounts,
 		"/v1/users/alice/followers-you-know": s.followersYouKnow,
 	}
 	for path, h := range cases {

@@ -38,7 +38,7 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 		text            string
 		disabled        bool
 	}{
-		{"permission", foldersDeniedBody, "/v1/bookmarks/folders", http.StatusForbidden, "not authorized to use bookmark collections", false},
+		{"permission", foldersDeniedBody, "/v1/me/bookmarks/folders", http.StatusForbidden, "not authorized to use bookmark collections", false},
 		{"no data", timelineFailedBody, "/v1/trends/categories/VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error", false},
 		{"partial", partialBody, "/v1/trends", http.StatusOK, `"name":"Example"`, false},
 		{"empty", `{"data":{}}`, "/v1/trends", http.StatusOK, `"data":{}`, false},
@@ -52,7 +52,7 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 		router := chi.NewRouter()
 		for _, rt := range s.v1Routes() {
 			switch rt.Path {
-			case "/v1/bookmarks/folders", "/v1/trends", "/v1/trends/categories/{category}", "/v1/users/{handle}":
+			case "/v1/me/bookmarks/folders", "/v1/trends", "/v1/trends/categories/{category}", "/v1/users/{handle}":
 				if rt.Method == http.MethodGet {
 					router.Get(rt.Path, rt.Handler)
 				}
@@ -83,18 +83,18 @@ func TestTypedReplyWithoutDataIsAnError(t *testing.T) {
 		status          int
 		disabled        bool
 	}{
-		{"permission", folderDenied, "/v1/bookmarks/folders/40", http.StatusForbidden, false},
-		{"not found", missing, "/v1/bookmarks", http.StatusNotFound, false},
-		{"no data", timelineFailedBody, "/v1/bookmarks", http.StatusBadGateway, false},
-		{"locked account", lockedBody, "/v1/bookmarks", http.StatusBadGateway, true},
-		{"empty", `{"data":{}}`, "/v1/bookmarks", http.StatusOK, false},
+		{"permission", folderDenied, "/v1/me/bookmarks/folders/40", http.StatusForbidden, false},
+		{"not found", missing, "/v1/me/bookmarks", http.StatusNotFound, false},
+		{"no data", timelineFailedBody, "/v1/me/bookmarks", http.StatusBadGateway, false},
+		{"locked account", lockedBody, "/v1/me/bookmarks", http.StatusBadGateway, true},
+		{"empty", `{"data":{}}`, "/v1/me/bookmarks", http.StatusOK, false},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: tc.body}
 		s := rawServer(t, rec)
 		router := chi.NewRouter()
-		router.Get("/v1/bookmarks", s.bookmarks)
-		router.Get("/v1/bookmarks/folders/{folderId}", s.bookmarkFolderTweets)
+		router.Get("/v1/me/bookmarks", s.bookmarks)
+		router.Get("/v1/me/bookmarks/folders/{folderId}", s.bookmarkFolderTweets)
 		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
 		req.Header.Set("X-Account", "alice")
 		w := httptest.NewRecorder()
