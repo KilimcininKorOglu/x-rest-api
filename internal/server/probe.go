@@ -75,8 +75,10 @@ func (s *Server) probeResult(id int64, op string, cli *xapi.XClient, err error) 
 // VerifyCookies resolves the handle a cookie pair belongs to, without touching
 // the store. The account panel calls it before the insert, so a new account is
 // labelled with the handle x.com reports rather than a name the operator typed.
-func (s *Server) VerifyCookies(authToken, ct0 string) (string, error) {
-	cli := xapi.NewClientFor(s.sess, xapi.Account{AuthToken: authToken, CT0: ct0})
+// The check goes through the proxy the account is added with, so x.com never
+// sees the cookies from another address.
+func (s *Server) VerifyCookies(authToken, ct0, proxy string) (string, error) {
+	cli := xapi.NewClientFor(s.sess, xapi.Account{AuthToken: authToken, CT0: ct0, Proxy: proxy})
 	u, err := cli.Me()
 	if err != nil {
 		return "", err

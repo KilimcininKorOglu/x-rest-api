@@ -13,6 +13,16 @@ var proxySchemes = map[string]bool{
 // errProxyUnreadable is the error for a proxy value that is not a URL.
 var errProxyUnreadable = errors.New("the proxy is not a URL; use scheme://[user:password@]host:port")
 
+// ProxyDisplay is a stored proxy URL without its user name and password, for
+// the panel to show which proxy an account uses.
+func ProxyDisplay(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "unreadable proxy"
+	}
+	return u.Scheme + "://" + u.Host
+}
+
 // ValidateProxy checks a proxy URL before it is stored, because the client
 // builder refuses a value it cannot dial: a bad Settings proxy stopped the
 // server at its next start, and the panel to fix it went down with it. An empty

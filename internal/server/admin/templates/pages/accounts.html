@@ -11,7 +11,9 @@
     <div class="fields">
       <div class="field"><label for="auth_token">auth_token cookie</label><input id="auth_token" type="text" name="auth_token" autocomplete="off" spellcheck="false" required></div>
       <div class="field"><label for="ct0">ct0 cookie</label><input id="ct0" type="text" name="ct0" autocomplete="off" spellcheck="false" required></div>
+      <div class="field"><label for="proxy">Proxy URL (optional)</label><input id="proxy" type="text" name="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://user:pass@proxy.example.com:1080"></div>
     </div>
+    <p class="hint">Leave the proxy empty to use the Settings proxy. The cookie check already goes through the proxy you enter here.</p>
     <label class="check"><input type="checkbox" name="enabled" checked> Use this account in rotation right away</label>
     <div class="actions-row"><button type="submit">Add account</button></div>
   </form>
@@ -24,7 +26,7 @@
     <tbody>
       {{range .Accounts}}
       <tr id="account-{{.ID}}">
-        <td data-label="Account"><span class="handle">@{{.Label}}</span> <span class="sub num">#{{.ID}}</span></td>
+        <td data-label="Account"><span class="handle">@{{.Label}}</span> <span class="sub num">#{{.ID}}</span><span class="sub">{{if .Via}}via <span class="mono">{{.Via}}</span>{{else}}Settings proxy{{end}}</span></td>
         <td data-label="State">
           <span class="state state-{{.State}}"><svg class="st-icon" width="16" height="16" aria-hidden="true"><use href="#st-{{.State}}"/></svg>{{if eq .State "ready"}}Ready{{else if eq .State "capped"}}Daily cap reached{{else}}Disabled{{end}}</span>
           {{if .ErrorMsg}}<span class="err-msg">{{.ErrorMsg}}</span>{{end}}
@@ -42,6 +44,14 @@
         <td data-label="Actions" class="actions actions-stack">
           <form method="post" action="/admin/accounts/{{.ID}}/test"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost" type="submit">Test cookies</button></form>
           <form method="post" action="/admin/accounts/{{.ID}}/toggle"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="ghost toggle" type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
+          <button class="ghost" type="button" popovertarget="proxy-account-{{.ID}}">Proxy</button>
+          <form method="post" action="/admin/accounts/{{.ID}}/proxy" class="confirm-sheet" id="proxy-account-{{.ID}}" popover>
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <label for="proxy-{{.ID}}">Proxy URL for @{{.Label}}</label>
+            <input id="proxy-{{.ID}}" type="text" name="proxy" autocomplete="off" spellcheck="false" placeholder="{{if .Via}}{{.Via}}{{else}}socks5://user:pass@proxy.example.com:1080{{end}}">
+            <p class="hint">Saving an empty field returns the account to the Settings proxy. The next request uses the new proxy.</p>
+            <div class="confirm-actions"><button type="submit">Save proxy</button><button class="ghost" type="button" popovertarget="proxy-account-{{.ID}}" popovertargetaction="hide">Cancel</button></div>
+          </form>
           <button class="danger" type="button" popovertarget="delete-account-{{.ID}}">Delete</button>
           <form method="post" action="/admin/accounts/{{.ID}}/delete" class="confirm-sheet" id="delete-account-{{.ID}}" popover>
             <input type="hidden" name="csrf" value="{{$.CSRF}}">

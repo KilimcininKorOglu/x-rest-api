@@ -34,7 +34,14 @@ func (s *Session) fetchHome() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", errNoHomeAccount, err)
 	}
-	body, err := s.getPage(homeURL, s.cookie(acct))
+	// The page is loaded with the account's cookies, so it leaves through the
+	// account's proxy like the account's API calls.
+	do, release, err := s.pageDo(acct)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	body, err := s.getPageVia(do, homeURL, s.cookie(acct))
 	if err != nil {
 		return "", err
 	}
@@ -49,15 +56,22 @@ func (s *Session) fetchAsset(url string) (string, error) {
 	return s.getPage(url, "")
 }
 
-// getPage performs a browser-like GET and returns the body. A non-2xx status is an
-// error, so a block or error page is never parsed as the web client.
+// getPage performs a browser-like GET through the page client and returns the
+// body.
 func (s *Session) getPage(url, cookie string) (string, error) {
+	return s.getPageVia(s.do, url, cookie)
+}
+
+// getPageVia performs a browser-like GET through do and returns the body. A
+// non-2xx status is an error, so a block or error page is never parsed as the
+// web client.
+func (s *Session) getPageVia(do func(*http.Request) (*http.Response, error), url, cookie string) (string, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header = pageHeaders(s.userAgent, cookie)
-	resp, err := s.do(req)
+	resp, err := do(req)
 	if err != nil {
 		return "", fmt.Errorf("GET %s: %w", url, err)
 	}

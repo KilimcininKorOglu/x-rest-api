@@ -17,6 +17,7 @@ type Account struct {
 	LastUsedAt    *time.Time
 	DailyCount    int    // requests served today (UTC), for the daily cap
 	DailyDate     string // UTC date (YYYY-MM-DD) the DailyCount belongs to
+	Proxy         string // proxy URL this account sends through; empty uses the Settings proxy
 	CreatedAt     time.Time
 }
 

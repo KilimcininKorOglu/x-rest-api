@@ -108,5 +108,5 @@ func (p *Pool) lock(id int64, op string, until time.Time) {
 
 // toXAPI converts a stored account into the transport account.
 func toXAPI(a store.Account) xapi.Account {
-	return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0}
+	return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0, Proxy: a.Proxy}
 }

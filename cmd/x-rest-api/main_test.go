@@ -34,6 +34,32 @@ func TestNewSessionFailsOnUnreadableSettings(t *testing.T) {
 	}
 }
 
+// TestHomeAccountCarriesProxy checks the account that loads the x.com home
+// page comes with its own proxy, so the page leaves through the same address
+// as the account's API calls.
+func TestHomeAccountCarriesProxy(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := st.Close(); err != nil {
+			t.Errorf("store.Close: %v", err)
+		}
+	})
+	const proxy = "http://proxy.example.com:8080"
+	if _, err := st.CreateAccountVia("alice", "at", "ct", proxy, true); err != nil {
+		t.Fatalf("CreateAccountVia: %v", err)
+	}
+	a, err := homeAccount(st)()
+	if err != nil {
+		t.Fatalf("homeAccount: %v", err)
+	}
+	if a.Proxy != proxy {
+		t.Errorf("home account proxy = %q, want %q", a.Proxy, proxy)
+	}
+}
+
 // TestApplyStoredQueryIDsFailsOnUnreadableStore checks a queryId read failure
 // stops startup instead of running on the embedded queryIds without notice.
 func TestApplyStoredQueryIDsFailsOnUnreadableStore(t *testing.T) {

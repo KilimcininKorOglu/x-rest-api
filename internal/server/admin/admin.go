@@ -33,15 +33,16 @@ type Handler struct {
 	// cookies identify and whether the check disabled the account.
 	probe func(id int64) (string, bool, error)
 	// verify resolves the handle a cookie pair belongs to before the account
-	// exists, because the handle is the label a new account is stored under.
-	verify func(authToken, ct0 string) (string, error)
+	// exists, because the handle is the label a new account is stored under. It
+	// goes through the proxy the account is added with.
+	verify func(authToken, ct0, proxy string) (string, error)
 }
 
 // New builds the admin handler. refresh triggers a live queryId refresh, probe
 // runs an on-demand account health check, and verify reads the handle out of a
 // cookie pair the operator submitted.
 func New(st *store.Store, refresh func() (int, error), probe func(int64) (string, bool, error),
-	verify func(string, string) (string, error)) *Handler {
+	verify func(string, string, string) (string, error)) *Handler {
 	return &Handler{st: st, refresh: refresh, probe: probe, verify: verify}
 }
 
@@ -76,6 +77,7 @@ func (h *Handler) Router() http.Handler {
 			pr.Post("/accounts", h.accountCreate)
 			pr.Post("/accounts/{id}/toggle", h.accountToggle)
 			pr.Post("/accounts/{id}/test", h.accountTest)
+			pr.Post("/accounts/{id}/proxy", h.accountProxy)
 			pr.Post("/accounts/{id}/delete", h.accountDelete)
 			getHead(pr, "/keys", h.keysPage)
 			pr.Post("/keys", h.keyCreate)

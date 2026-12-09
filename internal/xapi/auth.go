@@ -205,6 +205,7 @@ type Account struct {
 	Label     string
 	AuthToken string
 	CT0       string
+	Proxy     string // the account's own proxy; empty sends through the Settings proxy
 }
 
 // cookie renders the Cookie header for an account.

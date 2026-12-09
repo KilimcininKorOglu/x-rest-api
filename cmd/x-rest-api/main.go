@@ -155,7 +155,7 @@ func homeAccount(st *store.Store) func() (xapi.Account, error) {
 		if err != nil {
 			return xapi.Account{}, err
 		}
-		return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0}, nil
+		return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0, Proxy: a.Proxy}, nil
 	}
 }
 

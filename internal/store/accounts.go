@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-const accountCols = `id, label, auth_token, ct0, enabled, status, error_msg, cooldown_until, last_used_at, daily_count, daily_date, created_at`
+const accountCols = `id, label, auth_token, ct0, enabled, status, error_msg, cooldown_until, last_used_at, daily_count, daily_date, proxy, created_at`
 
 // scanAccount reads one account row.
 func scanAccount(sc interface{ Scan(...any) error }) (Account, error) {
@@ -13,7 +13,7 @@ func scanAccount(sc interface{ Scan(...any) error }) (Account, error) {
 	var enabled int
 	var cooldown, lastUsed sql.NullTime
 	err := sc.Scan(&a.ID, &a.Label, &a.AuthToken, &a.CT0, &enabled, &a.Status,
-		&a.ErrorMsg, &cooldown, &lastUsed, &a.DailyCount, &a.DailyDate, &a.CreatedAt)
+		&a.ErrorMsg, &cooldown, &lastUsed, &a.DailyCount, &a.DailyDate, &a.Proxy, &a.CreatedAt)
 	if err != nil {
 		return Account{}, err
 	}
@@ -31,15 +31,40 @@ func scanAccount(sc interface{ Scan(...any) error }) (Account, error) {
 // request counter.
 func DailyStamp(t time.Time) string { return t.UTC().Format("2006-01-02") }
 
-// CreateAccount inserts a new account and returns its id.
+// CreateAccount inserts a new account that sends through the Settings proxy
+// and returns its id.
 func (s *Store) CreateAccount(label, authToken, ct0 string, enabled bool) (int64, error) {
+	return s.CreateAccountVia(label, authToken, ct0, "", enabled)
+}
+
+// CreateAccountVia inserts a new account with its own proxy and returns its id.
+// The proxy is written in the same insert, so the account never exists, not
+// even for a moment, without the proxy it was added with.
+func (s *Store) CreateAccountVia(label, authToken, ct0, proxy string, enabled bool) (int64, error) {
 	res, err := s.db.Exec(
-		`INSERT INTO accounts(label, auth_token, ct0, enabled) VALUES(?, ?, ?, ?)`,
-		label, authToken, ct0, boolInt(enabled))
+		`INSERT INTO accounts(label, auth_token, ct0, proxy, enabled) VALUES(?, ?, ?, ?, ?)`,
+		label, authToken, ct0, proxy, boolInt(enabled))
 	if err != nil {
 		return 0, err
 	}
 	return res.LastInsertId()
+}
+
+// SetAccountProxy changes the proxy one account sends through; empty means
+// the Settings proxy.
+func (s *Store) SetAccountProxy(id int64, proxy string) error {
+	res, err := s.db.Exec(`UPDATE accounts SET proxy = ? WHERE id = ?`, proxy, id)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 // ListAccounts returns all accounts ordered by id.

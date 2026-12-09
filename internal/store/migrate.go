@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   last_used_at   DATETIME,
   daily_count    INTEGER NOT NULL DEFAULT 0,
   daily_date     TEXT NOT NULL DEFAULT '',
+  proxy          TEXT NOT NULL DEFAULT '',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -100,6 +101,7 @@ func (s *Store) migrate() error {
 		{`ALTER TABLE accounts ADD COLUMN error_msg TEXT NOT NULL DEFAULT ''`, "error_msg"},
 		{`ALTER TABLE accounts ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0`, "daily_count"},
 		{`ALTER TABLE accounts ADD COLUMN daily_date TEXT NOT NULL DEFAULT ''`, "daily_date"},
+		{`ALTER TABLE accounts ADD COLUMN proxy TEXT NOT NULL DEFAULT ''`, "proxy"},
 	} {
 		if err := addCol(c.ddl, c.tag); err != nil {
 			return err

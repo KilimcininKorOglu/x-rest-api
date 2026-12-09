@@ -127,6 +127,15 @@ type accountRow struct {
 	store.Account
 	State string
 	Locks []LockView
+	Via   string // the account's own proxy without credentials; empty: Settings proxy
+}
+
+// proxyVia shows an account's own proxy without its user name and password.
+func proxyVia(proxy string) string {
+	if proxy == "" {
+		return ""
+	}
+	return xapi.ProxyDisplay(proxy)
 }
 
 func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
@@ -139,7 +148,7 @@ func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
 	scale := barScale(locks, now)
 	rows := make([]accountRow, 0, len(accs))
 	for _, a := range accs {
-		rows = append(rows, accountRow{Account: a, State: baseState(a, limit, now), Locks: lockViews(locks[a.ID], now, scale)})
+		rows = append(rows, accountRow{Account: a, State: baseState(a, limit, now), Locks: lockViews(locks[a.ID], now, scale), Via: proxyVia(a.Proxy)})
 	}
 	h.render(w, r, "accounts", map[string]any{
 		"Title": "Accounts", "Active": "accounts", "Accounts": rows,
@@ -152,23 +161,49 @@ func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) accountCreate(w http.ResponseWriter, r *http.Request) {
 	at := strings.TrimSpace(r.FormValue("auth_token"))
 	ct0 := strings.TrimSpace(r.FormValue("ct0"))
-	handle, err := h.resolveHandle(at, ct0)
+	proxy := strings.TrimSpace(r.FormValue("proxy"))
+	handle, err := h.resolveHandle(at, ct0, proxy)
 	if err == nil {
-		_, err = h.st.CreateAccount(handle, at, ct0, r.FormValue("enabled") != "")
+		_, err = h.st.CreateAccountVia(handle, at, ct0, proxy, r.FormValue("enabled") != "")
 	}
 	flashErr(w, r, err, "account @"+handle+" added")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
-// resolveHandle asks x.com which account a cookie pair belongs to.
-func (h *Handler) resolveHandle(authToken, ct0 string) (string, error) {
+// resolveHandle asks x.com, through the account's proxy, which account a
+// cookie pair belongs to. A proxy the client cannot dial is refused first, so
+// the cookies never leave through another address.
+func (h *Handler) resolveHandle(authToken, ct0, proxy string) (string, error) {
 	if authToken == "" || ct0 == "" {
 		return "", errors.New("auth_token and ct0 are required")
+	}
+	if err := xapi.ValidateProxy(proxy); err != nil {
+		return "", err
 	}
 	if h.verify == nil {
 		return "", errors.New("the cookie check is not available, so the handle cannot be read")
 	}
-	return h.verify(authToken, ct0)
+	return h.verify(authToken, ct0, proxy)
+}
+
+// accountProxy sets the proxy one account sends through. An empty value goes
+// back to the Settings proxy. The next request of the account uses it.
+func (h *Handler) accountProxy(w http.ResponseWriter, r *http.Request) {
+	id, ok := idParam(w, r, "/admin/accounts")
+	if !ok {
+		return
+	}
+	proxy := strings.TrimSpace(r.FormValue("proxy"))
+	err := xapi.ValidateProxy(proxy)
+	if err == nil {
+		err = h.st.SetAccountProxy(id, proxy)
+	}
+	msg := "account now uses the Settings proxy"
+	if proxy != "" {
+		msg = "account now uses " + xapi.ProxyDisplay(proxy)
+	}
+	flashErr(w, r, err, msg)
+	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
 func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
