@@ -86,6 +86,12 @@ func rawServer(t *testing.T, rec *opRecorder) *Server {
 // TestListReadsHonorRaw checks the list routes that document ?raw=true answer
 // with x.com's unparsed reply, sending the op and variables their parsed read
 // sends. Before, they ignored raw and returned the parsed list.
+// articleTweets serves /v1/users/{handle}/article-tweets with the handler its
+// v1Routes row builds.
+func articleTweets(s *Server, w http.ResponseWriter, r *http.Request) {
+	s.readTweets("handle", "UserArticlesTweets", (*xapi.XClient).UserArticleTweets)(w, r)
+}
+
 func TestListReadsHonorRaw(t *testing.T) {
 	cases := []struct {
 		pattern, url, op string
@@ -104,6 +110,8 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{"rawQuery": "quoted_tweet_id:30", "querySource": "typed_query", "product": "Latest"}},
 		{"/v1/tweets/{id}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline", (*Server).hiddenReplies,
 			map[string]any{"rootTweetId": "30"}},
+		{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "UserArticlesTweets", articleTweets,
+			map[string]any{"userId": "12", "includePromotedContent": true}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}
