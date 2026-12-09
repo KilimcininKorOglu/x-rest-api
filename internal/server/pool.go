@@ -14,6 +14,7 @@ import (
 const (
 	cooldownRateLimit = 15 * time.Minute // 429
 	cooldownNotFound  = 5 * time.Minute  // 404 under load
+	cooldownTransport = 5 * time.Minute  // x.com not reached through the account (a dead proxy)
 )
 
 // Pool hands out enabled accounts round-robin for read ops, skipping any account
@@ -83,6 +84,13 @@ func (p *Pool) Fail(id int64, op string, status int) {
 		return
 	}
 	p.lock(id, op, time.Now().Add(d))
+}
+
+// FailTransport locks an account for one op when x.com could not be reached
+// through it, so rotation tries the op on other accounts while its proxy or
+// network is down.
+func (p *Pool) FailTransport(id int64, op string) {
+	p.lock(id, op, time.Now().Add(cooldownTransport))
 }
 
 // Observe applies the upstream rate-limit headers: when an account is out of

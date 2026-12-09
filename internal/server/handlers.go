@@ -338,6 +338,10 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 			}
 			return
 		}
+		if s.rotateOnTransport(err, acct.ID, op, pinned) {
+			lastErr = err
+			continue
+		}
 		fail(w, r, err)
 		return
 	}
@@ -345,6 +349,18 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 		return
 	}
 	fail(w, r, lastErr)
+}
+
+// rotateOnTransport reports whether a read should move to the next account
+// because x.com could not be reached through this one (a dead proxy or
+// network), and then locks the account on op. A pinned read names its account,
+// so it gets the error instead.
+func (s *Server) rotateOnTransport(err error, id int64, op string, pinned bool) bool {
+	if _, ok := errors.AsType[*xapi.TransportError](err); !ok || pinned {
+		return false
+	}
+	s.pool.FailTransport(id, op)
+	return true
 }
 
 // rawUID serves the ?raw=true passthrough for a userId-keyed op: it resolves the

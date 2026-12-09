@@ -81,12 +81,26 @@ func NewClientFor(sess *Session, acct Account) *XClient {
 	return &XClient{sess: sess, acct: acct, http: cl, httpErr: err}
 }
 
-// do sends an account request through the account's own transport.
+// TransportError is an account request that got no answer from x.com: the
+// account's proxy or network could not be reached, the request timed out, or
+// the account's transport could not be built. The message is the cause's.
+type TransportError struct{ Err error }
+
+func (e *TransportError) Error() string { return e.Err.Error() }
+
+func (e *TransportError) Unwrap() error { return e.Err }
+
+// do sends an account request through the account's own transport. A request
+// that gets no reply fails with a TransportError.
 func (c *XClient) do(req *http.Request) (*http.Response, error) {
 	if c.httpErr != nil {
-		return nil, c.httpErr
+		return nil, &TransportError{Err: c.httpErr}
 	}
-	return c.http.Do(req)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, &TransportError{Err: err}
+	}
+	return resp, nil
 }
 
 // RateLimit returns the rate-limit info from the last call, or nil.
