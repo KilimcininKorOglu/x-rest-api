@@ -90,11 +90,19 @@ var countDoc = openapi.Param{Name: "count", In: "query", Type: "integer", Desc: 
 // value is the page size sent to x.com.
 var rawPageCountDoc = openapi.Param{Name: "count", In: "query", Type: "integer", Desc: "Page size sent to x.com (default 40, at most 100); the reply is that one page."}
 
+// rawListDoc documents ?raw= on paged reads: rawByVars returns x.com's reply
+// as is, with no top-level next_cursor.
+var rawListDoc = openapi.Param{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model. The reply has no next_cursor; the next cursor is in x.com's reply (the Bottom cursor entry on timelines)."}
+
+// rawCursorDoc documents ?cursor= on routes that always answer with x.com's
+// raw reply.
+var rawCursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "x.com's cursor from the previous reply (the Bottom cursor entry on timelines); the reply has no next_cursor."}
+
 // countParams documents the shared ?count=/?cursor=/?raw= queries on list endpoints.
 var countParams = []openapi.Param{
 	countDoc,
 	cursorDoc,
-	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
+	rawListDoc,
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (list results only; next cursor in X-Next-Cursor header)."},
 }
 
@@ -121,8 +129,8 @@ var rssParams = []openapi.Param{
 // call that takes no count or cursor; only raw=true pages.
 var exploreParams = []openapi.Param{
 	{Name: "count", In: "query", Type: "integer", Desc: "With raw=true only: page size sent to x.com (default 40, at most 100)."},
-	{Name: "cursor", In: "query", Type: "string", Desc: "With raw=true only: pagination cursor from the previous raw page."},
-	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
+	{Name: "cursor", In: "query", Type: "string", Desc: "With raw=true only: x.com's cursor from the previous raw reply (its Bottom cursor entry)."},
+	rawListDoc,
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON."},
 }
 
@@ -310,14 +318,14 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/trends", "Trends by category (raw)", map[string]any{}, []openapi.Param{
 			{Name: "category", In: "query", Type: "string", Desc: "trending | news | sport | entertainment, or a literal timeline id (default trending)."},
 			rawPageCountDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			rawCursorDoc,
 		}), s.trends),
 		with(route("GET", "/v1/trends/sidebar", "Personalized \"What's happening\" trends (ExploreSidebar)", []xapi.Trend{}, rawOnlyParams), s.sidebarTrends),
 		with(route("GET", "/v1/explore", "Explore \"For You\" trends, incl. AI news stories (ExplorePage)", []xapi.Trend{}, exploreParams), s.explore),
 		with(route("GET", "/v1/analytics/overview", "Your account analytics overview (account-scoped)", xapi.AccountAnalytics{}, analyticsParams), s.accountAnalytics),
 		with(route("GET", "/v1/notifications", "Notifications timeline (raw, account-scoped)", map[string]any{}, []openapi.Param{
 			rawPageCountDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			rawCursorDoc,
 		}), s.notifications),
 		with(route("GET", "/v1/spaces/live", "Live Spaces from your network (account-scoped)", []xapi.LiveSpace{}, nil), s.liveSpaces),
 		with(route("GET", "/v1/spaces/{id}", "Space info by id", xapi.Space{}, rawOnlyParams), s.spaceInfo),
@@ -335,7 +343,7 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "employment_type", In: "query", Type: "string", Desc: "e.g. FULL_TIME."},
 			{Name: "industry", In: "query", Type: "string", Desc: "Industry."},
 			{Name: "count", In: "query", Type: "integer", Desc: "Items to return (default 25)."},
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor: the next_cursor of the previous page."},
 		}), s.jobSearch),
 		with(route("GET", "/v1/jobs/locations", "Job location suggestions", []xapi.JobLocation{}, []openapi.Param{
 			{Name: "query", In: "query", Type: "string", Desc: "Location query."},
@@ -350,7 +358,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/dm/conversations/{id}", "Delete (leave) a DM conversation", writeOK, nil), nil, 200, s.deleteConversation),
 		writeRoute(route("POST", "/v1/dm/conversations/{id}/messages", "Send a direct message", xapi.DirectMessage{}, nil), nil, 201, s.sendDM),
 		with(route("GET", "/v1/bookmarks/folders", "Bookmark folders (raw, account-scoped)", map[string]any{}, []openapi.Param{
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			rawCursorDoc,
 		}), s.bookmarkFolders),
 		list("/v1/bookmarks/folders/{id}", "Tweets in a bookmark folder (account-scoped)", s.bookmarkFolderTweets),
 		list("/v1/bookmarks", "Bookmarks (account-scoped)", s.bookmarks),
@@ -359,25 +367,25 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "chronological", In: "query", Type: "boolean", Desc: "true for the Following (latest) feed."},
 			{Name: "latest", In: "query", Type: "boolean", Desc: "Alias of chronological."},
 			cursorDoc,
-			{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response."},
+			rawListDoc,
 		}), s.home),
 		with(route("GET", "/v1/suggestions", "Who-to-follow recommendations (account-scoped)", []xapi.XUser{}, []openapi.Param{
 			{Name: "creator_only", In: "query", Type: "boolean", Desc: "Limit to creators."},
 			countDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			cursorDoc,
 		}), s.suggestions),
 		with(route("GET", "/v1/blocks", "Blocked accounts (account-scoped)", []xapi.XUser{}, []openapi.Param{
 			countDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			cursorDoc,
 		}), s.blockedAccounts),
 		with(route("GET", "/v1/mutes", "Muted accounts (account-scoped)", []xapi.XUser{}, []openapi.Param{
 			countDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			cursorDoc,
 		}), s.mutedAccounts),
 		with(route("GET", "/v1/account/me", "Your own profile (account-scoped)", xapi.XUser{}, rawOnlyParams), s.accountMe),
 		with(route("GET", "/v1/lists", "Your own lists (account-scoped)", []xapi.List{}, []openapi.Param{
 			countDoc,
-			{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor."},
+			cursorDoc,
 		}), s.ownLists),
 		with(route("GET", "/v1/analytics", "Account analytics overview (account-scoped)", map[string]any{}, []openapi.Param{
 			{Name: "from_time", In: "query", Type: "string", Desc: "Window start (ISO or epoch)."},
