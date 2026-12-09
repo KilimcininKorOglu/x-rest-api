@@ -22,8 +22,11 @@ const communityBody = `{"data":{"communityResults":{"result":{"__typename":"Comm
 // (measured on 0, 1 and int64 max): 200, no errors, only the type name.
 const unknownCommunityBody = `{"data":{"communityResults":{"result":{"__typename":"CommunityUnavailable"}}}}`
 
-// serveCommunity sends url to the /v1/communities/{id} handler from v1Routes.
-func serveCommunity(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
+// serveCommunity sends url to the /v1/communities/{id} handler from v1Routes
+// and returns the reply and the server, so a test can read the account state.
+// It sends no X-Account: the read rotates, and only a rotating read locks an
+// account on an upstream 404.
+func serveCommunity(t *testing.T, rec *opRecorder, url string) (*httptest.ResponseRecorder, *Server) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -33,17 +36,16 @@ func serveCommunity(t *testing.T, rec *opRecorder, url string) *httptest.Respons
 		}
 	}
 	req := httptest.NewRequest(http.MethodGet, url, nil)
-	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
-	return w
+	return w, s
 }
 
 // TestCommunityRoute checks the route reads CommunityByRestId with the
 // communityId variable the x.com client sends and answers with typed fields.
 func TestCommunityRoute(t *testing.T) {
 	rec := &opRecorder{t: t, body: communityBody}
-	w := serveCommunity(t, rec, "/v1/communities/12")
+	w, _ := serveCommunity(t, rec, "/v1/communities/12")
 	if len(rec.ops) != 1 || rec.ops[0] != "CommunityByRestId" || rec.vars[0]["communityId"] != "12" {
 		t.Fatalf("ops %v vars %v; want one CommunityByRestId call with communityId 12", rec.ops, rec.vars)
 	}
@@ -64,14 +66,18 @@ func TestCommunityRoute(t *testing.T) {
 	}
 }
 
-// TestCommunityRouteUnknownID checks an id x.com has no Community for is a 404,
-// while the raw reply stays x.com's 200, as for other unknown ids.
+// TestCommunityRouteUnknownID checks an id x.com has no Community for is a 404
+// with the account left enabled and unlocked, while the raw reply stays x.com's
+// 200, as for other unknown ids.
 func TestCommunityRouteUnknownID(t *testing.T) {
 	rec := &opRecorder{t: t, body: unknownCommunityBody}
-	if w := serveCommunity(t, rec, "/v1/communities/1"); w.Code != http.StatusNotFound {
+	w, s := serveCommunity(t, rec, "/v1/communities/1")
+	if w.Code != http.StatusNotFound {
 		t.Errorf("parsed: status %d body %s; want 404", w.Code, w.Body.String())
 	}
-	if w := serveCommunity(t, rec, "/v1/communities/1?raw=true"); w.Code != http.StatusOK {
+	assertAccountUntouched(t, s)
+	assertNoLocks(t, s, "/v1/communities/1")
+	if w, _ := serveCommunity(t, rec, "/v1/communities/1?raw=true"); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
