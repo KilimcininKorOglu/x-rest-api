@@ -358,7 +358,7 @@ func rawForUser(c *xapi.XClient, op, handle string, vars func(uid string) map[st
 
 // rawByVars serves the ?raw=true passthrough for an op with fixed variables.
 func rawByVars(c *xapi.XClient, op string, vars map[string]any, cursor string, count int) (any, string, error) {
-	m, err := c.CallRaw(op, vars, cursor, count)
+	m, err := callRaw(c, op, vars, cursor, count)
 	return m, "", err
 }
 
@@ -585,11 +585,9 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 // for a numeric handle and UserByScreenName otherwise.
 func rawUserResult(c *xapi.XClient, handle string) (any, string, error) {
 	if allDigits(handle) {
-		m, err := c.CallRaw("UserByRestId", map[string]any{"userId": handle}, "", 1)
-		return m, "", err
+		return rawByVars(c, "UserByRestId", map[string]any{"userId": handle}, "", 1)
 	}
-	m, err := c.CallRaw("UserByScreenName", map[string]any{"screen_name": handle}, "", 1)
-	return m, "", err
+	return rawByVars(c, "UserByScreenName", map[string]any{"screen_name": handle}, "", 1)
 }
 
 // lookupUser resolves a profile by numeric id (UserByRestId) or handle

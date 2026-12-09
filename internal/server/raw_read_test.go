@@ -23,11 +23,13 @@ import (
 const rawUpstreamBody = `{"data":{"user":{"result":{"__typename":"User","rest_id":"12",` +
 	`"core":{"screen_name":"alice","name":"Alice"},"legacy":{"screen_name":"alice","name":"Alice"}}}}}`
 
-// opRecorder stands in for x.com: it answers rawUpstreamBody and records each
-// op name with its GraphQL variables, read from the query or the JSON body.
+// opRecorder stands in for x.com: it answers body (rawUpstreamBody when empty)
+// with HTTP 200 and records each op name with its GraphQL variables, read from
+// the query or the JSON body.
 type opRecorder struct {
 	tls_client.HttpClient
 	t    *testing.T
+	body string
 	ops  []string
 	vars []map[string]any
 }
@@ -39,7 +41,11 @@ func (o *opRecorder) Do(req *fhttp.Request) (*fhttp.Response, error) {
 	}
 	o.ops = append(o.ops, path.Base(req.URL.Path))
 	o.vars = append(o.vars, vars)
-	return &fhttp.Response{StatusCode: http.StatusOK, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(rawUpstreamBody))}, nil
+	body := o.body
+	if body == "" {
+		body = rawUpstreamBody
+	}
+	return &fhttp.Response{StatusCode: http.StatusOK, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
 }
 
 // requestVars reads the GraphQL variables of a GET (query) or POST (body) call.
