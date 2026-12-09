@@ -4,6 +4,39 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Breaking:** `/v1` takes no query string. A `/v1` or `/feeds` request whose URL has one, a bare `?` included, gets 400 `query strings are not accepted`. Inputs go in the path, in headers or in a JSON body of at most 64 KiB
+- **Breaking:** paging moves to headers: `X-Count` replaces `?count=` and `X-Cursor` replaces `?cursor=`; the next cursor comes back in `X-Next-Cursor` on every reply form and in `next_cursor` in JSON. A bad `X-Count` is 400 naming the largest value, where `?count=` was silently clamped
+- **Breaking:** `Accept` picks the reply form: `text/csv` replaces `?format=csv`, `application/vnd.x-rest-api.raw+json` replaces `?raw=true`, and `application/rss+xml` gives a tweet list as RSS. A form the route does not offer is 406
+- **Breaking:** reads that take more than ids are `POST` with a JSON body:
+  - `GET /v1/search` is `POST /v1/tweets/search`, `GET /v1/search/people` is `POST /v1/users/search`, `GET /v1/search/community-posts` is `POST /v1/communities/tweets/search`, `GET /v1/communities/search` is `POST /v1/communities/search`; the search filters are body fields, and list filters such as `from` and `hashtags` are JSON arrays
+  - `GET /v1/users/by` is `POST /v1/users/lookup`, `GET /v1/users/resolve` is `POST /v1/users/identities`, `GET /v1/users/latest` is `POST /v1/users/latest-tweets`, `GET /v1/tweets/by` is `POST /v1/tweets/lookup`
+  - `GET /v1/jobs/search` is `POST /v1/jobs/search`, `GET /v1/jobs/locations` is `POST /v1/jobs/locations/search`
+  - `GET /v1/tweets/{id}/oembed` is `POST /v1/tweets/{tweetId}/oembed`; its flags are JSON booleans
+  - `GET /v1/analytics` is `POST /v1/me/analytics`, `GET /v1/analytics/overview` is `POST /v1/me/analytics/overview`
+  - `GET /v1/calls` is `POST /v1/calls/search`, `GET /v1/users/{handle}/calls` is `POST /v1/users/{handle}/calls/search`, `GET /v1/calls/people` is `POST /v1/calls/people/search`, and `DELETE /v1/calls/{id}?scope=…` is `POST /v1/calls/{callId}/cancellations` with a body
+- **Breaking:** an optional selector is a path segment:
+  - `/v1/tweets/{id}/replies?sort=` is `/replies` (relevance) and `/replies/{sort}`
+  - `/v1/tweets/{id}/translation?lang=&source=` is `/translation` and `/translation/{lang}` (Google) and `/grok-translation` and `/grok-translation/{lang}` (Grok); `/v1/users/{handle}/translation?lang=` is `/translation` and `/translation/{lang}`
+  - `/v1/users/{handle}/posts-only?sort=popular` is `/posts-only/popular`
+  - `/v1/trends?category=` is `/v1/trends` and `/v1/trends/categories/{category}`; `/v1/trends/ai/{id}/posts?tab=latest` is `/posts/latest`; `/v1/trends/stories?topic=` is `/v1/trends/stories/{topic}`
+  - `/v1/trends/place/{woeid}?exclude=hashtags` is `/v1/trends/locations/{woeid}/without-hashtags`, and `/v1/trends/locations/closest?lat=&long=` is `/v1/trends/locations/closest/{lat}/{long}`
+- **Breaking:** the account's own data moves under `/v1/me`: `/v1/account/me` is `/v1/me`; `/v1/account/profile`, `/image` and `/banner` are under `/v1/me/profile`; `POST /v1/account/username` and `POST /v1/account/password` are `PUT /v1/me/username` and `PUT /v1/me/password`; `/v1/home` is `/v1/me/home` and `/v1/home?chronological=true` is `/v1/me/home/following`; `/v1/bookmarks`, `/v1/bookmarks/folders`, `/v1/mutes`, `/v1/blocks`, `/v1/notifications`, `/v1/drafts`, `/v1/lists` (read) and `/v1/spaces/live` are under `/v1/me`; `/v1/scheduled` is `/v1/me/scheduled-tweets`; `/v1/suggestions?creator_only=true` is `/v1/me/suggestions/creators`; `/v1/users/{handle}/articles?lifecycle=` is `/v1/me/articles` and `/v1/me/articles/drafts`
+- **Breaking:** follow requests live under `/v1/me/follow-requests`: accept is `PUT /incoming/{handle}`, deny is `DELETE /incoming/{handle}`, and cancelling the account's own request is `DELETE /outgoing/{handle}`
+- **Breaking:** a toggle is one path: `POST /v1/tweets/{id}/unlike` is `DELETE /v1/tweets/{tweetId}/like`; `/v1/lists/{id}/subscribe` is `/subscription` and `/v1/communities/{id}/join` is `/membership`
+- **Breaking:** renamed routes: `POST /v1/notes` is `POST /v1/tweets/long`, `/v1/tweets/{id}/result` is `/single`, `/v1/lists/by-slug?owner=&slug=` is `/v1/users/{handle}/lists/{slug}`, `/v1/users/{handle}/lists/memberships` is `/list-memberships`, `/v1/communities/{id}/hashtag/{tag}` is `/hashtags/{tag}` and `/v1/trends/place/{woeid}` is `/v1/trends/locations/{woeid}`
+- Path parameters are named after their resource (`{tweetId}`, `{listId}`, `{communityId}`, `{noteId}`, ...) in the API reference; the values they take do not change
+- The request log no longer shows search terms, because they travel in the body
+
+### Removed
+- **Breaking:** the RSS routes `/v1/users/{handle}/rss`, `/v1/lists/{id}/rss` and `/v1/search/rss`. Save a feed with `POST /v1/feeds` instead, or ask a tweet list route for `Accept: application/rss+xml` with an API key
+
+### Added
+- Saved RSS feeds: `POST /v1/feeds` saves a user, list or search feed and answers its address `/feeds/{token}` once; a feed reader polls that address with no API key. `GET /v1/feeds` lists the key's feeds and `DELETE /v1/feeds/{feedId}` deletes one. The server keeps only a hash of the token, never writes the token to a log, reads x.com at most once per 5 minutes per feed, and stops a feed when its key is disabled or deleted
+- A Feeds page in the admin panel lists every saved feed and deletes one
+
 ## [2.0.0] - 2026-12-08
 
 ### Removed
