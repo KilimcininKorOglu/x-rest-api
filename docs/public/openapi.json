@@ -1156,6 +1156,38 @@
         },
         "type": "object"
       },
+      "PlaceTrend": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "tweet_volume": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PlaceTrends": {
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/TrendLocation"
+          },
+          "trends": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceTrend"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Poll": {
         "properties": {
           "card_name": {
@@ -1339,6 +1371,29 @@
           },
           "trend_id": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TrendLocation": {
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": "integer"
+          },
+          "place_type": {
+            "type": "string"
+          },
+          "woeid": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9389,6 +9444,200 @@
           }
         ],
         "summary": "Posts of an AI \"Today's News\" story, from its Top or Latest timeline; 404 for an id x.com has no story for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/locations": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/TrendLocation"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Every place x.com keeps trends for, with its WOEID (REST 1.1 trends/available), in one reply",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/locations/closest": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Latitude in degrees, -90 to 90.",
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Longitude in degrees, -180 to 180.",
+            "in": "query",
+            "name": "long",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/TrendLocation"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The place x.com keeps trends for that is closest to the coordinates (REST 1.1 trends/closest)",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/place/{woeid}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "woeid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "hashtags leaves hashtag trends out. No other value is taken.",
+            "in": "query",
+            "name": "exclude",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PlaceTrends"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Trends of one place by its WOEID (REST 1.1 trends/place): about 50 trends, each with its decoded search query and x.com's post count (null when x.com gives none); 1 is worldwide, /v1/trends/locations lists the others. 404 for a WOEID x.com has no trends for",
         "tags": [
           "Trends"
         ]

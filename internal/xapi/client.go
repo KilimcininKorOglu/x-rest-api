@@ -246,6 +246,34 @@ func (c *XClient) callForm(op, apiURL string, form url.Values) (map[string]any, 
 // callFormGet sends a GET to a legacy REST 1.1 endpoint with query params (DM
 // reads), reusing the session auth headers. It is the GET counterpart of callForm.
 func (c *XClient) callFormGet(op, apiURL string, params url.Values) (map[string]any, error) {
+	req, err := c.restGet(op, apiURL, params)
+	if err != nil {
+		return nil, err
+	}
+	return c.doForm(op, req)
+}
+
+// callGetJSON sends a GET to a REST 1.1 endpoint and decodes the JSON reply
+// into out. It serves replies that are not a JSON object, such as the arrays
+// the trends endpoints answer with.
+func (c *XClient) callGetJSON(op, apiURL string, params url.Values, out any) error {
+	req, err := c.restGet(op, apiURL, params)
+	if err != nil {
+		return err
+	}
+	body, err := c.doRaw(op, req)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(body, out); err != nil {
+		return fmt.Errorf("%s: decode json: %w", op, err)
+	}
+	return nil
+}
+
+// restGet builds a REST 1.1 GET with the query params and the session auth
+// headers.
+func (c *XClient) restGet(op, apiURL string, params url.Values) (*http.Request, error) {
 	u := apiURL
 	if len(params) > 0 {
 		u += "?" + params.Encode()
@@ -255,7 +283,7 @@ func (c *XClient) callFormGet(op, apiURL string, params url.Values) (map[string]
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	req.Header = c.sess.headers(c.acct, "en", "")
-	return c.doForm(op, req)
+	return req, nil
 }
 
 // doRaw sends a prepared REST request and returns the raw response body, sharing
