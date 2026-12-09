@@ -168,6 +168,9 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/communities/{id}/moderators`            | community moderators                                                              |
 | `/v1/trends?category=trending`               | trends (raw GQL); `trending\|news\|sport\|entertainment`                          |
 | `/v1/trends/sidebar`                         | personalized "What's happening" trends (ExploreSidebar)                           |
+| `/v1/trends/place/{woeid}?exclude=hashtags`  | trends of one place by WOEID (`1` is worldwide); 404 if x.com has none            |
+| `/v1/trends/locations`                       | every place x.com keeps trends for, with its WOEID                                |
+| `/v1/trends/locations/closest?lat=&long=`    | the trend place closest to the coordinates                                        |
 | `/v1/explore`                                | Explore "For You" trends, incl. AI news stories (ExplorePage) with `trend_id`     |
 | `/v1/trends/ai/{id}`                         | AI news story by `trend_id`: title, summary, topics, timeline ids; 404 if unknown |
 | `/v1/trends/ai/{id}/posts?tab=top`           | posts of an AI news story; `top\|latest`                                          |
