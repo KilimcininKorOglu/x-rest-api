@@ -33,6 +33,19 @@ type APIKey struct {
 	CreatedAt      time.Time
 }
 
+// Feed is a saved RSS feed: a secret address that serves one tweet list
+// without an API key. The store keeps only the SHA-256 of its token, so a
+// Feed never carries the token.
+type Feed struct {
+	ID       int64
+	APIKeyID int64
+	KeyName  string // name of the owning API key
+	Kind     string // user, list or search
+	Target   string // the handle, list id or search query the feed reads
+	Count    int    // tweets per read
+	Created  time.Time
+}
+
 // AdminUser is a panel operator; the password is bcrypt-hashed.
 type AdminUser struct {
 	ID           int64

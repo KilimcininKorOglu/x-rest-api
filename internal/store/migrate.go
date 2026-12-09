@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS account_locks (
   unlock_until DATETIME NOT NULL,
   PRIMARY KEY (account_id, op)
 );
+
+CREATE TABLE IF NOT EXISTS feeds (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  api_key_id INTEGER NOT NULL REFERENCES api_keys(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  kind       TEXT NOT NULL,
+  target     TEXT NOT NULL,
+  count      INTEGER NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 `
 
 // migrate applies the schema and additive column migrations.
