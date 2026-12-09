@@ -49,7 +49,9 @@ func (c *XClient) mutate(op string, vars map[string]any) (map[string]any, error)
 // writeReplyError returns the failure in a write reply that holds errors and no
 // data, or nil. Codes 34 and 144 mean the id names nothing and give
 // ErrNotFound; any other code is an UpstreamError that keeps x.com's code, so
-// the server acts on it as on any other upstream error.
+// the server acts on it as on any other upstream error. An error x.com files
+// under the Permissions kind (code 37 for a feature the account lacks) carries
+// status 403, as on raw reads, so the caller gets 403 instead of 502.
 func writeReplyError(op string, payload map[string]any) error {
 	errs := asSlice(payload["errors"])
 	if len(errs) == 0 || HasData(payload["data"]) {
@@ -61,5 +63,9 @@ func writeReplyError(op string, payload map[string]any) error {
 	if isNum && (code == 34 || code == 144) {
 		return fmt.Errorf("%s: %w: %s", op, ErrNotFound, msg)
 	}
-	return &UpstreamError{Op: op, Status: http.StatusOK, Body: msg, Code: int(code), Msg: msg}
+	status := http.StatusOK
+	if asString(dig(first, "extensions", "kind")) == "Permissions" {
+		status = http.StatusForbidden
+	}
+	return &UpstreamError{Op: op, Status: status, Body: msg, Code: int(code), Msg: msg}
 }

@@ -81,6 +81,23 @@ func TestWritesAnswerOtherReplyErrorWith502(t *testing.T) {
 	}
 }
 
+// TestWritesAnswerPermissionErrorWith403 checks a write x.com refuses under the
+// Permissions kind (code 37, measured on bookmark folder writes for an account
+// without the feature) is a 403, as the same error is on raw reads, and leaves
+// the account enabled and unlocked: the account works, it lacks the feature.
+func TestWritesAnswerPermissionErrorWith403(t *testing.T) {
+	body := `{"data":{},"errors":[{"code":37,"extensions":{"code":37,"kind":"Permissions","name":"AuthorizationError"},"kind":"Permissions","message":"Authorization: User is not authorized"}]}`
+	for _, wr := range replyWrites {
+		status, s := sendReplyWrite(t, wr, body)
+		label := wr.method + " " + wr.url
+		if status != http.StatusForbidden {
+			t.Errorf("%s: status %d, want 403", label, status)
+		}
+		assertAccountUntouched(t, s)
+		assertNoLocks(t, s, label)
+	}
+}
+
 // TestWritesAcceptReplyWithDataAndErrors checks a reply that carries data is a
 // success even with errors: x.com answers a list update it carried out with
 // error 214 and the updated list (measured).
