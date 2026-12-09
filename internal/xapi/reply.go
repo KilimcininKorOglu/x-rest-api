@@ -1,0 +1,64 @@
+package xapi
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+)
+
+// ErrNotFound means x.com has no object with the requested id (it answered a
+// write with error 34 or 144 and no data); the server answers 404 and leaves
+// the account alone.
+var ErrNotFound = errors.New("not found")
+
+// HasData reports whether v holds any value other than empty objects, empty
+// lists, nulls and __typename tags. Unlike hasData it looks through nested
+// objects, so {"list":{"__typename":"List"}} holds no data.
+func HasData(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return false
+	case map[string]any:
+		for k, val := range t {
+			if k != "__typename" && HasData(val) {
+				return true
+			}
+		}
+		return false
+	case []any:
+		return slices.ContainsFunc(t, HasData)
+	}
+	return true
+}
+
+// mutate runs a write op. x.com answers a write it did not carry out with HTTP
+// 200, an errors list and no data (an id that names no tweet or list, or one it
+// cannot parse); mutate returns that as an error, so the caller never reports a
+// change that did not happen. A reply that carries data is a result even with
+// errors: list updates come back with error 214 and the updated list.
+func (c *XClient) mutate(op string, vars map[string]any) (map[string]any, error) {
+	payload, err := c.call(op, vars)
+	if err != nil {
+		return nil, err
+	}
+	return payload, writeReplyError(op, payload)
+}
+
+// writeReplyError returns the failure in a write reply that holds errors and no
+// data, or nil. Codes 34 and 144 mean the id names nothing and give
+// ErrNotFound; any other code is an UpstreamError that keeps x.com's code, so
+// the server acts on it as on any other upstream error.
+func writeReplyError(op string, payload map[string]any) error {
+	errs := asSlice(payload["errors"])
+	if len(errs) == 0 || HasData(payload["data"]) {
+		return nil
+	}
+	first := asMap(errs[0])
+	msg := asString(first["message"])
+	code, isNum := first["code"].(float64)
+	if isNum && (code == 34 || code == 144) {
+		return fmt.Errorf("%s: %w: %s", op, ErrNotFound, msg)
+	}
+	return &UpstreamError{Op: op, Status: http.StatusOK, Body: msg, Code: int(code), Msg: msg}
+}

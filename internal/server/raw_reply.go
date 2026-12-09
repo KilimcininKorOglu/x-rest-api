@@ -2,7 +2,6 @@ package server
 
 import (
 	"net/http"
-	"slices"
 
 	"x-rest-api/internal/xapi"
 )
@@ -30,7 +29,7 @@ func callRaw(c *xapi.XClient, op string, vars map[string]any, cursor string, cou
 // disables it, 336 refreshes the queryIds; other codes leave the account alone.
 func rawReplyError(op string, m map[string]any) error {
 	errs, _ := m["errors"].([]any)
-	if len(errs) == 0 || hasData(m["data"]) {
+	if len(errs) == 0 || xapi.HasData(m["data"]) {
 		return nil
 	}
 	first, _ := errs[0].(map[string]any)
@@ -42,23 +41,4 @@ func rawReplyError(op string, m map[string]any) error {
 		status = http.StatusForbidden
 	}
 	return &xapi.UpstreamError{Op: op, Status: status, Body: msg, Code: int(code), Msg: msg}
-}
-
-// hasData reports whether v holds any value other than empty objects, empty
-// lists, nulls and __typename tags.
-func hasData(v any) bool {
-	switch t := v.(type) {
-	case nil:
-		return false
-	case map[string]any:
-		for k, val := range t {
-			if k != "__typename" && hasData(val) {
-				return true
-			}
-		}
-		return false
-	case []any:
-		return slices.ContainsFunc(t, hasData)
-	}
-	return true
 }

@@ -62,13 +62,13 @@ func responseErr(payload map[string]any) string {
 
 // FavoriteTweet likes a tweet by id.
 func (c *XClient) FavoriteTweet(tweetID string) error {
-	_, err := c.call("FavoriteTweet", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("FavoriteTweet", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // CreateRetweet reposts a tweet by id and returns the new retweet's rest_id.
 func (c *XClient) CreateRetweet(tweetID string) (string, error) {
-	payload, err := c.call("CreateRetweet", map[string]any{"tweet_id": tweetID, "dark_request": false})
+	payload, err := c.mutate("CreateRetweet", map[string]any{"tweet_id": tweetID, "dark_request": false})
 	if err != nil {
 		return "", err
 	}
@@ -77,20 +77,20 @@ func (c *XClient) CreateRetweet(tweetID string) (string, error) {
 
 // DeleteTweet deletes a tweet by id.
 func (c *XClient) DeleteTweet(tweetID string) error {
-	_, err := c.call("DeleteTweet", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("DeleteTweet", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // UnfavoriteTweet removes a like from a tweet by id.
 func (c *XClient) UnfavoriteTweet(tweetID string) error {
-	_, err := c.call("UnfavoriteTweet", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("UnfavoriteTweet", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // DeleteRetweet removes a repost. The variable is source_tweet_id (the original
 // tweet's id), not the retweet's id.
 func (c *XClient) DeleteRetweet(sourceTweetID string) error {
-	_, err := c.call("DeleteRetweet", map[string]any{"source_tweet_id": sourceTweetID})
+	_, err := c.mutate("DeleteRetweet", map[string]any{"source_tweet_id": sourceTweetID})
 	return err
 }
 
@@ -124,26 +124,26 @@ func (c *XClient) UnhideReply(tweetID string) error {
 
 // CreateBookmark bookmarks a tweet by id.
 func (c *XClient) CreateBookmark(tweetID string) error {
-	_, err := c.call("CreateBookmark", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("CreateBookmark", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // DeleteBookmark removes a bookmark by tweet id.
 func (c *XClient) DeleteBookmark(tweetID string) error {
-	_, err := c.call("DeleteBookmark", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("DeleteBookmark", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // PinTweet pins one of the account's own tweets to its profile, replacing any
 // tweet pinned before.
 func (c *XClient) PinTweet(tweetID string) error {
-	_, err := c.call("PinTweet", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("PinTweet", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
 // UnpinTweet removes the tweet from the account's profile pin.
 func (c *XClient) UnpinTweet(tweetID string) error {
-	_, err := c.call("UnpinTweet", map[string]any{"tweet_id": tweetID})
+	_, err := c.mutate("UnpinTweet", map[string]any{"tweet_id": tweetID})
 	return err
 }
 
@@ -234,7 +234,7 @@ func (c *XClient) ScheduleTweet(text string, executeAt int64) (map[string]any, e
 
 // DeleteScheduledTweet cancels a scheduled tweet by its scheduled-tweet id.
 func (c *XClient) DeleteScheduledTweet(id string) error {
-	_, err := c.call("DeleteScheduledTweet", map[string]any{"scheduled_tweet_id": id})
+	_, err := c.mutate("DeleteScheduledTweet", map[string]any{"scheduled_tweet_id": id})
 	return err
 }
 
@@ -270,7 +270,7 @@ func (c *XClient) CreateList(name, description string, isPrivate bool) (string, 
 
 // DeleteList deletes a list by id.
 func (c *XClient) DeleteList(id string) error {
-	_, err := c.call("DeleteList", map[string]any{"listId": id})
+	_, err := c.mutate("DeleteList", map[string]any{"listId": id})
 	return err
 }
 
@@ -287,31 +287,31 @@ func (c *XClient) UpdateList(id string, name, description *string, isPrivate *bo
 	if isPrivate != nil {
 		vars["isPrivate"] = *isPrivate
 	}
-	_, err := c.call("UpdateList", vars)
+	_, err := c.mutate("UpdateList", vars)
 	return err
 }
 
 // ListAddMember adds a user to a list.
 func (c *XClient) ListAddMember(listID, userID string) error {
-	_, err := c.call("ListAddMember", map[string]any{"listId": listID, "userId": userID})
+	_, err := c.mutate("ListAddMember", map[string]any{"listId": listID, "userId": userID})
 	return err
 }
 
 // ListRemoveMember removes a user from a list.
 func (c *XClient) ListRemoveMember(listID, userID string) error {
-	_, err := c.call("ListRemoveMember", map[string]any{"listId": listID, "userId": userID})
+	_, err := c.mutate("ListRemoveMember", map[string]any{"listId": listID, "userId": userID})
 	return err
 }
 
 // MuteList mutes a list by id.
 func (c *XClient) MuteList(id string) error {
-	_, err := c.call("MuteList", map[string]any{"listId": id})
+	_, err := c.mutate("MuteList", map[string]any{"listId": id})
 	return err
 }
 
 // UnmuteList unmutes a list by id.
 func (c *XClient) UnmuteList(id string) error {
-	_, err := c.call("UnmuteList", map[string]any{"listId": id})
+	_, err := c.mutate("UnmuteList", map[string]any{"listId": id})
 	return err
 }
 
