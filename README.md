@@ -343,7 +343,13 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
   per-op locks (which operations each account is cooling down on). **Test cookies** runs
   one account-scoped read and reports the handle the cookies identify, so a dead
   cookie surfaces before a user request hits it. A real auth failure disables the
-  account; a transient error or a rate limit leaves it enabled.
+  account; a transient error or a rate limit leaves it enabled. Each account
+  sends through its own proxy (set when you add it, or with **Proxy** on its
+  row) or, when it has none, through the Settings proxy. Its API calls, media
+  uploads, the cookie check when it is added and the x.com home page loaded with
+  its cookies all go through that proxy. A proxy change applies on the
+  account's next request, with no restart. The panel shows only the scheme,
+  host and port of a proxy, never its user name or password.
 - **API keys** — create (shown at the top once, viewable later in the table),
   toggle, delete; set write permission and bound account.
 - **Request log** — every `/v1` request (method, path, status, upstream status, latency,
@@ -456,7 +462,7 @@ XAPI_LIVE_MANIFEST=1 go test -tags live -run TestLiveReads -count=1 -v ./interna
 
 Only against your own account or authorized targets. Rate-limit, keep counts
 modest. Datacenter IPs (a VPS) are the top flag signal; run from a residential IP
-or set a residential proxy in Settings.
+or set a residential proxy in Settings, or one per account on the Accounts page.
 
 ## Layout
 
