@@ -53,11 +53,11 @@ func (s *Session) mintGuestToken() (string, error) {
 		return "", err
 	}
 	req.Header = http.Header{
-		"authorization":     {"Bearer " + bearer},
-		"accept":            {"application/json"},
-		"user-agent":        {s.userAgent},
-		http.HeaderOrderKey: {"authorization", "accept", "user-agent"},
+		"authorization": {"Bearer " + bearer},
+		"accept":        {"application/json"},
+		"user-agent":    {s.userAgent},
 	}
+	s.setFetchHeaders(req)
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("guest: activate: %w", err)
@@ -81,14 +81,10 @@ func (s *Session) mintGuestToken() (string, error) {
 	return out.GuestToken, nil
 }
 
-// guestHeaders builds the logged-out header set: the public bearer plus the
-// guest token, and no cookie or CSRF pair.
+// guestHeaders builds the logged-out header set the x.com web client sets: the
+// public bearer plus the guest token, and no cookie or CSRF pair.
+// setFetchHeaders adds the headers Chrome adds itself and Chrome's order.
 func (s *Session) guestHeaders(tok string) http.Header {
-	order := []string{
-		"authorization", "x-guest-token", "x-twitter-active-user",
-		"x-twitter-client-language", "content-type", "accept",
-		"referer", "origin", "user-agent",
-	}
 	return http.Header{
 		"authorization":             {"Bearer " + bearer},
 		"x-guest-token":             {tok},
@@ -99,7 +95,6 @@ func (s *Session) guestHeaders(tok string) http.Header {
 		"referer":                   {"https://x.com/"},
 		"origin":                    {"https://x.com"},
 		"user-agent":                {s.userAgent},
-		http.HeaderOrderKey:         order,
 	}
 }
 
@@ -134,6 +129,7 @@ func (s *Session) doGuestCall(op string, variables map[string]any) (map[string]a
 		return nil, 0, err
 	}
 	req.Header = s.guestHeaders(tok)
+	s.setFetchHeaders(req)
 
 	resp, err := s.client.Do(req)
 	if err != nil {

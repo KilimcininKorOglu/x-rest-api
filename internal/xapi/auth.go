@@ -238,14 +238,10 @@ func (s *Session) cookie(a Account) string {
 	return fmt.Sprintf("auth_token=%s; ct0=%s", a.AuthToken, a.CT0)
 }
 
-// headers builds request headers for an account in a fixed, browser-like order.
+// headers builds the headers the x.com web client sets on an account request.
 // A non-empty txValue adds x-client-transaction-id (hardened ops need it).
+// XClient.do adds the headers Chrome adds itself and Chrome's header order.
 func (s *Session) headers(a Account, lang, txValue string) http.Header {
-	order := []string{
-		"authorization", "x-csrf-token", "x-twitter-active-user",
-		"x-twitter-auth-type", "x-twitter-client-language", "content-type",
-		"accept", "referer", "origin", "cookie", "user-agent",
-	}
 	h := http.Header{
 		"authorization":             {"Bearer " + bearer},
 		"x-csrf-token":              {a.CT0}, // double-submit: must equal the ct0 cookie
@@ -261,9 +257,7 @@ func (s *Session) headers(a Account, lang, txValue string) http.Header {
 	}
 	if txValue != "" {
 		h["x-client-transaction-id"] = []string{txValue}
-		order = append(order, "x-client-transaction-id")
 	}
-	h[http.HeaderOrderKey] = order
 	return h
 }
 

@@ -89,24 +89,30 @@ func (s *Session) fetchAccountHome() (string, error) {
 
 // fetchAsset loads a static client asset (a bundle or a chunk on abs.twimg.com).
 func (s *Session) fetchAsset(url string) (string, error) {
-	return s.getPage(url, "")
+	return s.get(s.do, url, assetHeaders(s.userAgent))
 }
 
-// getPage performs a browser-like GET through the page client and returns the
-// body.
+// getPage loads a page through the page client the way Chrome loads a page
+// typed into the address bar, and returns the body.
 func (s *Session) getPage(url, cookie string) (string, error) {
 	return s.getPageVia(s.do, url, cookie)
 }
 
-// getPageVia performs a browser-like GET through do and returns the body. A
-// non-2xx status is an error, so a block or error page is never parsed as the
-// web client.
+// getPageVia loads a page through do the way Chrome loads a page typed into the
+// address bar, and returns the body.
 func (s *Session) getPageVia(do func(*http.Request) (*http.Response, error), url, cookie string) (string, error) {
+	return s.get(do, url, s.navigationHeaders(cookie))
+}
+
+// get performs a GET with headers h through do and returns the body. A non-2xx
+// status is an error, so a block or error page is never parsed as the web
+// client.
+func (s *Session) get(do func(*http.Request) (*http.Response, error), url string, h http.Header) (string, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header = pageHeaders(s.userAgent, cookie)
+	req.Header = h
 	resp, err := do(req)
 	if err != nil {
 		return "", fmt.Errorf("GET %s: %w", url, err)
@@ -122,18 +128,13 @@ func (s *Session) getPageVia(do func(*http.Request) (*http.Response, error), url
 	return string(body), nil
 }
 
-// pageHeaders builds browser navigation headers in a fixed order. A non-empty
-// cookie adds the Cookie header.
-func pageHeaders(userAgent, cookie string) http.Header {
-	h := http.Header{
+// assetHeaders builds the headers of a client asset GET in a fixed order. An
+// asset GET carries no cookie.
+func assetHeaders(userAgent string) http.Header {
+	return http.Header{
 		"accept":            {"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"},
-		"accept-language":   {"en-US,en;q=0.9"},
+		"accept-language":   {acceptLanguage},
 		"user-agent":        {userAgent},
 		http.HeaderOrderKey: {"accept", "accept-language", "user-agent"},
 	}
-	if cookie != "" {
-		h["cookie"] = []string{cookie}
-		h[http.HeaderOrderKey] = append(h[http.HeaderOrderKey], "cookie")
-	}
-	return h
 }

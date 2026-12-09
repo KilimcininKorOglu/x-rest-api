@@ -90,12 +90,14 @@ func (e *TransportError) Error() string { return e.Err.Error() }
 
 func (e *TransportError) Unwrap() error { return e.Err }
 
-// do sends an account request through the account's own transport. A request
-// that gets no reply fails with a TransportError.
+// do sends an account request through the account's own transport, with the
+// headers Chrome adds to a fetch() of the x.com page. A request that gets no
+// reply fails with a TransportError.
 func (c *XClient) do(req *http.Request) (*http.Response, error) {
 	if c.httpErr != nil {
 		return nil, &TransportError{Err: c.httpErr}
 	}
+	c.sess.setFetchHeaders(req)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, &TransportError{Err: err}
