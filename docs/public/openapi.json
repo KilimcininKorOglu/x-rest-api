@@ -1796,6 +1796,14 @@
         },
         "type": "object"
       },
+      "sendDMBody": {
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "updateListBody": {
         "properties": {
           "description": {
@@ -4786,6 +4794,75 @@
           }
         ],
         "summary": "Direct message inbox (account-scoped)",
+        "tags": [
+          "Direct messages"
+        ]
+      }
+    },
+    "/v1/dm/users/{id}/messages": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sendDMBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DirectMessage"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a direct message to a user by numeric id; x.com opens the conversation when there is none. The account first asks x.com whether the user takes its messages: 403 when not (nothing is sent), 404 for an id with no account",
         "tags": [
           "Direct messages"
         ]

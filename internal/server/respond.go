@@ -188,7 +188,7 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, xapi.ErrUserNotFound), errors.Is(err, xapi.ErrNotFound):
 		writeError(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, xapi.ErrNoteRefused):
+	case errors.Is(err, xapi.ErrNoteRefused), errors.Is(err, xapi.ErrDMRefused):
 		writeError(w, http.StatusForbidden, err.Error())
 	case isUp:
 		writeError(w, upstreamStatus(up), err.Error())

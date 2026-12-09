@@ -1,6 +1,9 @@
 package xapi
 
-import "net/url"
+import (
+	"maps"
+	"net/url"
+)
 
 // Direct messages. These are REST v1.1 endpoints (not GraphQL), so they hardcode
 // the URL and send query/form params rather than a queryId. The inbox and a
@@ -109,15 +112,23 @@ func (c *XClient) DeleteConversation(id string) error {
 // the created message. conversationID is the inbox conversation id (for a 1:1 it
 // is "senderId-recipientId"). The reply carries the new message under event.message.
 func (c *XClient) SendDirectMessage(conversationID, text string) (*DirectMessage, error) {
+	target := map[string]any{"conversation_id": conversationID, "recipient_ids": false}
+	return c.postDM(target, DirectMessage{ConversationID: conversationID, Text: text})
+}
+
+// postDM posts text to dm/new2.json for target (a conversation or a recipient)
+// and returns the created message. known is what the caller already knows of
+// the message; it is returned when the reply shape is unexpected, so a
+// successful send is never reported as a parse failure.
+func (c *XClient) postDM(target map[string]any, known DirectMessage) (*DirectMessage, error) {
 	payload := map[string]any{
-		"conversation_id":     conversationID,
-		"recipient_ids":       false,
-		"text":                text,
+		"text":                known.Text,
 		"cards_platform":      "Web-12",
 		"include_cards":       1,
 		"include_quote_count": true,
 		"dm_users":            false,
 	}
+	maps.Copy(payload, target)
 	resp, err := c.callJSON("DMNew", dmNewURL, payload)
 	if err != nil {
 		return nil, err
@@ -125,9 +136,7 @@ func (c *XClient) SendDirectMessage(conversationID, text string) (*DirectMessage
 	if dm := parseDM(asMap(dig(resp, "event", "message"))); dm != nil {
 		return dm, nil
 	}
-	// Fall back to what we know when the reply shape is unexpected, so a successful
-	// send is never reported as a parse failure.
-	return &DirectMessage{ConversationID: conversationID, Text: text}, nil
+	return &known, nil
 }
 
 // buildInbox assembles an Inbox from a raw inbox state (initial or timeline).

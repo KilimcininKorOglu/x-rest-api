@@ -290,6 +290,7 @@ specific account):
 | `POST /v1/lists/{id}/subscribe`           | none                                                                             | subscribe to a list                                               |
 | `DELETE /v1/lists/{id}/subscribe`         | none                                                                             | unsubscribe from a list                                           |
 | `POST /v1/dm/conversations/{id}/messages` | `{"text": "..."}`                                                                | send a direct message into a conversation                         |
+| `POST /v1/dm/users/{id}/messages`         | `{"text": "..."}`                                                                | send a direct message to a user by numeric id; x.com opens the conversation when there is none; 403 when the user does not take the account's messages (nothing is sent), 404 for an id with no account |
 | `DELETE /v1/dm/conversations/{id}`        | none                                                                             | delete (leave) a DM conversation                                  |
 | `DELETE /v1/users/{handle}/follower`      | none                                                                             | remove a follower                                                 |
 | `POST /v1/account/username`               | `{"username": "..."}`                                                            | change your @username                                             |

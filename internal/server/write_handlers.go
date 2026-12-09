@@ -623,6 +623,17 @@ type sendDMBody struct {
 }
 
 func (s *Server) sendDM(w http.ResponseWriter, r *http.Request) {
+	s.postDM(w, r, (*xapi.XClient).SendDirectMessage)
+}
+
+// sendUserDM sends a direct message to the user with the numeric id in the path.
+func (s *Server) sendUserDM(w http.ResponseWriter, r *http.Request) {
+	s.postDM(w, r, (*xapi.XClient).SendDirectMessageToUser)
+}
+
+// postDM reads the {"text"} body, refuses a blank one with 400 before the key
+// check, and sends it to the path id through send.
+func (s *Server) postDM(w http.ResponseWriter, r *http.Request, send func(*xapi.XClient, string, string) (*xapi.DirectMessage, error)) {
 	var body sendDMBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
@@ -637,7 +648,7 @@ func (s *Server) sendDM(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	dm, err := cli.SendDirectMessage(chi.URLParam(r, "id"), body.Text)
+	dm, err := send(cli, chi.URLParam(r, "id"), body.Text)
 	s.pool.Observe(acct.ID, "DMNew", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "DMNew", err)

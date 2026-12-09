@@ -396,6 +396,7 @@ func (s *Server) v1Routes() []apiRoute {
 		}), s.dmConversation),
 		writeRoute(route("DELETE", "/v1/dm/conversations/{id}", "Delete (leave) a DM conversation", writeOK, nil), nil, 200, s.deleteConversation),
 		writeRoute(route("POST", "/v1/dm/conversations/{id}/messages", "Send a direct message", xapi.DirectMessage{}, nil), nil, 201, s.sendDM),
+		writeRoute(route("POST", "/v1/dm/users/{id}/messages", "Send a direct message to a user by numeric id; x.com opens the conversation when there is none. The account first asks x.com whether the user takes its messages: 403 when not (nothing is sent), 404 for an id with no account", xapi.DirectMessage{}, nil), sendDMBody{}, 201, numericID("user", s.sendUserDM)),
 		with(route("GET", "/v1/bookmarks/folders", "Bookmark folders (raw, account-scoped)", map[string]any{}, []openapi.Param{
 			rawCursorDoc,
 		}), s.bookmarkFolders),

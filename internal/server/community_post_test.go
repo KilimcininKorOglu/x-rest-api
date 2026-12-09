@@ -89,7 +89,7 @@ func TestCreateTweetCommunityUpstreamErrors(t *testing.T) {
 }
 
 // statusServer is writeIDServer with fake as x.com.
-func statusServer(t *testing.T, fake *statusFake) *Server {
+func statusServer(t *testing.T, fake tls_client.HttpClient) *Server {
 	t.Helper()
 	st := openPoolStore(t)
 	t.Cleanup(func() {
