@@ -230,6 +230,164 @@
         },
         "type": "object"
       },
+      "CalendarEvent": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarOccurrence"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CalendarLink": {
+        "properties": {
+          "account_email": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CalendarOccurrence": {
+        "properties": {
+          "all_day": {
+            "type": "boolean"
+          },
+          "attendees": {
+            "items": {
+              "$ref": "#/components/schemas/CallAttendee"
+            },
+            "type": "array"
+          },
+          "color": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "email_guests": {
+            "items": {
+              "$ref": "#/components/schemas/CallEmailGuest"
+            },
+            "type": "array"
+          },
+          "external": {
+            "$ref": "#/components/schemas/ExternalEventLinks"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "meeting_url": {
+            "type": "string"
+          },
+          "occurrence_start": {
+            "type": "integer"
+          },
+          "organizer": {
+            "$ref": "#/components/schemas/CallUser"
+          },
+          "reminder_minutes": {
+            "type": "integer"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/CallRoom"
+            },
+            "type": "array"
+          },
+          "rrule": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CallAttendee": {
+        "properties": {
+          "rsvp_status": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CallUser"
+          }
+        },
+        "type": "object"
+      },
+      "CallEmailGuest": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "rsvp_status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CallRoom": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "calendar_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CallUser": {
+        "properties": {
+          "blue": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile_image_url": {
+            "type": "string"
+          },
+          "rest_id": {
+            "type": "string"
+          },
+          "screen_name": {
+            "type": "string"
+          },
+          "verified_type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Card": {
         "properties": {
           "description": {
@@ -527,6 +685,26 @@
               }
             },
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "ExternalEventLinks": {
+        "properties": {
+          "external_id": {
+            "type": "string"
+          },
+          "html_link": {
+            "type": "string"
+          },
+          "join_uri": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3286,6 +3464,231 @@
         "summary": "A Broadcast's live stream status",
         "tags": [
           "Broadcasts"
+        ]
+      }
+    },
+    "/v1/calls": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CalendarEvent"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/calendars": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CalendarLink"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Google and Outlook calendars linked to the account's X Calls calendar (account-scoped)",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/people": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Text to search names and handles for.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "People to return, 1 to 50 (default 8); any other value is a 400.",
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CallUser"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Search the accounts the X Calls app offers to invite (account-scoped)",
+        "tags": [
+          "Calls"
         ]
       }
     },
@@ -12597,6 +13000,95 @@
           }
         ],
         "summary": "Block a user",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/{handle}/calls": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/CalendarEvent"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles",
         "tags": [
           "Users"
         ]

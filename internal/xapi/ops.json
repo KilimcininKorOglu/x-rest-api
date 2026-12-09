@@ -728,6 +728,40 @@
 			"responsive_web_enhance_cards_enabled": false
 		}
 	},
+	"scheduledCallsApiList": {
+		"queryId": "lVzo21lwpZ9fHac0k-G3tA",
+		"method": "GET",
+		"variables": {
+			"fromMin": "",
+			"toMin": ""
+		},
+		"features": {}
+	},
+	"scheduledCallsApiListUser": {
+		"queryId": "0Y0JBsOL48ag3KAqN7vNMQ",
+		"method": "GET",
+		"variables": {
+			"restId": "",
+			"fromMin": "",
+			"toMin": ""
+		},
+		"features": {}
+	},
+	"scheduledCallsApiSearchPeople": {
+		"queryId": "D0ENVjYgOK1cU6gmR3s10A",
+		"method": "GET",
+		"variables": {
+			"query": "",
+			"count": 8
+		},
+		"features": {}
+	},
+	"externalCalendarLinksList": {
+		"queryId": "F-WSJpE4grdoaZz_c14CHw",
+		"method": "GET",
+		"variables": {},
+		"features": {}
+	},
 	"TopicByRestId": {
 		"queryId": "4OUZZOonV2h60I0wdlQb_w",
 		"method": "GET",

@@ -36,6 +36,7 @@
 
 /* Metro line colours, one per operation family. */
 .line-trunk { --line: #232a36; }
+.line-calls { --line: #8a6d00; }
 .line-search { --line: #d0262f; }
 .line-compose { --line: #7a3e9d; }
 .line-groups { --line: #00804a; }

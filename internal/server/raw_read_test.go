@@ -139,6 +139,14 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{"trendId": "12"}},
 		{"/v1/trends/stories", "/v1/trends/stories?topic=News", "useStoryTopicQuery", (*Server).aiStories,
 			map[string]any{"rest_id": "News", "limit": float64(1)}},
+		{"/v1/calls", "/v1/calls?from=1796940000&to=1796943600", "scheduledCallsApiList", (*Server).getCalls,
+			map[string]any{"fromMin": "29949000", "toMin": "29949060"}},
+		{"/v1/users/{handle}/calls", "/v1/users/12/calls?from=1796940000&to=1796943600", "scheduledCallsApiListUser", (*Server).userCalls,
+			map[string]any{"restId": "12", "fromMin": "29949000", "toMin": "29949060"}},
+		{"/v1/calls/people", "/v1/calls/people?q=al", "scheduledCallsApiSearchPeople", (*Server).callPeople,
+			map[string]any{"query": "al", "count": float64(1)}},
+		{"/v1/calls/calendars", "/v1/calls/calendars", "externalCalendarLinksList", (*Server).calendarLinks,
+			map[string]any{}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}

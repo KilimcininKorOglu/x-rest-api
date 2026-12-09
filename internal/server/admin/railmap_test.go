@@ -43,6 +43,9 @@ func TestOpFamily(t *testing.T) {
 		"ConversationControlChange":     "tweets",
 		"ConversationControlDelete":     "tweets",
 		"AudioSpaceById":                "other",
+		"scheduledCallsApiSearchPeople": "calls",
+		"scheduledCallsApiList":         "calls",
+		"externalCalendarLinksList":     "calls",
 	}
 	for op, want := range cases {
 		if got := opFamily(op).key; got != want {

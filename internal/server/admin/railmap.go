@@ -55,6 +55,7 @@ type family struct {
 // name holds several words (ListLatestTweetsTimeline) lands in the family its
 // subject belongs to rather than in the one its suffix names.
 var families = []family{
+	{key: "calls", name: "Calls", prefix: []string{"scheduledcalls", "externalcalendar"}},
 	{key: "search", name: "Search", contains: []string{"search"}},
 	{key: "compose", name: "Compose", prefix: []string{"dm"}, contains: []string{"grok", "draft", "scheduled"}},
 	{key: "groups", name: "Lists & communities", contains: []string{"list", "communit", "moderat", "membersslice"}},

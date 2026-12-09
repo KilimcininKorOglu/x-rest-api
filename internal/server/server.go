@@ -505,6 +505,10 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("PATCH", "/v1/scheduled/{id}", "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet", writeOK, nil), scheduleTweetBody{}, 200, numericID("scheduled tweet", s.editScheduled)),
 		writeRoute(route("DELETE", "/v1/scheduled/{id}", "Cancel a scheduled tweet", writeOK, nil), nil, 200, numericID("scheduled tweet", s.deleteScheduled)),
 		writeRoute(route("POST", "/v1/grok/chat", "Chat with Grok (account-scoped)", xapi.GrokChatResponse{}, nil), grokChatBody{}, 200, s.grokChat),
+		with(route("GET", "/v1/calls", "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent", []xapi.CalendarEvent{}, callWindowParams), s.getCalls),
+		with(route("GET", "/v1/users/{handle}/calls", "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles", []xapi.CalendarEvent{}, callWindowParams), s.userCalls),
+		with(route("GET", "/v1/calls/people", "Search the accounts the X Calls app offers to invite (account-scoped)", []xapi.CallUser{}, callPeopleParams), s.callPeople),
+		with(route("GET", "/v1/calls/calendars", "Google and Outlook calendars linked to the account's X Calls calendar (account-scoped)", []xapi.CalendarLink{}, rawOnlyParams), s.calendarLinks),
 	}
 	return rs
 }
