@@ -56,7 +56,9 @@ Then open `http://localhost:8430/admin`:
 - **Bans auto-disable.** When x.com reports bad/expired cookies or access denied
   (error code 32/326, or 88 with budget left, or 403 "OK"), the account is turned
   off (`enabled=0`) with the reason shown in `/admin`; re-enable it after fixing
-  the cookies. A stale-features error (code 336) triggers a queryId refresh.
+  the cookies. A suspended account (error code 64) is turned off the same way,
+  with a reason that starts with "suspended by x.com". A stale-features error
+  (code 336) triggers a queryId refresh.
 - **Daily cap.** A per-account request cap (`daily_request_limit` in Settings,
   0 = unlimited) benches an account for the rest of the UTC day once it serves
   that many reads, spreading load and lowering the flag risk.
