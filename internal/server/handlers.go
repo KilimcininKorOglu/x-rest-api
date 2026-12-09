@@ -756,9 +756,15 @@ func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 }
 
 // listInfo returns a list's metadata (ListByRestId): name, description and
-// member/subscriber counts. An id x.com has no list for is a 404.
+// member/subscriber counts. An id x.com has no list for is a 404. The id is
+// checked before any account is picked, because x.com answers a non-numeric or
+// out-of-range id with no data, which would otherwise surface as a 502.
 func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
+	if !validID(id) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("list id must be a numeric id; %q is not one", id))
+		return
+	}
 	s.serveRead(w, r, false, "ListByRestId", func(c *xapi.XClient) (any, string, error) {
 		if rawParam(r) {
 			return rawByVars(c, "ListByRestId", map[string]any{"listId": id}, "", 0)

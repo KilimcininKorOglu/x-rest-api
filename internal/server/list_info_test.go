@@ -64,3 +64,18 @@ func TestListInfoUnknownID(t *testing.T) {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
+
+// TestListInfoRefusesBadID checks an id x.com cannot read (not a digit run, or
+// past int64) is a 400 on both branches and never reaches x.com.
+func TestListInfoRefusesBadID(t *testing.T) {
+	bad := []string{"abc", "12a", "-5", "%2B12", "%00", "9223372036854775808", "99999999999999999999"}
+	for _, id := range bad {
+		for _, suffix := range []string{"", "?raw=true"} {
+			rec := &opRecorder{t: t, body: listBody}
+			w := serveListInfo(t, rec, "/v1/lists/"+id+suffix)
+			if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+				t.Errorf("%s%s: status %d ops %v; want 400 and no x.com call", id, suffix, w.Code, rec.ops)
+			}
+		}
+	}
+}
