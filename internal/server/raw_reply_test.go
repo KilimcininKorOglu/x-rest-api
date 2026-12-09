@@ -64,6 +64,43 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 	}
 }
 
+// TestTypedReplyWithoutDataIsAnError checks a typed (parsed) read answers an
+// x.com reply that carries errors and no data the way the raw read does: 403
+// for a Permissions error, 404 for code 34, 502 for any other error, and a
+// locked account (326) is disabled. Before, the parser read such a reply as an
+// empty list and the route answered 200 (measured live on the folder read of an
+// account without bookmark folders). A reply with no errors stays a 200.
+func TestTypedReplyWithoutDataIsAnError(t *testing.T) {
+	folderDenied := `{"data":{},"errors":[{"message":"Authorization: User is not authorized to use bookmark collections.","code":37,"extensions":{"code":37,"kind":"Permissions","name":"AuthorizationError"}}]}`
+	missing := `{"data":{},"errors":[{"message":"Sorry, that page does not exist","code":34}]}`
+	cases := []struct {
+		name, body, url string
+		status          int
+		disabled        bool
+	}{
+		{"permission", folderDenied, "/v1/bookmarks/folders/40", http.StatusForbidden, false},
+		{"not found", missing, "/v1/bookmarks", http.StatusNotFound, false},
+		{"no data", timelineFailedBody, "/v1/bookmarks", http.StatusBadGateway, false},
+		{"locked account", lockedBody, "/v1/bookmarks", http.StatusBadGateway, true},
+		{"empty", `{"data":{}}`, "/v1/bookmarks", http.StatusOK, false},
+	}
+	for _, tc := range cases {
+		rec := &opRecorder{t: t, body: tc.body}
+		s := rawServer(t, rec)
+		router := chi.NewRouter()
+		router.Get("/v1/bookmarks", s.bookmarks)
+		router.Get("/v1/bookmarks/folders/{id}", s.bookmarkFolderTweets)
+		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+		req.Header.Set("X-Account", "alice")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != tc.status {
+			t.Errorf("%s: status %d body %s; want %d", tc.name, w.Code, w.Body.String(), tc.status)
+		}
+		checkAccountState(t, s, tc.name, tc.disabled)
+	}
+}
+
 // checkAccountState asserts alice holds no lock and is disabled only when
 // wantDisabled is set.
 func checkAccountState(t *testing.T, s *Server, name string, wantDisabled bool) {

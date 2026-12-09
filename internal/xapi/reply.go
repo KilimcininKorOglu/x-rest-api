@@ -35,24 +35,23 @@ func HasData(v any) bool {
 
 // mutate runs a write op. x.com answers a write it did not carry out with HTTP
 // 200, an errors list and no data (an id that names no tweet or list, or one it
-// cannot parse); mutate returns that as an error, so the caller never reports a
-// change that did not happen. A reply that carries data is a result even with
-// errors: list updates come back with error 214 and the updated list.
+// cannot parse); call returns that as an error (dataLessReplyError), so the
+// caller never reports a change that did not happen. A reply that carries data
+// is a result even with errors: list updates come back with error 214 and the
+// updated list.
 func (c *XClient) mutate(op string, vars map[string]any) (map[string]any, error) {
-	payload, err := c.call(op, vars)
-	if err != nil {
-		return nil, err
-	}
-	return payload, writeReplyError(op, payload)
+	return c.call(op, vars)
 }
 
-// writeReplyError returns the failure in a write reply that holds errors and no
-// data, or nil. Codes 34 and 144 mean the id names nothing and give
-// ErrNotFound; any other code is an UpstreamError that keeps x.com's code, so
-// the server acts on it as on any other upstream error. An error x.com files
-// under the Permissions kind (code 37 for a feature the account lacks) carries
-// status 403, as on raw reads, so the caller gets 403 instead of 502.
-func writeReplyError(op string, payload map[string]any) error {
+// dataLessReplyError returns the failure in a GraphQL reply that holds errors
+// and no data, or nil. It applies to reads and writes alike: a parsed read
+// would otherwise take such a reply for an empty result and answer 200. Codes
+// 34 and 144 mean the id names nothing and give ErrNotFound; any other code is
+// an UpstreamError that keeps x.com's code, so the server acts on it as on any
+// other upstream error (326 disables the account). An error x.com files under
+// the Permissions kind (code 37 for a feature the account lacks) carries status
+// 403, so the caller gets 403 instead of 502.
+func dataLessReplyError(op string, payload map[string]any) error {
 	errs := asSlice(payload["errors"])
 	if len(errs) == 0 || HasData(payload["data"]) {
 		return nil

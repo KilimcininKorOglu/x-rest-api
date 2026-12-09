@@ -356,9 +356,10 @@ func rawForUser(c *xapi.XClient, op, handle string, vars func(uid string) map[st
 	return rawByVars(c, op, vars(uid), cursor, count)
 }
 
-// rawByVars serves the ?raw=true passthrough for an op with fixed variables.
+// rawByVars serves the ?raw=true passthrough for an op with fixed variables. A
+// reply with errors and no data comes back from CallRaw as an error, never a 200.
 func rawByVars(c *xapi.XClient, op string, vars map[string]any, cursor string, count int) (any, string, error) {
-	m, err := callRaw(c, op, vars, cursor, count)
+	m, err := c.CallRaw(op, vars, cursor, count)
 	return m, "", err
 }
 

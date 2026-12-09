@@ -64,15 +64,40 @@ func TestDecodeGraphQLReportsATimedOutReply(t *testing.T) {
 }
 
 // TestDecodeGraphQLKeepsOtherReplies checks the replies that are not a timeout
-// keep today's meaning: a partial result keeps its data, and a missing tweet, a
-// refused read or an empty result stay a plain payload for the caller to read.
+// and not errors without data stay a payload: a partial result keeps its data,
+// and an empty result with no errors is left for the caller to read.
 func TestDecodeGraphQLKeepsOtherReplies(t *testing.T) {
-	for name, body := range map[string]string{
-		"partial data": partialReply, "missing": missingReply, "denied": deniedReply, "empty": emptyReply,
-	} {
+	for name, body := range map[string]string{"partial data": partialReply, "empty": emptyReply} {
 		payload, err := decode200(t, body)
 		if err != nil || payload == nil {
 			t.Errorf("%s: got payload %v, err %v; want the payload and no error", name, payload, err)
+		}
+	}
+}
+
+// TestDecodeGraphQLRefusesDataLessReplies checks a 200 reply with errors and no
+// data is an error for every op, so a parsed read never takes it for an empty
+// result: code 144 is ErrNotFound, a Permissions error is a 403 UpstreamError,
+// and any other error is an UpstreamError that keeps status 200 (the server
+// answers 502) and x.com's code.
+func TestDecodeGraphQLRefusesDataLessReplies(t *testing.T) {
+	if _, err := decode200(t, missingReply); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing: got %v; want ErrNotFound", err)
+	}
+	permission := `{"data":{},"errors":[{"code":37,"message":"Authorization: User is not authorized to use bookmark collections.","extensions":{"kind":"Permissions"}}]}`
+	cases := map[string]struct {
+		body         string
+		status, code int
+	}{
+		"denied":     {deniedReply, http.StatusOK, 0},
+		"permission": {permission, http.StatusForbidden, 37},
+		"locked":     {`{"data":{},"errors":[{"code":326,"message":"locked"}]}`, http.StatusOK, 326},
+	}
+	for name, c := range cases {
+		payload, err := decode200(t, c.body)
+		up, ok := errors.AsType[*UpstreamError](err)
+		if !ok || payload != nil || up.Status != c.status || up.Code != c.code {
+			t.Errorf("%s: got payload %v, err %v; want an UpstreamError with status %d code %d", name, payload, err, c.status, c.code)
 		}
 	}
 }

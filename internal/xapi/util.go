@@ -75,7 +75,8 @@ func parseXErrors(body []byte) (int, string) {
 // replyError returns the failure x.com reported inside a 2xx GraphQL reply, or
 // nil when the reply is a result (full, partial or empty). A transient error gets
 // Code -1, the class the pool retries on another account; a refused search gets
-// Refused, which cools the account for the op.
+// Refused, which cools the account for the op; a search page that still holds a
+// timeline is a result; any other errors with no data are dataLessReplyError's.
 func replyError(op string, status int, body []byte, payload map[string]any) error {
 	if msg, busy := transientReplyError(payload); busy {
 		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Code: -1, Msg: msg}
@@ -86,7 +87,10 @@ func replyError(op string, status int, body []byte, payload map[string]any) erro
 	if msg, refused := searchRefused(payload); refused {
 		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Msg: msg, Refused: true}
 	}
-	return nil
+	if searchPageFilled(payload) {
+		return nil
+	}
+	return dataLessReplyError(op, payload)
 }
 
 // searchInvalid reports a search x.com rejected as the caller's mistake: a 2xx
