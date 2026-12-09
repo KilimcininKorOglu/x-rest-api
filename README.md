@@ -86,6 +86,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/reposts`                 | a user's reposts                                                                  |
 | `/v1/users/{handle}/media`                   | media posts                                                                       |
 | `/v1/users/{handle}/highlights`              | highlights                                                                        |
+| `/v1/users/{handle}/article-tweets`          | posts that carry a user's long-form Articles (the profile's Articles tab)         |
 | `/v1/users/{handle}/likes`                   | a user's liked tweets                                                             |
 | `/v1/users/{handle}/mentions`                | tweets mentioning a user                                                          |
 | `/v1/users/{handle}/articles`                | your own long-form Articles; `?lifecycle=Published\|Draft` (account-scoped)       |

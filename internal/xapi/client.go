@@ -624,6 +624,13 @@ func (c *XClient) UserHighlights(handle string, count int, cursor string) ([]Twe
 	return c.userTimeline("UserHighlightsTweets", handle, count, cursor)
 }
 
+// UserArticleTweets returns the posts on a user's profile Articles tab: the
+// tweets that carry the user's long-form Articles, each in Tweet.Article. It
+// works for any user, unlike Articles, which reads only the signed-in account's.
+func (c *XClient) UserArticleTweets(handle string, count int, cursor string) ([]Tweet, string, error) {
+	return c.userTimeline("UserArticlesTweets", handle, count, cursor)
+}
+
 // Likes returns a user's liked tweets.
 func (c *XClient) Likes(handle string, count int, cursor string) ([]Tweet, string, error) {
 	return c.userTimeline("Likes", handle, count, cursor)

@@ -242,6 +242,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/users/{handle}/reposts", "A user's reposts", s.readTweets("handle", "UserRepostsTimeline", (*xapi.XClient).UserReposts)),
 		list("/v1/users/{handle}/media", "A user's media posts", s.readTweets("handle", "UserMedia", (*xapi.XClient).UserMedia)),
 		list("/v1/users/{handle}/highlights", "A user's highlights", s.readTweets("handle", "UserHighlightsTweets", (*xapi.XClient).UserHighlights)),
+		list("/v1/users/{handle}/article-tweets", "A user's posts that carry long-form Articles (the profile's Articles tab), for any user", s.readTweets("handle", "UserArticlesTweets", (*xapi.XClient).UserArticleTweets)),
 		list("/v1/users/{handle}/likes", "A user's liked posts", s.readTweets("handle", "Likes", (*xapi.XClient).Likes)),
 		list("/v1/users/{handle}/mentions", "Tweets mentioning a user", s.userMentions),
 		with(route("GET", "/v1/users/{handle}/articles", "Your own long-form Articles (account-scoped)", []xapi.Article{}, append([]openapi.Param{
