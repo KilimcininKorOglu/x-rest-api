@@ -6,6 +6,7 @@
 <section id="add" class="panel" aria-labelledby="add-h">
   <h2 id="add-h">Add account</h2>
   <p class="hint">Paste the two cookies of a signed-in x.com session. x.com is asked which account they belong to, and its handle becomes the account's name.</p>
+  <p class="hint">x.com refuses a user name and password sign-in from this server, so the panel takes the cookies of a browser session. Sign in to x.com in a browser and open its developer tools (F12). Open Application in Chrome or Edge, or Storage in Firefox. Under Cookies, select https://x.com and copy the values of auth_token and ct0.</p>
   <form method="post" action="/admin/accounts" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="fields">

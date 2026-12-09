@@ -143,6 +143,25 @@ func TestAccountProxyRejectsUnknownAccount(t *testing.T) {
 	}
 }
 
+// TestAddAccountFormExplainsCookieCopy checks the add form tells where a
+// browser keeps the two cookies, because x.com refuses a password sign-in
+// from the server and the cookies are the only way to add an account.
+func TestAddAccountFormExplainsCookieCopy(t *testing.T) {
+	st, _ := signedInStore(t)
+	body := get(New(st, nil, nil, nil), "/accounts", &http.Cookie{Name: sessionCookie, Value: sessionA}, nil).Body.String()
+	start := strings.Index(body, `<section id="add"`)
+	end := strings.Index(body[max(start, 0):], "</section>")
+	if start < 0 || end < 0 {
+		t.Fatal("accounts page has no add section")
+	}
+	add := body[start : start+end]
+	for _, want := range []string{"developer tools", "Cookies", "https://x.com", "auth_token and ct0", "password"} {
+		if !strings.Contains(add, want) {
+			t.Errorf("add form help lacks %q", want)
+		}
+	}
+}
+
 // TestAccountsPageHidesProxyPassword checks the accounts page names the
 // account's proxy host but never its user name or password.
 func TestAccountsPageHidesProxyPassword(t *testing.T) {
