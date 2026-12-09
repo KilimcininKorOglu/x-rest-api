@@ -4,6 +4,7 @@ package xapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -65,6 +66,25 @@ func (s *liveSmoke) report(name string, n int, err error) {
 	}
 	s.ok++
 	s.t.Logf("  ok   %-24s n=%d", name, n)
+}
+
+// timelineEntries counts the entries of every timeline instruction in a raw reply.
+func timelineEntries(raw map[string]any) int {
+	n := 0
+	for _, in := range findInstructions(raw) {
+		n += len(asSlice(asMap(in)["entries"]))
+	}
+	return n
+}
+
+// rawTimelineError turns a raw timeline reply with no entries and an errors list
+// into an error, so a refused timeline is reported as a failure.
+func rawTimelineError(raw map[string]any) error {
+	errs := asSlice(raw["errors"])
+	if timelineEntries(raw) > 0 || len(errs) == 0 {
+		return nil
+	}
+	return fmt.Errorf("no entries, x.com error: %s", asString(asMap(errs[0])["message"]))
 }
 
 // tweets and users adapt the two paginated return shapes onto report.
@@ -210,8 +230,11 @@ func TestLiveReadsAccountScoped(t *testing.T) {
 	notif, err := s.c.CallRaw("NotificationsTimeline", map[string]any{}, "", 5)
 	s.report("Notifications", len(notif), err)
 	trends, err := s.c.CallRaw("GenericTimelineById",
-		map[string]any{"timelineId": "VGltZWxpbmU6DAC2CwABAAAACHRyZW5kaW5nAAA"}, "", 5)
-	s.report("Trends", len(trends), err)
+		map[string]any{"timelineId": "VGltZWxpbmU6DAC2CwABAAAACHRyZW5kaW5nAAA="}, "", 5)
+	if err == nil {
+		err = rawTimelineError(trends)
+	}
+	s.report("Trends", timelineEntries(trends), err)
 	folders, err := s.c.CallRaw("BookmarkFoldersSlice", map[string]any{}, "", 0)
 	s.report("BookmarkFolders", len(folders), err)
 	s.bookmarkFolderTweets(folders, err)

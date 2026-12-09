@@ -769,12 +769,14 @@ func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// trendTimelineIDs maps a trend category to x.com's base64 timeline id.
+// trendTimelineIDs maps a trend category to x.com's base64 timeline id, as the
+// ExplorePage reply lists it (explore_page.body.timelines[].timeline.id). The
+// padding is part of the id: without it x.com answers "Internal server error".
 var trendTimelineIDs = map[string]string{
-	"trending":      "VGltZWxpbmU6DAC2CwABAAAACHRyZW5kaW5nAAA",
-	"news":          "VGltZWxpbmU6DAC2CwABAAAABG5ld3MAAA",
+	"trending":      "VGltZWxpbmU6DAC2CwABAAAACHRyZW5kaW5nAAA=",
+	"news":          "VGltZWxpbmU6DAC2CwABAAAABG5ld3MAAA==",
 	"sport":         "VGltZWxpbmU6DAC2CwABAAAABnNwb3J0cwAA",
-	"entertainment": "VGltZWxpbmU6DAC2CwABAAAADWVudGVydGFpbm1lbnQAAA",
+	"entertainment": "VGltZWxpbmU6DAC2CwABAAAADWVudGVydGFpbm1lbnQAAA==",
 }
 
 // trends returns the raw GenericTimelineById result for a category (default
