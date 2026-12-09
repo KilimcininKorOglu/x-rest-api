@@ -84,6 +84,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}/replies`                 | posts + replies                                                                   |
 | `/v1/users/{handle}/replies-only`            | replies only (no standalone posts)                                                |
 | `/v1/users/{handle}/reposts`                 | a user's reposts                                                                  |
+| `/v1/users/{handle}/posts-only`              | a user's own posts without reposts; `?sort=popular` for most-liked first          |
 | `/v1/users/{handle}/media`                   | media posts                                                                       |
 | `/v1/users/{handle}/highlights`              | highlights                                                                        |
 | `/v1/users/{handle}/article-tweets`          | posts that carry a user's long-form Articles (the profile's Articles tab)         |

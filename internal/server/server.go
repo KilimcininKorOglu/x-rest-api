@@ -140,6 +140,11 @@ var sortParams = []openapi.Param{
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
 }
 
+// postsOnlyParams documents ?sort= on the posts-only route plus the list params.
+var postsOnlyParams = append([]openapi.Param{
+	{Name: "sort", In: "query", Type: "string", Desc: "popular for x.com's popular order, most-liked posts first (x.com ranks them; like counts are not strictly descending across pages); leave out for the newest first. Any other value is refused with 400."},
+}, countParams...)
+
 // idsParams documents the ?ids= query on batch-lookup endpoints.
 var idsParams = []openapi.Param{
 	{Name: "ids", In: "query", Type: "string", Required: true, Desc: "Comma-separated numeric ids (max 100)."},
@@ -240,6 +245,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/users/{handle}/replies", "A user's posts and replies", s.readTweets("handle", "UserTweetsAndReplies", (*xapi.XClient).UserReplies)),
 		list("/v1/users/{handle}/replies-only", "A user's replies only", s.readTweets("handle", "UserRepliesTimeline", (*xapi.XClient).UserRepliesOnly)),
 		list("/v1/users/{handle}/reposts", "A user's reposts", s.readTweets("handle", "UserRepostsTimeline", (*xapi.XClient).UserReposts)),
+		with(route("GET", "/v1/users/{handle}/posts-only", "A user's own posts without reposts, newest first or most-liked first", tweets, postsOnlyParams), s.userOriginals),
 		list("/v1/users/{handle}/media", "A user's media posts", s.readTweets("handle", "UserMedia", (*xapi.XClient).UserMedia)),
 		list("/v1/users/{handle}/highlights", "A user's highlights", s.readTweets("handle", "UserHighlightsTweets", (*xapi.XClient).UserHighlights)),
 		list("/v1/users/{handle}/article-tweets", "A user's posts that carry long-form Articles (the profile's Articles tab), for any user", s.readTweets("handle", "UserArticlesTweets", (*xapi.XClient).UserArticleTweets)),

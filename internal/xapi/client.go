@@ -616,6 +616,27 @@ func (c *XClient) UserReposts(handle string, count int, cursor string) ([]Tweet,
 	return c.userTimeline("UserRepostsTimeline", handle, count, cursor)
 }
 
+// UserOriginals returns a user's own posts without their reposts (the
+// profile's "posts_only" view). popular asks x.com for the most-liked order.
+func (c *XClient) UserOriginals(handle string, popular bool, count int, cursor string) ([]Tweet, string, error) {
+	uid, err := c.resolveUID(handle)
+	if err != nil {
+		return nil, "", err
+	}
+	return paginate(c, "UserOriginalsTimeline", OriginalsVars(uid, popular), parseTimelineTweets, tweetKey, count, cursor)
+}
+
+// OriginalsVars builds the UserOriginalsTimeline variables for user uid. The
+// x.com client sends sortByMostLiked only for the popular order, so the latest
+// order leaves it out.
+func OriginalsVars(uid string, popular bool) map[string]any {
+	vars := map[string]any{"userId": uid}
+	if popular {
+		vars["sortByMostLiked"] = true
+	}
+	return vars
+}
+
 func (c *XClient) UserMedia(handle string, count int, cursor string) ([]Tweet, string, error) {
 	return c.userTimeline("UserMedia", handle, count, cursor)
 }

@@ -112,6 +112,8 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{"rootTweetId": "30"}},
 		{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "UserArticlesTweets", articleTweets,
 			map[string]any{"userId": "12", "includePromotedContent": true}},
+		{"/v1/users/{handle}/posts-only", "/v1/users/12/posts-only", "UserOriginalsTimeline", (*Server).userOriginals,
+			map[string]any{"userId": "12", "includePromotedContent": true, "withQuickPromoteEligibilityTweetFields": true}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}

@@ -695,6 +695,38 @@ func (s *Server) userAbout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// userOriginals serves a user's own posts without reposts. ?sort=popular asks
+// x.com for the most-liked order; any other non-empty sort is refused before
+// x.com is asked.
+func (s *Server) userOriginals(w http.ResponseWriter, r *http.Request) {
+	popular, ok := popularSort(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "sort must be popular or left out")
+		return
+	}
+	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
+	s.serveRead(w, r, false, "UserOriginalsTimeline", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawForUser(c, "UserOriginalsTimeline", handle, func(uid string) map[string]any {
+				return xapi.OriginalsVars(uid, popular)
+			}, cursor, count)
+		}
+		return asRead(c.UserOriginals(handle, popular, count, cursor))
+	})
+}
+
+// popularSort reads ?sort= on the posts-only route: popular is true for
+// "popular", and ok is false for any other non-empty value.
+func popularSort(r *http.Request) (popular, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("sort"))) {
+	case "":
+		return false, true
+	case "popular":
+		return true, true
+	}
+	return false, false
+}
+
 // sortMode maps ?sort=relevance|recency|likes to x.com's rankingMode, "" for the
 // op default.
 func sortMode(r *http.Request) string {

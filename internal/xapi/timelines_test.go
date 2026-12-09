@@ -384,7 +384,7 @@ func TestOpsEmbedded(t *testing.T) {
 		"UserByScreenName", "UserTweets", "UserTweetsAndReplies", "UserMedia",
 		"UserHighlightsTweets", "TweetDetail", "SearchTimeline", "Retweeters",
 		"Followers", "Following", "ListLatestTweetsTimeline", "CommunityTweetsTimeline",
-		"Bookmarks", "HomeTimeline", "UserArticlesTweets",
+		"Bookmarks", "HomeTimeline", "UserArticlesTweets", "UserOriginalsTimeline",
 	}
 	for _, op := range wired {
 		if _, err := spec(op); err != nil {
