@@ -2,7 +2,7 @@ package xapi
 
 // Runtime generator for the x-client-transaction-id header. x.com
 // enforces this header only on hardened ops (search here). It is derived from the
-// home page's twitter-site-verification key plus the loading-x-anim SVG frames,
+// web client page's twitter-site-verification key plus the loading-x-anim SVG frames,
 // so it needs no headless browser. The animation key is built on first use and
 // rebuilt when x.com refuses an id made from it (404); the id is keyed to each
 // request's method+path.
@@ -10,7 +10,6 @@ package xapi
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -85,9 +84,8 @@ func (g *txGen) TransactionID(method, path string) (string, int, error) {
 }
 
 // ensure returns the current key, building it unless it is built already. A
-// failed build is returned without a new attempt until txRetryAfter has passed.
-// A failure that sent no request (no account to load the home page yet) starts
-// no wait, so the first account added is used at once.
+// failed build is returned without a new attempt until txRetryAfter has passed,
+// so a failing page is not loaded again on every request.
 func (g *txGen) ensure() (*txKey, int, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -105,10 +103,8 @@ func (g *txGen) ensure() (*txKey, int, error) {
 		return g.key, g.gen, nil
 	}
 	g.lastErr = err
-	if !errors.Is(err, errNoHomeAccount) {
-		g.retryAt = g.now().Add(txRetryAfter)
-		log.Printf("tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
-	}
+	g.retryAt = g.now().Add(txRetryAfter)
+	log.Printf("tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
 	return nil, 0, err
 }
 

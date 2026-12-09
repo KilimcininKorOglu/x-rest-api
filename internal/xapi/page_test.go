@@ -71,10 +71,35 @@ func TestGetPageReturnsBody(t *testing.T) {
 // it references the responsive-web client bundles.
 const loggedInHome = `<html><script src="https://abs.twimg.com/responsive-web/client-web/main.abc123.js"></script></html>`
 
-// TestFetchHomeSendsAccountCookie checks the home request carries the account's
-// auth_token and ct0, because x.com serves the web client only to a logged-in
-// browser.
-func TestFetchHomeSendsAccountCookie(t *testing.T) {
+// loggedOutPage is the page x.com serves a request it does not give the web
+// client: it references only the logged-out client.
+const loggedOutPage = `<html><script src="https://abs.twimg.com/x-web/x-web/entry-client-logged-out-abc.js"></script></html>`
+
+// respondByURL answers each page GET with the status and body listed for its
+// URL, and 404 for any other URL.
+func respondByURL(pages map[string]struct {
+	status int
+	body   string
+}) func(*http.Request) (*http.Response, error) {
+	return func(r *http.Request) (*http.Response, error) {
+		p, ok := pages[r.URL.String()]
+		if !ok {
+			p.status = 404
+		}
+		return &http.Response{StatusCode: p.status, Body: stubBody{strings.NewReader(p.body), nil}}, nil
+	}
+}
+
+// requestCookie returns the Cookie header values of r under both the lowercase
+// key fhttp sets and the canonical key.
+func requestCookie(r *http.Request) []string {
+	return append(r.Header["cookie"], r.Header.Values("Cookie")...)
+}
+
+// TestFetchHomeReadsJFWithoutCookie checks the web client page comes from
+// x.com/i/jf/ with no cookie, and that x.com/home is not loaded when jf serves
+// the web client, so no account cookie leaves for a page load.
+func TestFetchHomeReadsJFWithoutCookie(t *testing.T) {
 	s, seen := pageSession(respondWith(200, loggedInHome, nil))
 	s.SetHomeAccount(func() (Account, error) {
 		return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
@@ -82,6 +107,78 @@ func TestFetchHomeSendsAccountCookie(t *testing.T) {
 	body, err := s.fetchHome()
 	if err != nil || body != loggedInHome {
 		t.Fatalf("fetchHome = %q, %v", body, err)
+	}
+	if len(*seen) != 1 {
+		t.Fatalf("requests = %d, want one GET of https://x.com/i/jf/", len(*seen))
+	}
+	if u := (*seen)[0].URL.String(); u != "https://x.com/i/jf/" {
+		t.Errorf("URL = %s, want https://x.com/i/jf/", u)
+	}
+	if got := requestCookie((*seen)[0]); len(got) != 0 {
+		t.Errorf("jf request cookie = %q, want none", got)
+	}
+}
+
+// TestFetchHomeFallsBackToAccountHome checks that when x.com/i/jf/ fails or
+// lacks the web client, x.com/home is loaded with the account's cookies.
+func TestFetchHomeFallsBackToAccountHome(t *testing.T) {
+	for name, jf := range map[string]struct {
+		status int
+		body   string
+	}{"error status": {503, "busy"}, "logged-out page": {200, loggedOutPage}} {
+		s, seen := pageSession(respondByURL(map[string]struct {
+			status int
+			body   string
+		}{"https://x.com/i/jf/": jf, "https://x.com/home": {200, loggedInHome}}))
+		s.SetHomeAccount(func() (Account, error) {
+			return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
+		})
+		body, err := s.fetchHome()
+		if err != nil || body != loggedInHome {
+			t.Errorf("%s: fetchHome = %q, %v; want the account home page", name, body, err)
+			continue
+		}
+		if len(*seen) != 2 || (*seen)[1].URL.String() != "https://x.com/home" {
+			t.Errorf("%s: %d requests; want jf then https://x.com/home", name, len(*seen))
+			continue
+		}
+		if got := requestCookie((*seen)[0]); len(got) != 0 {
+			t.Errorf("%s: jf request cookie = %q, want none", name, got)
+		}
+		if got := (*seen)[1].Header["cookie"]; len(got) != 1 || got[0] != "auth_token=tok123; ct0=csrf456" {
+			t.Errorf("%s: home request cookie = %q, want the account's auth_token and ct0", name, got)
+		}
+	}
+}
+
+// TestFetchHomeJFFailureStartsRetryWait checks that a failed jf load with no
+// account for x.com/home is not reported as "nothing sent": the key build waits
+// txRetryAfter before it loads jf again, instead of loading it on every request.
+func TestFetchHomeJFFailureStartsRetryWait(t *testing.T) {
+	s, seen := pageSession(respondWith(503, "busy", nil))
+	g := newTxGen(s.fetchHome, s.fetchAsset)
+	for i := range 2 {
+		_, _, err := g.TransactionID("GET", "/p")
+		if err == nil || errors.Is(err, errNoHomeAccount) {
+			t.Fatalf("call %d: err = %v; want a load error that is not errNoHomeAccount", i, err)
+		}
+	}
+	if len(*seen) != 1 {
+		t.Errorf("page requests = %d, want 1: the second call must wait", len(*seen))
+	}
+}
+
+// TestFetchAccountHomeSendsAccountCookie checks the home request carries the
+// account's auth_token and ct0, because x.com serves the web client on
+// x.com/home only to a logged-in browser.
+func TestFetchAccountHomeSendsAccountCookie(t *testing.T) {
+	s, seen := pageSession(respondWith(200, loggedInHome, nil))
+	s.SetHomeAccount(func() (Account, error) {
+		return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
+	})
+	body, err := s.fetchAccountHome()
+	if err != nil || body != loggedInHome {
+		t.Fatalf("fetchAccountHome = %q, %v", body, err)
 	}
 	req := (*seen)[0]
 	if req.URL.String() != "https://x.com/home" {
@@ -92,9 +189,10 @@ func TestFetchHomeSendsAccountCookie(t *testing.T) {
 	}
 }
 
-// TestFetchHomeWithoutAccountSendsNothing checks that without an account no
-// request goes out, since a cookie-less request gets the logged-out page.
-func TestFetchHomeWithoutAccountSendsNothing(t *testing.T) {
+// TestFetchAccountHomeWithoutAccountSendsNothing checks that without an account
+// no x.com/home request goes out, since a cookie-less request gets the
+// logged-out page there.
+func TestFetchAccountHomeWithoutAccountSendsNothing(t *testing.T) {
 	cases := map[string]func() (Account, error){
 		"no source":    nil,
 		"source error": func() (Account, error) { return Account{}, errors.New("no enabled account") },
@@ -104,7 +202,7 @@ func TestFetchHomeWithoutAccountSendsNothing(t *testing.T) {
 		if source != nil {
 			s.SetHomeAccount(source)
 		}
-		if _, err := s.fetchHome(); !errors.Is(err, errNoHomeAccount) {
+		if _, err := s.fetchAccountHome(); !errors.Is(err, errNoHomeAccount) {
 			t.Errorf("%s: err = %v, want errNoHomeAccount", name, err)
 		}
 		if len(*seen) != 0 {
@@ -114,10 +212,10 @@ func TestFetchHomeWithoutAccountSendsNothing(t *testing.T) {
 }
 
 // TestFetchHomeRejectsLoggedOutPage checks that the logged-out page x.com returns
-// for rejected cookies is reported, not parsed as the web client.
+// on jf and for rejected cookies on x.com/home is reported, not parsed as the
+// web client.
 func TestFetchHomeRejectsLoggedOutPage(t *testing.T) {
-	loggedOut := `<html><script src="https://abs.twimg.com/x-web/x-web/entry-client-logged-out-abc.js"></script></html>`
-	s, _ := pageSession(respondWith(200, loggedOut, nil))
+	s, _ := pageSession(respondWith(200, loggedOutPage, nil))
 	s.SetHomeAccount(func() (Account, error) { return Account{Label: "stale", AuthToken: "a", CT0: "b"}, nil })
 	if body, err := s.fetchHome(); err == nil {
 		t.Errorf("logged-out page returned as %q with no error", body)

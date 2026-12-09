@@ -141,22 +141,19 @@ func TestFetchOndemandRefusesAmbiguousMaps(t *testing.T) {
 	}
 }
 
-// TestTxGenNoAccountStartsNoWait checks that a build that failed before any
-// request (no account yet) is retried on the next call, so an account added
-// right after startup is used at once.
-func TestTxGenNoAccountStartsNoWait(t *testing.T) {
-	haveAccount := false
-	g, calls, _ := countingGen(func() (string, error) {
-		if !haveAccount {
-			return "", errNoHomeAccount
-		}
-		return synthHome(), nil
-	})
-	if _, _, err := g.TransactionID("GET", "/p"); !errors.Is(err, errNoHomeAccount) {
-		t.Fatalf("first call: err = %v, want errNoHomeAccount", err)
+// TestTxGenBuildsWithoutAccount checks the key is built with no account at all:
+// the web client page comes from x.com/i/jf/, which x.com serves to a request
+// with no cookie, so the transaction-id no longer waits for an account.
+func TestTxGenBuildsWithoutAccount(t *testing.T) {
+	s, seen := pageSession(respondByURL(map[string]struct {
+		status int
+		body   string
+	}{"https://x.com/i/jf/": {200, synthHome() + loggedInHome}}))
+	g := newTxGen(s.fetchHome, func(string) (string, error) { return synthOndemand, nil })
+	if id, _, err := g.TransactionID("GET", "/p"); err != nil || id == "" {
+		t.Fatalf("TransactionID = %q, %v; want an id", id, err)
 	}
-	haveAccount = true
-	if _, _, err := g.TransactionID("GET", "/p"); err != nil || *calls != 2 {
-		t.Fatalf("second call: err = %v, home loads = %d; want success and 2 loads", err, *calls)
+	if len(*seen) != 1 || (*seen)[0].URL.String() != "https://x.com/i/jf/" {
+		t.Errorf("page requests = %d; want one GET of https://x.com/i/jf/", len(*seen))
 	}
 }

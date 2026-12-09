@@ -4,28 +4,64 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"strings"
 
 	http "github.com/bogdanfinn/fhttp"
 )
 
+// jfURL is a page that x.com serves the logged-in web client on to a request
+// with no cookie. Measured: its bundle and chunk URLs match x.com/home loaded
+// with an account's cookies, and x.com accepts the transaction-id built from it.
+const jfURL = "https://x.com/i/jf/"
+
 // homeURL is the page that carries the web client's bundle URLs and the
 // x-client-transaction-id inputs (verification key, ondemand chunk, animation
-// frames).
+// frames) when it is loaded with an account's cookies.
 const homeURL = "https://x.com/home"
 
-// webClientMarker appears in the home page only when x.com serves the logged-in
-// web client, whose bundles and ondemand chunk the parsers read.
+// webClientMarker appears in a page only when x.com serves the logged-in web
+// client, whose bundles and ondemand chunk the parsers read.
 const webClientMarker = "responsive-web/client-web"
 
-// errNoHomeAccount marks a home load that sent no request, because no account was
-// available to load the page as a logged-in browser.
+// errNoHomeAccount marks an x.com/home load that sent no request, because no
+// account was available to load the page as a logged-in browser.
 var errNoHomeAccount = errors.New("no account to load x.com/home")
 
-// fetchHome loads the x.com home page with an account's cookies. x.com serves the
-// logged-out page a cookie-less request gets a different client that carries
-// neither the bundle URLs nor the ondemand chunk.
+// fetchHome loads the page that carries the web client: x.com/i/jf/ with no
+// cookie first, and x.com/home with the first enabled account's cookies when
+// that fails. The jf request is always sent, so a failed load is never "no
+// request sent" and its error does not wrap errNoHomeAccount.
 func (s *Session) fetchHome() (string, error) {
+	body, jfErr := s.fetchJF()
+	if jfErr == nil {
+		return body, nil
+	}
+	body, err := s.fetchAccountHome()
+	if err != nil {
+		return "", fmt.Errorf("load web client: %w; x.com/home: %v", jfErr, err)
+	}
+	log.Printf("page: x.com/i/jf/ failed, loaded x.com/home with an account instead: %v", jfErr)
+	return body, nil
+}
+
+// fetchJF loads x.com/i/jf/ with no cookie through the Settings proxy and
+// fails when the page lacks the web client.
+func (s *Session) fetchJF() (string, error) {
+	body, err := s.getPage(jfURL, "")
+	if err != nil {
+		return "", err
+	}
+	if !strings.Contains(body, webClientMarker) {
+		return "", errors.New("x.com/i/jf/ served a page without the web client")
+	}
+	return body, nil
+}
+
+// fetchAccountHome loads the x.com home page with an account's cookies. x.com
+// serves a cookie-less request on this page a different client that carries
+// neither the bundle URLs nor the ondemand chunk.
+func (s *Session) fetchAccountHome() (string, error) {
 	source := s.homeAccountSource()
 	if source == nil {
 		return "", errNoHomeAccount

@@ -87,9 +87,10 @@ type Session struct {
 	chunks chunkCache // lazy chunk scans by URL, kept across queryId refreshes
 }
 
-// SetHomeAccount sets the source of the account whose cookies load x.com/home.
-// x.com serves the web client that the transaction-id and queryId refresh read
-// only to a logged-in browser.
+// SetHomeAccount sets the source of the account whose cookies load x.com/home
+// when x.com/i/jf/ does not serve the web client that the transaction-id and
+// the queryId refresh read. On x.com/home that client goes only to a logged-in
+// browser.
 func (s *Session) SetHomeAccount(fn func() (Account, error)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

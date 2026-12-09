@@ -122,9 +122,10 @@ func TestNewProxyAppliesOnNextRequest(t *testing.T) {
 	}
 }
 
-// TestHomePageLoadsThroughAccountProxy checks the x.com home page, loaded with
-// the page account's cookies, goes through that account's proxy, not the
-// Settings proxy.
+// TestHomePageLoadsThroughAccountProxy checks the cookie-less x.com/i/jf/ load
+// goes through the Settings proxy, and the x.com/home load that follows its
+// failure, made with the page account's cookies, goes through that account's
+// proxy, not the Settings proxy.
 func TestHomePageLoadsThroughAccountProxy(t *testing.T) {
 	settings, own := newConnectRecorder(t), newConnectRecorder(t)
 	s := proxiedSession(t, settings.url())
@@ -134,8 +135,11 @@ func TestHomePageLoadsThroughAccountProxy(t *testing.T) {
 	if _, err := s.fetchHome(); err == nil {
 		t.Fatal("fetchHome through a closing proxy succeeded")
 	}
-	if !own.sawX() || len(settings.seen()) != 0 {
-		t.Errorf("own proxy saw %v, Settings proxy saw %v; want x.com only on the account's", own.seen(), settings.seen())
+	if n := len(settings.seen()); n != 1 || !settings.sawX() {
+		t.Errorf("Settings proxy saw %v; want one x.com request, the jf load", settings.seen())
+	}
+	if n := len(own.seen()); n != 1 || !own.sawX() {
+		t.Errorf("own proxy saw %v; want one x.com request, the home load", own.seen())
 	}
 }
 
