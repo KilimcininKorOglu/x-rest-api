@@ -16,7 +16,7 @@ import (
 // the route path automatically).
 type Param struct {
 	Name     string
-	In       string // "query" or "header"
+	In       string // "header"; /v1 takes no query parameters, and path parameters come from Path
 	Desc     string
 	Required bool
 	Type     string // "string" (default), "integer", or "boolean"

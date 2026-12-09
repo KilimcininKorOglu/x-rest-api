@@ -449,6 +449,7 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	r.Route("/v1", func(v chi.Router) {
 		v.Use(noStore)
 		v.Use(s.requestLog)
+		v.Use(queryGuard)
 		v.Use(s.apiKeyAuth)
 		for _, rt := range routes {
 			v.Method(rt.Method, strings.TrimPrefix(rt.Path, "/v1"), rt.Handler)

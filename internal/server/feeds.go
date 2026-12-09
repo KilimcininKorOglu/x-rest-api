@@ -232,6 +232,10 @@ func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request) {
 	if ri != nil {
 		ri.logPath = feedLogPath
 	}
+	// The log path is set first, so a refused request logs no token either.
+	if refuseQuery(w, r) {
+		return
+	}
 	f, err := s.store.FeedByTokenHash(feedHash(chi.URLParam(r, "token")))
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "no feed has this address")

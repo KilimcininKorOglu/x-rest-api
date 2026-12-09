@@ -63,6 +63,28 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 	}
 }
 
+// queryGuard refuses every request whose URL carries a query string. Every
+// /v1 input travels in the path, a header or the JSON body, so a query value
+// would otherwise be dropped without a word.
+func queryGuard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refuseQuery(w, r) {
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// refuseQuery answers 400 and reports true when the URL has a query string,
+// a bare "?" included.
+func refuseQuery(w http.ResponseWriter, r *http.Request) bool {
+	if r.URL.RawQuery == "" && !r.URL.ForceQuery {
+		return false
+	}
+	writeError(w, http.StatusBadRequest, "query strings are not accepted")
+	return true
+}
+
 // apiKeyAuth requires a valid, enabled Bearer key and records it on the request.
 func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
