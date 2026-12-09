@@ -434,7 +434,8 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "verified_followers", In: "query", Type: "boolean", Desc: "Include verified-follower breakdown."},
 		}), s.analytics),
 
-		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file'); returns media_id", map[string]any{}, nil), nil, 201, s.uploadMedia),
+		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{id}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia),
+		writeRoute(route("POST", "/v1/media/{id}/alt-text", "Set the alt text of media the account uploaded, before a tweet attaches it: after that x.com answers 200 but the tweet keeps its alt text. text is at most 1000 UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2) and must not be blank", map[string]any{}, nil), altTextBody{}, 200, numericID("media", s.setAltText)),
 		writeRoute(route("POST", "/v1/tweets", "Post a tweet, reply, or quote (optional media_ids)", xapi.Tweet{}, nil), createTweetBody{}, 201, s.createTweet),
 		writeRoute(route("POST", "/v1/notes", "Post a long-form (note) tweet or reply (requires X Premium)", xapi.Tweet{}, nil), createTweetBody{}, 201, s.createNote),
 		writeRoute(route("POST", "/v1/community-notes", "Write a Community Note on a tweet; 403 when x.com refuses the account the write (a BirdwatchError, such as NoVerifiedPhoneNumber). tags take the classification's reasons; text is at most 280 characters, a link counting as one", map[string]any{}, nil), xapi.NoteInput{}, 201, s.createCommunityNote),

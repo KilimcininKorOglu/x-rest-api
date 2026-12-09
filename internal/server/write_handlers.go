@@ -662,7 +662,8 @@ func readUpload(file io.ReadCloser) ([]byte, error) {
 }
 
 // uploadMedia uploads a media file (multipart form field "file") and returns its
-// media_id, which POST /v1/tweets accepts in media_ids.
+// media_id, which POST /v1/tweets accepts in media_ids. An "alt_text" field
+// sets the media's alt text after the upload.
 func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	acct, ok := s.writeGuard(w, r, "MediaUpload")
 	if !ok {
@@ -678,6 +679,11 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "cannot read uploaded file")
 		return
 	}
+	alt, err := uploadAltText(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	mediaType := hdr.Header.Get("Content-Type")
 	if mediaType == "" {
 		mediaType = "application/octet-stream"
@@ -689,7 +695,69 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		s.failWrite(w, r, acct.ID, "MediaUpload", err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]string{"media_id": id}})
+	s.answerUpload(w, r, acct, cli, id, alt)
+}
+
+// uploadAltText reads the optional "alt_text" field of an upload form. A field
+// that is sent must be given once and hold alt text x.com stores.
+func uploadAltText(r *http.Request) (string, error) {
+	vals, sent := r.MultipartForm.Value["alt_text"]
+	if !sent {
+		return "", nil
+	}
+	if len(vals) != 1 {
+		return "", fmt.Errorf("give alt_text once, not %d times", len(vals))
+	}
+	return vals[0], xapi.CheckAltText(vals[0])
+}
+
+// answerUpload sets the alt text of the uploaded media when there is one, then
+// answers 201 with the media id. A failed alt text write names the media id in
+// its error, because the media stays uploaded without alt text.
+func (s *Server) answerUpload(w http.ResponseWriter, r *http.Request, acct store.Account, cli *xapi.XClient, id, alt string) {
+	out := map[string]string{"media_id": id}
+	if alt != "" {
+		err := cli.SetAltText(id, alt)
+		s.pool.Observe(acct.ID, "MediaMetadata", cli.RateLimit())
+		if err != nil {
+			s.failWrite(w, r, acct.ID, "MediaMetadata", fmt.Errorf("media %s uploaded without alt text: %w", id, err))
+			return
+		}
+		out["alt_text"] = alt
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"data": out})
+}
+
+// altTextBody is the JSON body for POST /v1/media/{id}/alt-text.
+type altTextBody struct {
+	Text string `json:"text"` // at most 1000 UTF-16 code units, not blank
+}
+
+// setAltText sets the alt text of the uploaded media {id}. The body is checked
+// before any account is used.
+func (s *Server) setAltText(w http.ResponseWriter, r *http.Request) {
+	var body altTextBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if err := xapi.CheckAltText(body.Text); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	acct, ok := s.writeGuard(w, r, "MediaMetadata")
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	cli := s.clientFor(acct)
+	err := cli.SetAltText(id, body.Text)
+	s.pool.Observe(acct.ID, "MediaMetadata", cli.RateLimit())
+	if err != nil {
+		s.failWrite(w, r, acct.ID, "MediaMetadata", err)
+		return
+	}
+	writeData(w, map[string]string{"media_id": id, "alt_text": body.Text})
 }
 
 // getScheduled returns the account's scheduled tweets (raw, account-scoped read).
