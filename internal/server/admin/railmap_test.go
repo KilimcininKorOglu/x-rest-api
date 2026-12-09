@@ -61,7 +61,7 @@ func TestEveryOpHasAFamily(t *testing.T) {
 	if err := json.Unmarshal(raw, &ops); err != nil {
 		t.Fatalf("parse ops.json: %v", err)
 	}
-	other := []string{"ArticleEntitiesSlice", "AudioSpaceById", "BirdwatchFetchBirdwatchProfile", "BirdwatchFetchContributorNotesSlice", "BirdwatchFetchNotes", "BirdwatchFetchOneNote", "BirdwatchFetchPublicData", "BroadcastQuery", "JobScreenQuery", "LocationSelectorQuery", "TopicByRestId"}
+	other := []string{"ArticleEntitiesSlice", "AudioSpaceById", "BirdwatchCreateNote", "BirdwatchCreateRating", "BirdwatchDeleteNote", "BirdwatchDeleteRating", "BirdwatchFetchBirdwatchProfile", "BirdwatchFetchContributorNotesSlice", "BirdwatchFetchNotes", "BirdwatchFetchOneNote", "BirdwatchFetchPublicData", "BroadcastQuery", "JobScreenQuery", "LocationSelectorQuery", "TopicByRestId"}
 	for op := range ops {
 		if opFamily(op).key == "other" && !slices.Contains(other, op) {
 			t.Errorf("%s falls into the other family; give it a family or list it as other", op)

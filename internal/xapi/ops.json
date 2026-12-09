@@ -3375,5 +3375,56 @@
 		"features": {
 			"responsive_web_birdwatch_note_request_download_enabled": false
 		}
+	},
+	"BirdwatchCreateNote": {
+		"queryId": "dZ5t9-LyPZD4kGNP5PEQMQ",
+		"method": "POST",
+		"variables": {
+			"tweet_id": "",
+			"is_media_note": false,
+			"data_v1": {}
+		},
+		"features": {
+			"responsive_web_birdwatch_media_notes_enabled": true,
+			"responsive_web_birdwatch_url_notes_enabled": false,
+			"responsive_web_grok_community_note_translation_is_enabled": true,
+			"responsive_web_birdwatch_fast_notes_badge_enabled": false,
+			"responsive_web_birdwatch_live_note_enabled": true,
+			"responsive_web_birdwatch_note_internal_insights_enabled": false,
+			"responsive_web_grok_community_note_auto_translation_is_enabled": true,
+			"responsive_web_graphql_timeline_navigation_enabled": true,
+			"profile_label_improvements_pcf_label_in_post_enabled": true,
+			"responsive_web_profile_redirect_enabled": true,
+			"rweb_tipjar_consumption_enabled": false,
+			"verified_phone_label_enabled": false
+		}
+	},
+	"BirdwatchCreateRating": {
+		"queryId": "gbshFt1Vmddrlio4vHWhhQ",
+		"method": "POST",
+		"variables": {
+			"note_id": "",
+			"tweet_id": "",
+			"data_v2": {},
+			"source_platform": "BirdwatchWeb",
+			"for_live_note": false
+		},
+		"features": {}
+	},
+	"BirdwatchDeleteNote": {
+		"queryId": "IKS_qrShkDyor6Ri1ahd9g",
+		"method": "POST",
+		"variables": {
+			"note_id": ""
+		},
+		"features": {}
+	},
+	"BirdwatchDeleteRating": {
+		"queryId": "OpvCOyOoQClUND66zDzrnA",
+		"method": "POST",
+		"variables": {
+			"note_id": ""
+		},
+		"features": {}
 	}
 }

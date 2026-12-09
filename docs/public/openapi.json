@@ -913,6 +913,32 @@
         },
         "type": "object"
       },
+      "NoteInput": {
+        "properties": {
+          "classification": {
+            "type": "string"
+          },
+          "is_media_note": {
+            "type": "boolean"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          },
+          "trustworthy_sources": {
+            "type": "boolean"
+          },
+          "tweet_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "NoteRatingCounts": {
         "properties": {
           "awaiting_more_ratings": {
@@ -1028,6 +1054,29 @@
           },
           "votes": {
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RatingInput": {
+        "properties": {
+          "helpful_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "helpfulness": {
+            "type": "string"
+          },
+          "not_helpful_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tweet_id": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -3400,6 +3449,68 @@
         ]
       }
     },
+    "/v1/community-notes": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Write a Community Note on a tweet; 403 when x.com refuses the account the write (a BirdwatchError, such as NoVerifiedPhoneNumber). tags take the classification's reasons; text is at most 280 characters, a link counting as one",
+        "tags": [
+          "Community-notes"
+        ]
+      }
+    },
     "/v1/community-notes/contributors/{alias}": {
       "get": {
         "parameters": [
@@ -3690,6 +3801,66 @@
       }
     },
     "/v1/community-notes/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a Community Note the account wrote",
+        "tags": [
+          "Community-notes"
+        ]
+      },
       "get": {
         "parameters": [
           {
@@ -3752,6 +3923,136 @@
           }
         ],
         "summary": "One Community Note by id, with the tweet it is on; 404 for an id x.com has no note under",
+        "tags": [
+          "Community-notes"
+        ]
+      }
+    },
+    "/v1/community-notes/{id}/rating": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete the account's rating of a Community Note",
+        "tags": [
+          "Community-notes"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rate a Community Note; 403 when x.com refuses the account the write",
         "tags": [
           "Community-notes"
         ]

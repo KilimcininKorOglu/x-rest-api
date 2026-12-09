@@ -236,6 +236,10 @@ specific account):
 |-------------------------------------------|----------------------------------------------------------------------------------|-------------------------------------------------------------------|
 | `POST /v1/tweets`                         | `{"text": "...", "reply_to": "<id>", "quote_of": "<id>", "media_ids": ["<id>"]}` | post a tweet, reply, or quote                                     |
 | `POST /v1/notes`                          | `{"text": "...", "reply_to": "<id>"}`                                            | post a long-form (note) tweet or reply (requires X Premium)       |
+| `POST /v1/community-notes`                | `{"tweet_id": "<id>", "classification": "MisinformedOrPotentiallyMisleading", "tags": ["FactualError"], "text": "...", "trustworthy_sources": true}` | write a Community Note (403 when x.com refuses the account the write); `text` is at most 280 characters, a link counts as one |
+| `DELETE /v1/community-notes/{id}`         | none                                                                             | delete a Community Note you wrote                                 |
+| `POST /v1/community-notes/{id}/rating`    | `{"tweet_id": "<id>", "helpfulness": "Helpful", "helpful_tags": ["Clear"], "not_helpful_tags": []}` | rate a Community Note (403 when x.com refuses the account the write) |
+| `DELETE /v1/community-notes/{id}/rating`  | none                                                                             | delete your rating of a Community Note                            |
 | `POST /v1/media`                          | multipart field `file`                                                           | upload media, returns `media_id` for `media_ids`                  |
 | `DELETE /v1/tweets/{id}`                  | none                                                                             | delete a tweet                                                    |
 | `POST /v1/tweets/{id}/like`               | none                                                                             | like a tweet                                                      |
