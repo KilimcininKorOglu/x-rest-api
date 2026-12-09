@@ -23,10 +23,17 @@ const unknownListBody = `{"data":{"list":{"facepile_urls":[],"id":"TGlzdDox","id
 // v1Routes: the list itself and its tweets, rss, members and subscribers.
 func serveListInfo(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
 	t.Helper()
+	return serveIDReads(t, rec, "/v1/lists/{id}", url)
+}
+
+// serveIDReads sends url to every GET handler of v1Routes whose path starts
+// with prefix.
+func serveIDReads(t *testing.T, rec *opRecorder, prefix, url string) *httptest.ResponseRecorder {
+	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if strings.HasPrefix(rt.Path, "/v1/lists/{id}") && rt.Method == http.MethodGet {
+		if strings.HasPrefix(rt.Path, prefix) && rt.Method == http.MethodGet {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
