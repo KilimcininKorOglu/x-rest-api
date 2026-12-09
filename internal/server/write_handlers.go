@@ -946,8 +946,8 @@ func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if body.Text == "" || body.ExecuteAt == 0 {
-		writeError(w, http.StatusBadRequest, "missing required fields text and execute_at (unix seconds)")
+	if err := checkSchedule(body, time.Now()); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	acct, ok := s.writeGuard(w, r, "CreateScheduledTweet")

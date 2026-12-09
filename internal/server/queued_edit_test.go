@@ -79,6 +79,24 @@ func TestQueuedEditsCheckBodyBeforeKey(t *testing.T) {
 	}
 }
 
+// TestScheduleTweetChecksItsBody checks POST /v1/scheduled refuses blank text
+// (x.com error 170) and a send time that is not in the future (error 273) with
+// 400 before any account is used, and that a valid body reaches x.com once.
+func TestScheduleTweetChecksItsBody(t *testing.T) {
+	for _, body := range []string{`{"text":"  ","execute_at":4102444800}`, `{"text":"x","execute_at":1000}`, `{"text":"x","execute_at":-5}`, `{"text":"x"}`} {
+		rec := &opRecorder{t: t, body: `{"data":{}}`}
+		s := writeIDServer(t, rec)
+		expectRefused(t, s, rec, sendWrite(t, s, http.MethodPost, "/v1/scheduled", body), "POST /v1/scheduled "+body)
+	}
+	rec := &opRecorder{t: t, body: `{"data":{"tweet":{"rest_id":"40"}}}`}
+	s := writeIDServer(t, rec)
+	w := sendWrite(t, s, http.MethodPost, "/v1/scheduled", `{"text":"later","execute_at":4102444800}`)
+	if w.Code != http.StatusCreated || len(rec.ops) != 1 || rec.ops[0] != "CreateScheduledTweet" {
+		t.Errorf("valid schedule: status %d ops %v; want 201 and one CreateScheduledTweet", w.Code, rec.ops)
+	}
+	assertAccountUntouched(t, s)
+}
+
 // TestCheckScheduleNeedsAFutureTime checks the boundary of the send time
 // rule: now itself is refused, one second later is accepted.
 func TestCheckScheduleNeedsAFutureTime(t *testing.T) {

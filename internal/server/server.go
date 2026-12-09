@@ -476,7 +476,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("POST", "/v1/drafts", "Save a draft tweet", map[string]string{}, nil), draftBody{}, 201, s.createDraft),
 		writeRoute(route("PATCH", "/v1/drafts/{id}", "Replace the text of a saved draft; text must not be blank", writeOK, nil), draftBody{}, 200, numericID("draft", s.editDraft)),
 		writeRoute(route("DELETE", "/v1/drafts/{id}", "Delete a draft tweet", writeOK, nil), nil, 200, numericID("draft", s.deleteDraft)),
-		writeRoute(route("POST", "/v1/scheduled", "Schedule a tweet for a future time", map[string]any{}, nil), scheduleTweetBody{}, 201, s.scheduleTweet),
+		writeRoute(route("POST", "/v1/scheduled", "Schedule a tweet for a future time; text must not be blank and execute_at (unix seconds) must be in the future", map[string]any{}, nil), scheduleTweetBody{}, 201, s.scheduleTweet),
 		writeRoute(route("PATCH", "/v1/scheduled/{id}", "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet", writeOK, nil), scheduleTweetBody{}, 200, numericID("scheduled tweet", s.editScheduled)),
 		writeRoute(route("DELETE", "/v1/scheduled/{id}", "Cancel a scheduled tweet", writeOK, nil), nil, 200, numericID("scheduled tweet", s.deleteScheduled)),
 		writeRoute(route("POST", "/v1/grok/chat", "Chat with Grok (account-scoped)", xapi.GrokChatResponse{}, nil), grokChatBody{}, 200, s.grokChat),

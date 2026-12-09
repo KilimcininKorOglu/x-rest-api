@@ -7152,7 +7152,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Schedule a tweet for a future time",
+        "summary": "Schedule a tweet for a future time; text must not be blank and execute_at (unix seconds) must be in the future",
         "tags": [
           "Scheduled"
         ]
