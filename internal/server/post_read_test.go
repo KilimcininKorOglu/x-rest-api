@@ -3,7 +3,10 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"x-rest-api/internal/store"
 )
 
 // fullRouter is the served root handler of a rawServer, with an enabled API
@@ -55,6 +58,37 @@ func TestGetOnUserSearchReadsTheHandle(t *testing.T) {
 	h.ServeHTTP(w, apiReq(http.MethodGet, "/v1/users/search", "Authorization", "Bearer k-read"))
 	if len(rec.ops) != 1 || rec.ops[0] != "UserByScreenName" || rec.vars[0]["screen_name"] != "search" {
 		t.Errorf("status %d ops %v vars %v; want one UserByScreenName for search", w.Code, rec.ops, rec.vars)
+	}
+	assertAccountUntouched(t, s)
+}
+
+// TestTweetRoutesRefuseBadIDs checks every /v1/tweets/{id} row refuses an id
+// that is not a numeric tweet id with 400 before any x.com call: a GET on the
+// old search path, a search operator that /quotes would add to its query, and
+// a number past int64.
+func TestTweetRoutesRefuseBadIDs(t *testing.T) {
+	bad := []string{"search", "lookup", "1%20OR%20from:alice", "99999999999999999999"}
+	for _, rt := range (&Server{}).v1Routes() {
+		if !strings.HasPrefix(rt.Path, "/v1/tweets/{id}") {
+			continue
+		}
+		for _, id := range bad {
+			checkTweetIDRefused(t, rt.Method, strings.Replace(rt.Path, "{id}", id, 1))
+		}
+	}
+}
+
+func checkTweetIDRefused(t *testing.T, method, target string) {
+	t.Helper()
+	rec := &opRecorder{t: t}
+	h, s := fullRouter(t, rec)
+	if err := s.store.SetSetting(store.SettingEnableWrites, "true"); err != nil {
+		t.Fatalf("enable writes: %v", err)
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, bodyReq(method, target, `{"choice":1}`, "Authorization", "Bearer k-read", "X-Account", "alice"))
+	if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+		t.Errorf("%s %s: status %d ops %v; want 400 and no x.com call", method, target, w.Code, rec.ops)
 	}
 	assertAccountUntouched(t, s)
 }
