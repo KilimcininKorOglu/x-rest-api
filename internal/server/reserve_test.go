@@ -2,9 +2,15 @@ package server
 
 import (
 	"fmt"
+	"io"
+	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	fhttp "github.com/bogdanfinn/fhttp"
+	tls_client "github.com/bogdanfinn/tls-client"
 
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
@@ -68,6 +74,73 @@ func TestObserveKeepsReserve(t *testing.T) {
 			}
 		})
 	}
+}
+
+// reserveFake is x.com answering every read with a limit of 50: alice (token
+// "dead") has 5 requests left until reset, at the default reserve, and bob 40.
+// It records which account's cookie each request carried.
+type reserveFake struct {
+	tls_client.HttpClient
+	reset  int64
+	served []string
+}
+
+func (f *reserveFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
+	cookie := strings.Join(req.Header["cookie"], "; ")
+	f.served = append(f.served, cookie)
+	remaining := "40"
+	if strings.Contains(cookie, "auth_token=dead;") {
+		remaining = "5"
+	}
+	h := fhttp.Header{}
+	h.Set("x-rate-limit-limit", "50")
+	h.Set("x-rate-limit-remaining", remaining)
+	h.Set("x-rate-limit-reset", strconv.FormatInt(f.reset, 10))
+	return &fhttp.Response{StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader(rawUpstreamBody))}, nil
+}
+
+// TestReserveSkipsAccountInRotationOnly checks the reserve end to end: a reply
+// whose headers fall to the reserve takes the account out of rotation on the
+// op, so the next rotating read goes to the other account, while a read pinned
+// to the reserved account with X-Account still goes through.
+func TestReserveSkipsAccountInRotationOnly(t *testing.T) {
+	s, st, _ := deadProxyServer(t)
+	fake := &reserveFake{reset: time.Now().Add(10 * time.Minute).Unix()}
+	s.sess = xapi.NewSessionWithClient(fake, "pinned")
+
+	for range 3 {
+		if rec := readTopic(s, ""); rec.Code != http.StatusOK {
+			t.Fatalf("rotating read: status %d, want 200", rec.Code)
+		}
+	}
+	if got := tokensOf(fake.served); strings.Join(got, ",") != "dead,live,live" {
+		t.Errorf("rotation served %v; want alice, then bob twice once alice fell to the reserve", got)
+	}
+	if got := locksOf(t, st, "alice"); len(got) != 1 || got[0] != "TopicByRestId" {
+		t.Errorf("alice locks = %v, want [TopicByRestId]", got)
+	}
+	checkPinnedRead(t, s, fake)
+}
+
+// checkPinnedRead checks a read pinned to alice still gets 200 from alice.
+func checkPinnedRead(t *testing.T, s *Server, fake *reserveFake) {
+	t.Helper()
+	pinned := readTopic(s, "alice")
+	got := tokensOf(fake.served)
+	if pinned.Code != http.StatusOK || len(got) != 4 || got[3] != "dead" {
+		t.Errorf("pinned read: status %d, served %v; want 200 answered by alice", pinned.Code, got)
+	}
+}
+
+// tokensOf returns the auth_token of each recorded cookie header.
+func tokensOf(cookies []string) []string {
+	out := make([]string, 0, len(cookies))
+	for _, c := range cookies {
+		_, rest, _ := strings.Cut(c, "auth_token=")
+		token, _, _ := strings.Cut(rest, ";")
+		out = append(out, token)
+	}
+	return out
 }
 
 // TestObserveUnreadableReserveLocksAtZero checks a stored reserve that is not a
