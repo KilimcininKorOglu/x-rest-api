@@ -27,7 +27,8 @@ Then open `http://localhost:8430/admin`:
 
 1. First visit shows a setup wizard: create the admin account.
 2. Add one or more X.com accounts (the `auth_token` and `ct0` cookies from
-   DevTools -> Application -> Cookies -> x.com).
+   DevTools -> Application -> Cookies -> x.com). x.com refuses a user name and
+   password sign-in from the server, so accounts are added by their cookies.
 3. Create an API key (optionally with write permission and a bound account).
 4. Call the API with `Authorization: Bearer <key>`.
 

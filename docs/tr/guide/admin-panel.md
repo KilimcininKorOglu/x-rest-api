@@ -25,7 +25,7 @@ Haritanın üstündeki özet şunları sayar: etkin hesaplar, bugün sınıra ul
 
 ## Accounts
 
-Bir hesabı `auth_token` ve `ct0` cookie'leriyle eklersiniz. Panel hesabın kullanıcı adını cookie'lerden okur ve hesabı bu adla kaydeder. `X-Account` header'ında kullanılan etiket bu addır.
+Bir hesabı `auth_token` ve `ct0` cookie'leriyle eklersiniz. Panel hesabın kullanıcı adını cookie'lerden okur ve hesabı bu adla kaydeder. `X-Account` header'ında kullanılan etiket bu addır. x.com, sunucudan gelen kullanıcı adı ve şifre ile girişi reddeder. Bu yüzden panelde şifre formu yoktur. Ekleme formu iki cookie'nin tarayıcıda nerede durduğunu gösterir: geliştirici araçlarında Application (Chrome, Edge) veya Storage (Firefox), ardından Cookies ve `https://x.com`.
 
 Her satır şunları gösterir: hesabın durumu, x.com'un bildirdiği hata, **Locked operations** sütunu ve her kilidin kalan süresi, son kullanım zamanı.
 

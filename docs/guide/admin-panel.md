@@ -25,7 +25,7 @@ Above the map, a summary counts the enabled accounts, the accounts capped today,
 
 ## Accounts
 
-Add an account with its `auth_token` and `ct0` cookies. The panel reads the account's handle from the cookies and stores the account under it; that handle is the label for `X-Account`.
+Add an account with its `auth_token` and `ct0` cookies. The panel reads the account's handle from the cookies and stores the account under it; that handle is the label for `X-Account`. x.com refuses a user name and password sign-in from the server, so the panel has no password form. The add form tells where a browser keeps the two cookies: in the developer tools, under Application (Chrome, Edge) or Storage (Firefox), then Cookies and `https://x.com`.
 
 Each row shows the account's state, any error x.com reported, its **Locked operations** with the time left on each, and its last use.
 
