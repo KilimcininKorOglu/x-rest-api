@@ -306,6 +306,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, rawOnlyParams), s.tweetNotes),
+		with(route("GET", "/v1/tweets/{id}/oembed", "x.com's oEmbed 1.0 embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.", xapi.OEmbed{}, oembedParams), numericID("tweet", s.tweetOEmbed)),
 		with(route("GET", "/v1/community-notes/timeline", "Tweets on the Community Notes home page: recent tweets with a note rated helpful", []xapi.Tweet{}, rawOnlyParams), s.notesTimeline),
 		with(route("GET", "/v1/community-notes/public-data", "Download links of the latest Community Notes public data files (notes, ratings, status history, enrollment)", xapi.NotesPublicData{}, rawOnlyParams), s.notesPublicData),
 		with(route("GET", "/v1/community-notes/contributors/{alias}", "A Community Notes contributor's profile and counts by alias (case-sensitive); 404 for an alias x.com has no contributor under", xapi.NoteContributor{}, rawOnlyParams), s.noteContributor),

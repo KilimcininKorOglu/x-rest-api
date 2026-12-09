@@ -1096,6 +1096,44 @@
         },
         "type": "object"
       },
+      "OEmbed": {
+        "properties": {
+          "author_name": {
+            "type": "string"
+          },
+          "author_url": {
+            "type": "string"
+          },
+          "cache_age": {
+            "type": "string"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "html": {
+            "type": "string"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "provider_url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "Place": {
         "properties": {
           "country": {
@@ -10452,6 +10490,137 @@
           }
         ],
         "summary": "Community notes on a tweet, including proposals",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{id}/oembed": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "light or dark.",
+            "in": "query",
+            "name": "theme",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Language code of the widget, such as en, tr or zh-cn. x.com shows the date in English for a code it does not know.",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "left, right, center or none.",
+            "in": "query",
+            "name": "align",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Width in pixels, 220 to 550 (default 550).",
+            "in": "query",
+            "name": "maxwidth",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "true or 1 sets data-dnt=\"true\": the widget does not personalize content or ads.",
+            "in": "query",
+            "name": "dnt",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "true or 1 sets data-cards=\"hidden\": the widget shows no photo, video or link card.",
+            "in": "query",
+            "name": "hide_media",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "true or 1 sets data-conversation=\"none\": the widget does not show the parent tweet of a reply.",
+            "in": "query",
+            "name": "hide_thread",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "true or 1 leaves the widgets.js script tag out of html.",
+            "in": "query",
+            "name": "omit_script",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OEmbed"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "x.com's oEmbed 1.0 embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.",
         "tags": [
           "Tweets"
         ]
