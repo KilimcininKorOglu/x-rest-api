@@ -276,7 +276,7 @@ func TestLiveReadsIDScoped(t *testing.T) {
 	s.firstUsers("CommunityModerators", liveCommunityIDs,
 		func(id string) ([]XUser, string, error) { return s.c.CommunityModerators(id, 3, "") })
 	s.firstRaw("CommunityInfo", liveCommunityIDs, func(id string) (map[string]any, error) {
-		return s.c.CallRaw("CommunityQuery", map[string]any{"communityId": id}, "", 0)
+		return s.c.CallRaw("CommunityByRestId", map[string]any{"communityId": id}, "", 0)
 	})
 	// Space ids are ephemeral; the op path is exercised even when they are gone.
 	s.firstRaw("SpaceInfo", liveSpaceIDs, func(id string) (map[string]any, error) {

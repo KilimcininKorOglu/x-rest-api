@@ -781,11 +781,19 @@ func (s *Server) notifications(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// communityInfo returns the raw CommunityQuery result (name, description, counts).
+// communityInfo returns a Community's details from CommunityByRestId. An id
+// x.com has no Community for is a 404; its raw reply stays x.com's 200.
 func (s *Server) communityInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	s.serveRead(w, r, false, "CommunityQuery", func(c *xapi.XClient) (any, string, error) {
-		return rawByVars(c, "CommunityQuery", map[string]any{"communityId": id}, "", 0)
+	s.serveRead(w, r, false, "CommunityByRestId", func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawByVars(c, "CommunityByRestId", map[string]any{"communityId": id}, "", 0)
+		}
+		cm, err := c.CommunityInfo(id)
+		if err == nil && cm == nil {
+			return nil, "", errNotFound
+		}
+		return cm, "", err
 	})
 }
 

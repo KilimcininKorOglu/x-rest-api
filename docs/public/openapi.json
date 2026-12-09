@@ -184,6 +184,77 @@
         },
         "type": "object"
       },
+      "Community": {
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/XUser"
+          },
+          "banner_url": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "creator": {
+            "$ref": "#/components/schemas/XUser"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "invites_policy": {
+            "type": "string"
+          },
+          "is_nsfw": {
+            "type": "boolean"
+          },
+          "join_policy": {
+            "type": "string"
+          },
+          "member_count": {
+            "type": "integer"
+          },
+          "members_preview": {
+            "items": {
+              "$ref": "#/components/schemas/XUser"
+            },
+            "type": "array"
+          },
+          "moderator_count": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CommunityRule"
+            },
+            "type": "array"
+          },
+          "search_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "topic_id": {
+            "type": "string"
+          },
+          "topic_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CommunityNoteEntry": {
         "properties": {
           "author_alias": {
@@ -249,6 +320,20 @@
             "type": "array"
           },
           "tweet_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommunityRule": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },
@@ -2556,8 +2641,7 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "additionalProperties": {},
-                      "type": "object"
+                      "$ref": "#/components/schemas/Community"
                     }
                   },
                   "type": "object"
@@ -2582,7 +2666,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Community info (raw)",
+        "summary": "Community details: counts, join and invite policies, rules, banner, creator, admin and a members preview; role is the answering account's role (pin it with X-Account). 404 for an id x.com has no Community for",
         "tags": [
           "Communities"
         ]

@@ -136,7 +136,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/bookmarks/folders`                      | bookmark folders (raw GQL, account-scoped)                                        |
 | `/v1/bookmarks/folders/{id}`                 | tweets in a bookmark folder (account-scoped)                                      |
 | `/v1/communities/search?q=`                  | search communities by keyword (raw GQL)                                           |
-| `/v1/communities/{id}`                       | community info (raw GQL)                                                          |
+| `/v1/communities/{id}`                       | community details: counts, policies, rules, creator, admin; 404 if unknown        |
 | `/v1/communities/{id}/tweets`                | community timeline                                                                |
 | `/v1/communities/{id}/media`                 | community media-only timeline                                                     |
 | `/v1/communities/{id}/hashtag/{tag}`         | community timeline filtered to one hashtag (send the tag without `#`)             |

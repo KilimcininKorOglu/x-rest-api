@@ -142,17 +142,26 @@ func TestLiveWriteCommunityJoin(t *testing.T) {
 	}
 }
 
+// communityIsMember reads the account's role in community id: Member after a
+// join, NonMember after a leave (measured live). Any other role fails the test,
+// because a moderator or admin role is not one this test may change.
 func communityIsMember(t *testing.T, c *XClient, id string) bool {
 	t.Helper()
-	res, err := c.CallRaw("CommunityQuery", map[string]any{"communityId": id}, "", 0)
+	cm, err := c.CommunityInfo(id)
 	if err != nil {
-		t.Fatalf("CommunityQuery: %v", err)
+		t.Fatalf("CommunityInfo: %v", err)
 	}
-	r := asMap(dig(res, "data", "communityResults", "result"))
-	if _, ok := r["is_member"]; !ok {
-		t.Fatalf("CommunityQuery(%s) has no is_member field", id)
+	if cm == nil {
+		t.Fatalf("CommunityInfo: community %s not found", id)
 	}
-	return asBool(r["is_member"])
+	switch cm.Role {
+	case "Member":
+		return true
+	case "NonMember":
+		return false
+	}
+	t.Fatalf("community %s role = %q; want Member or NonMember", id, cm.Role)
+	return false
 }
 
 // TestLiveWriteDraft saves a draft, checks the draft list holds it, deletes it

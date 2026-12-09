@@ -321,7 +321,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/communities/{id}/hashtag/{tag}", "Community timeline filtered to one hashtag", numericID("community", s.communityHashtag)),
 		usersList("/v1/communities/{id}/members", "Community members", numericID("community", s.readUsersID("id", "membersSliceTimeline_Query", "communityId", (*xapi.XClient).CommunityMembers))),
 		usersList("/v1/communities/{id}/moderators", "Community moderators", numericID("community", s.readUsersID("id", "moderatorsSliceTimeline_Query", "communityId", (*xapi.XClient).CommunityModerators))),
-		with(route("GET", "/v1/communities/{id}", "Community info (raw)", map[string]any{}, rawOnlyParams), numericID("community", s.communityInfo)),
+		with(route("GET", "/v1/communities/{id}", "Community details: counts, join and invite policies, rules, banner, creator, admin and a members preview; role is the answering account's role (pin it with X-Account). 404 for an id x.com has no Community for", xapi.Community{}, rawOnlyParams), numericID("community", s.communityInfo)),
 		with(route("GET", "/v1/trends", "Trends by category (raw)", map[string]any{}, []openapi.Param{
 			{Name: "category", In: "query", Type: "string", Desc: "trending | news | sport | entertainment, or a literal timeline id (default trending)."},
 			rawPageCountDoc,
