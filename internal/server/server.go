@@ -270,7 +270,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/users/{handle}", "Profile by handle or numeric id", xapi.XUser{}, rawOnlyParams), s.getUser),
 		with(route("GET", "/v1/users/{handle}/id", "Resolve one handle or numeric id to {id, username}", xapi.UserIdentity{}, nil), s.userID),
 		list("/v1/users/{handle}/tweets", "A user's posts", s.readTweets("handle", "UserTweets", (*xapi.XClient).UserTweets)),
-		with(route("GET", "/v1/users/{handle}/tweets/syndication", "Up to about 100 of a user's posts that x.com picked for its embedded profile timeline, read with no account. Not the newest posts and not in date order; one page, no cursor; long posts are cut at about 280 characters with no mark. x.com allows 30 of these reads per 15 minutes from one IP. After x.com refuses, or after the last read of a window, the route answers 429 with Retry-After until x.com's reset time and does not ask x.com in that time.", tweets, synProfileParams), s.syndicationProfile),
+		with(accountless(route("GET", "/v1/users/{handle}/tweets/syndication", "Up to about 100 of a user's posts that x.com picked for its embedded profile timeline, read with no account. Not the newest posts and not in date order; one page, no cursor; long posts are cut at about 280 characters with no mark. x.com allows 30 of these reads per 15 minutes from one IP. After x.com refuses, or after the last read of a window, the route answers 429 with Retry-After until x.com's reset time and does not ask x.com in that time.", tweets, synProfileParams)), s.syndicationProfile),
 		list("/v1/users/{handle}/replies", "A user's posts and replies", s.readTweets("handle", "UserTweetsAndReplies", (*xapi.XClient).UserReplies)),
 		list("/v1/users/{handle}/replies-only", "A user's replies only", s.readTweets("handle", "UserRepliesTimeline", (*xapi.XClient).UserRepliesOnly)),
 		list("/v1/users/{handle}/reposts", "A user's reposts", s.readTweets("handle", "UserRepostsTimeline", (*xapi.XClient).UserReposts)),
@@ -306,7 +306,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, rawOnlyParams), s.tweetNotes),
-		with(route("GET", "/v1/tweets/{id}/oembed", "x.com's oEmbed 1.0 embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.", xapi.OEmbed{}, oembedParams), numericID("tweet", s.tweetOEmbed)),
+		with(accountless(route("GET", "/v1/tweets/{id}/oembed", "x.com's oEmbed 1.0 embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.", xapi.OEmbed{}, oembedParams)), numericID("tweet", s.tweetOEmbed)),
 		with(route("GET", "/v1/community-notes/timeline", "Tweets on the Community Notes home page: recent tweets with a note rated helpful", []xapi.Tweet{}, rawOnlyParams), s.notesTimeline),
 		with(route("GET", "/v1/community-notes/public-data", "Download links of the latest Community Notes public data files (notes, ratings, status history, enrollment)", xapi.NotesPublicData{}, rawOnlyParams), s.notesPublicData),
 		with(route("GET", "/v1/community-notes/contributors/{alias}", "A Community Notes contributor's profile and counts by alias (case-sensitive); 404 for an alias x.com has no contributor under", xapi.NoteContributor{}, rawOnlyParams), s.noteContributor),
@@ -509,6 +509,13 @@ func (s *Server) v1Routes() []apiRoute {
 // with attaches a handler to a route.
 func with(r apiRoute, h http.HandlerFunc) apiRoute {
 	r.Handler = h
+	return r
+}
+
+// accountless marks a route whose handler reads with no x.com account, so its
+// document leaves out the X-Account header.
+func accountless(r apiRoute) apiRoute {
+	r.Accountless = true
 	return r
 }
 

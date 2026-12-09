@@ -10518,15 +10518,6 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "description": "light or dark.",
             "in": "query",
             "name": "theme",
@@ -14538,15 +14529,6 @@
             "in": "path",
             "name": "handle",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
             "schema": {
               "type": "string"
             }

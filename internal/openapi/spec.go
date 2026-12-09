@@ -34,6 +34,7 @@ type Route struct {
 	Response    any // success payload placed under "data"; nil for an empty object
 	Status      int // success status, default 200
 	Secured     bool
+	Accountless bool // the route reads with no x.com account, so X-Account is not documented
 }
 
 // Build returns the full OpenAPI document as a JSON-serializable map.
@@ -87,15 +88,18 @@ func operation(reg *registry, rt Route) map[string]any {
 	return op
 }
 
-// parameters merges auto-derived path params, the optional X-Account header, and
-// the route's explicit query/header params.
+// parameters merges auto-derived path params, the optional X-Account header
+// (left out on an accountless route, which has no account to pin), and the
+// route's explicit query/header params.
 func parameters(rt Route) []map[string]any {
 	out := pathParams(rt.Path)
-	out = append(out, map[string]any{
-		"name": "X-Account", "in": "header", "required": false,
-		"description": "Pin the request to a specific account label instead of rotating.",
-		"schema":      map[string]any{"type": "string"},
-	})
+	if !rt.Accountless {
+		out = append(out, map[string]any{
+			"name": "X-Account", "in": "header", "required": false,
+			"description": "Pin the request to a specific account label instead of rotating.",
+			"schema":      map[string]any{"type": "string"},
+		})
+	}
 	for _, p := range rt.Params {
 		out = append(out, paramNode(p))
 	}
