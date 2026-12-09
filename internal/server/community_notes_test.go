@@ -76,7 +76,7 @@ func serveNotes(t *testing.T, rec *opRecorder, pattern, url string) (*httptest.R
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Path == pattern {
+		if rt.Method == http.MethodGet && rt.Path == pattern {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
