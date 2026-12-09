@@ -33,6 +33,12 @@ type createTweetBody struct {
 	// Poll attaches a text poll; it needs text and cannot go with media_ids or
 	// quote_of.
 	Poll *pollBody `json:"poll"`
+	// CommunityID posts the tweet in that community; the account must be a
+	// member. It cannot go with reply_settings.
+	CommunityID string `json:"community_id"`
+	// Broadcast also shows a community tweet to the account's followers; it
+	// needs community_id.
+	Broadcast bool `json:"broadcast"`
 }
 
 // pollBody is the poll of a POST /v1/tweets body.
@@ -48,6 +54,7 @@ func (b createTweetBody) request() xapi.TweetRequest {
 	t := xapi.TweetRequest{
 		Text: b.Text, ReplyTo: b.ReplyTo, QuoteOf: b.QuoteOf,
 		MediaIDs: b.MediaIDs, TaggedUsers: b.TaggedUsers, ReplySettings: b.ReplySettings,
+		CommunityID: b.CommunityID, Broadcast: b.Broadcast,
 	}
 	if b.Poll != nil {
 		t.Poll = &xapi.PollRequest{Choices: b.Poll.Choices, DurationMinutes: b.Poll.DurationMinutes}
@@ -56,8 +63,8 @@ func (b createTweetBody) request() xapi.TweetRequest {
 }
 
 // checkTweetBody refuses a tweet body before any account is used: one with
-// nothing to post, tags without media, or tags, a reply_settings value or a
-// poll x.com's web client would not send.
+// nothing to post, tags without media, or tags, a reply_settings value, a poll
+// or community fields x.com's web client would not send.
 func checkTweetBody(b createTweetBody) error {
 	if b.Text == "" && len(b.MediaIDs) == 0 && b.QuoteOf == "" {
 		return errors.New("provide text, media_ids, or quote_of")

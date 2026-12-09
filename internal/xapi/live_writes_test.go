@@ -408,6 +408,37 @@ func TestLiveWritePoll(t *testing.T) {
 	}
 }
 
+// TestLiveWriteCommunityPost joins a community the account is not in, posts
+// one tweet there and checks the tweet names the community, then deletes the
+// tweet and leaves. It skips when the account already belongs to it.
+func TestLiveWriteCommunityPost(t *testing.T) {
+	c, stamp := liveWriteClient(t)
+	id := liveCommunityIDs[len(liveCommunityIDs)-1]
+	if communityIsMember(t, c, id) {
+		t.Skipf("account already belongs to community %s; not touching it", id)
+	}
+	if err := c.JoinCommunity(id); err != nil {
+		t.Fatalf("JoinCommunity: %v", err)
+	}
+	defer func() {
+		if err := c.LeaveCommunity(id); err != nil {
+			t.Errorf("cleanup LeaveCommunity(%s): %v", id, err)
+		}
+	}()
+	tw, err := c.PostTweet(TweetRequest{Text: fmt.Sprintf("community %d", stamp), CommunityID: id})
+	if err != nil {
+		t.Fatalf("PostTweet in community %s: %v", id, err)
+	}
+	defer func() {
+		if err := c.DeleteTweet(tw.RestID); err != nil {
+			t.Errorf("cleanup DeleteTweet(%s): %v", tw.RestID, err)
+		}
+	}()
+	if tw.CommunityID != id {
+		t.Errorf("tweet %s community %q; want %s", tw.RestID, tw.CommunityID, id)
+	}
+}
+
 // digScheduledID pulls the scheduled-tweet rest_id out of the raw response.
 func digScheduledID(m map[string]any) string {
 	return asString(dig(m, "data", "tweet", "rest_id"))

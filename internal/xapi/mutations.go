@@ -18,16 +18,20 @@ func (c *XClient) CreateTweet(text, replyToID string, mediaIDs, taggedUsers []st
 
 // TweetRequest is a tweet for PostTweet. ReplySettings takes a reply_settings
 // value; "" and "everyone" let anyone reply. Poll attaches a text poll.
+// CommunityID posts the tweet in that community; Broadcast also shows it to the
+// account's followers.
 type TweetRequest struct {
 	Text, ReplyTo, QuoteOf string
 	MediaIDs, TaggedUsers  []string
 	ReplySettings          string
 	Poll                   *PollRequest
+	CommunityID            string
+	Broadcast              bool
 }
 
 // CheckTweetRequest refuses a tweet before any account is used when the web
-// client would not send it: bad media tags, an unknown reply_settings value or
-// a poll outside the composer's limits.
+// client would not send it: bad media tags, an unknown reply_settings value, a
+// poll outside the composer's limits or community fields it would not send.
 func CheckTweetRequest(t TweetRequest) error {
 	_, err := tweetVars(t)
 	return err
@@ -61,12 +65,16 @@ func (c *XClient) PostTweet(t TweetRequest) (*Tweet, error) {
 }
 
 // tweetVars builds the CreateTweet variables of t and refuses tags, a
-// reply_settings value or a poll the web client would not send.
+// reply_settings value, a poll or community fields the web client would not
+// send.
 func tweetVars(t TweetRequest) (map[string]any, error) {
 	if err := checkTweetTags(t.MediaIDs, t.TaggedUsers); err != nil {
 		return nil, err
 	}
 	if err := checkTweetPoll(t); err != nil {
+		return nil, err
+	}
+	if err := checkTweetCommunity(t); err != nil {
 		return nil, err
 	}
 	mode, err := ReplyMode(cmp.Or(t.ReplySettings, "everyone"))
@@ -89,6 +97,7 @@ func tweetVars(t TweetRequest) (map[string]any, error) {
 	if mode != "" {
 		vars["conversation_control"] = map[string]any{"mode": mode}
 	}
+	addCommunity(vars, t)
 	return vars, nil
 }
 
