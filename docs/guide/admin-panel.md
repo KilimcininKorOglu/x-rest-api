@@ -59,5 +59,5 @@ The refresh needs no account. It reads the client bundle list from the page `x.c
 | Daily request cap per account | Reads per account per UTC day. `0` means no cap. | Immediately |
 | Proxy URL | Sends every x.com request through this proxy. | After a restart |
 | User-Agent override | Replaces the default User-Agent. Leave empty to match the TLS profile. The `sec-ch-ua` headers follow its Chrome version and OS; a User-Agent of another browser (Firefox, Edge, Opera) sends no `sec-ch-ua` headers. | After a restart |
-| TLS client profile | The browser fingerprint of x.com requests. Leave empty for the default, which resumes TLS sessions as Chrome does; a profile without `_PSK` in its name never resumes them. Move to a newer Chrome profile when x.com starts answering with Cloudflare `403` blocks. | After a restart |
+| TLS client profile | The browser fingerprint of x.com requests. Only `chrome_` profiles are accepted, because the User-Agent and `sec-ch-ua` headers name Chrome. Leave empty for the default, which resumes TLS sessions as Chrome does; a profile without `_PSK` in its name never resumes them. Move to a newer Chrome profile when x.com starts answering with Cloudflare `403` blocks. | After a restart |
 | x-client-transaction-id override | Leave empty to generate the header at runtime. | After a restart |
