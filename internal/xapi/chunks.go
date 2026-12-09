@@ -36,9 +36,15 @@ var (
 	chunkHashRe = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	// relayHeadRe and relayNameRe match a Relay request object, which carries a
 	// persisted query id: params:{id:"<id>",metadata:<value>,name:"<op>",...}.
-	// The X Calls app (embed.go) writes the same strings with backticks.
+	// The X Calls and XChat apps (embed.go) write the same strings with backticks.
 	relayHeadRe = regexp.MustCompile("params:\\{id:[\"`]([^\"`]+)[\"`],metadata:")
 	relayNameRe = regexp.MustCompile("^,name:[\"`]([^\"`]+)[\"`]")
+	// kotlinIDRe matches the id and name fields of an operation class in the
+	// XChat app (embed.go), which is Kotlin compiled to JS:
+	// this.a=`<22-char id>`,this.b=`<op>`.
+	kotlinIDRe = regexp.MustCompile("`([A-Za-z0-9_-]{22})`,this\\.[A-Za-z0-9_$]+=`([A-Za-z_][A-Za-z0-9_]*)`")
+	// gqlDocRe matches the head of a GraphQL document and captures its name.
+	gqlDocRe = regexp.MustCompile(`(?:query|mutation|subscription) ([A-Za-z_][A-Za-z0-9_]*)[ ({]`)
 )
 
 // chunkMap is the parsed chunk URL builder: chunk ids in the hash table's order,
@@ -162,12 +168,36 @@ type chunkScan struct {
 	feats map[string][]string
 }
 
-// scanChunk reads both queryId forms from a chunk: the GraphQL op objects the
-// main bundle uses and the Relay request objects.
+// scanChunk reads every queryId form from a chunk: the GraphQL op objects the
+// main bundle uses, the Relay request objects and the XChat app's operation
+// classes.
 func scanChunk(js string) chunkScan {
-	ids := scanRelayIDs(js)
+	ids := scanKotlinIDs(js)
+	maps.Copy(ids, scanRelayIDs(js))
 	maps.Copy(ids, scanQueryIDs([]string{js}))
 	return chunkScan{ids: ids, feats: scanFeatureSwitches([]string{js})}
+}
+
+// scanKotlinIDs extracts operationName -> persisted query id from the XChat
+// app's operation classes. A class carries its GraphQL document too, so a pair
+// whose name has no document in the same file is not an op and is left out
+// (measured: an error name, PersistedQueryNotSupported, fits the pair form).
+func scanKotlinIDs(js string) map[string]string {
+	ids := map[string]string{}
+	pairs := kotlinIDRe.FindAllStringSubmatch(js, -1)
+	if len(pairs) == 0 {
+		return ids
+	}
+	docs := map[string]bool{}
+	for _, m := range gqlDocRe.FindAllStringSubmatch(js, -1) {
+		docs[m[1]] = true
+	}
+	for _, m := range pairs {
+		if docs[m[2]] {
+			ids[m[2]] = m[1]
+		}
+	}
+	return ids
 }
 
 // scanRelayIDs extracts operationName -> persisted query id from Relay request

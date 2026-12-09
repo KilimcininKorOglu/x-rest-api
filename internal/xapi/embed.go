@@ -1,9 +1,10 @@
 package xapi
 
-// X Calls app scan for the queryId refresh. x.com/i/calls is a separate app the
-// web client loads from call.x.com, so its GraphQL ops (scheduledCallsApi*,
-// externalCalendarLinks*) are in none of the web client's bundles or chunks.
-// The app's manifest lists its JS assets; each is scanned like a lazy chunk.
+// Separate app scans for the queryId refresh. x.com/i/calls and XChat are
+// separate apps the web client loads from call.x.com and chat.x.com, so their
+// GraphQL ops (scheduledCallsApi*, externalCalendarLinks*, GetPublicKeysQuery)
+// are in none of the web client's bundles or chunks. Each app's manifest lists
+// its JS assets; each asset is scanned like a lazy chunk.
 
 import (
 	"encoding/json"
@@ -14,17 +15,33 @@ import (
 	"strings"
 )
 
-// callsManifestURL is the X Calls app manifest the web client reads.
-const callsManifestURL = "https://call.x.com/embed-v1.json"
+// The app manifests the web client reads.
+const (
+	callsManifestURL = "https://call.x.com/embed-v1.json"
+	chatManifestURL  = "https://chat.x.com/embed-v1.json"
+)
 
-// callsAssetBase is the only place the app's assets are taken from, so a
+// embedApp is one separate app the refresh scans.
+type embedApp struct {
+	name     string
+	manifest string
+}
+
+// embedApps are scanned in this order; an op two apps declare keeps the
+// queryId of the app scanned first.
+var embedApps = []embedApp{
+	{name: "X Calls", manifest: callsManifestURL},
+	{name: "XChat", manifest: chatManifestURL},
+}
+
+// embedAssetBase is the only place the apps' assets are taken from, so a
 // manifest x.com changes or a forged one cannot point the refresh elsewhere.
-const callsAssetBase = "https://abs.twimg.com/x-web/"
+const embedAssetBase = "https://abs.twimg.com/x-web/"
 
-// callsAssetRe is the form of an asset path in the manifest.
-var callsAssetRe = regexp.MustCompile(`^assets/[A-Za-z0-9_.-]+\.js$`)
+// embedAssetRe is the form of an asset path in a manifest.
+var embedAssetRe = regexp.MustCompile(`^assets/[A-Za-z0-9_.-]+\.js$`)
 
-// embedManifest is the part of the manifest that names the app's JS assets.
+// embedManifest is the part of a manifest that names the app's JS assets.
 type embedManifest struct {
 	MetaData struct {
 		PublicPath string `json:"publicPath"`
@@ -40,16 +57,16 @@ type embedManifest struct {
 }
 
 // parseEmbedManifest returns the URL of every JS asset the manifest lists. A
-// public path outside callsAssetBase, an asset path of another form or a
+// public path outside embedAssetBase, an asset path of another form or a
 // manifest with no asset fails the parse.
 func parseEmbedManifest(body string) ([]string, error) {
 	var m embedManifest
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
-		return nil, fmt.Errorf("calls manifest: %w", err)
+		return nil, fmt.Errorf("app manifest: %w", err)
 	}
 	base := m.MetaData.PublicPath
-	if !strings.HasPrefix(base, callsAssetBase) || !strings.HasSuffix(base, "/") || strings.Contains(base, "..") {
-		return nil, fmt.Errorf("calls manifest: public path %q is not under %s", base, callsAssetBase)
+	if !strings.HasPrefix(base, embedAssetBase) || !strings.HasSuffix(base, "/") || strings.Contains(base, "..") {
+		return nil, fmt.Errorf("app manifest: public path %q is not under %s", base, embedAssetBase)
 	}
 	var paths []string
 	for _, e := range m.Exposes {
@@ -58,23 +75,24 @@ func parseEmbedManifest(body string) ([]string, error) {
 	}
 	paths = dedupeStrings(paths)
 	if len(paths) == 0 {
-		return nil, errors.New("calls manifest: no JS asset listed")
+		return nil, errors.New("app manifest: no JS asset listed")
 	}
 	urls := make([]string, 0, len(paths))
 	for _, p := range paths {
-		if !callsAssetRe.MatchString(p) {
-			return nil, fmt.Errorf("calls manifest: asset path %q has an unexpected form", p)
+		if !embedAssetRe.MatchString(p) {
+			return nil, fmt.Errorf("app manifest: asset path %q has an unexpected form", p)
 		}
 		urls = append(urls, base+p)
 	}
 	return urls, nil
 }
 
-// embedScans scans every asset of the X Calls app, through the chunk cache.
-func (c *chunkCache) embedScans(fetch func(string) (string, error)) ([]chunkScan, error) {
-	body, err := fetch(callsManifestURL)
+// embedScans scans every asset of the app whose manifest is at manifest,
+// through the chunk cache.
+func (c *chunkCache) embedScans(manifest string, fetch func(string) (string, error)) ([]chunkScan, error) {
+	body, err := fetch(manifest)
 	if err != nil {
-		return nil, fmt.Errorf("calls manifest: %w", err)
+		return nil, fmt.Errorf("app manifest: %w", err)
 	}
 	urls, err := parseEmbedManifest(body)
 	if err != nil {
@@ -83,25 +101,34 @@ func (c *chunkCache) embedScans(fetch func(string) (string, error)) ([]chunkScan
 	return c.scanAll(urls, fetch)
 }
 
-// withEmbed adds the X Calls app scans to the chunk scans. The app is one
+// withEmbeds adds the scans of every app in apps, one app at a time through
+// withEmbed, so an app that cannot be read leaves the other apps' scans.
+func withEmbeds(scans []chunkScan, apps []embedApp, scan func(manifest string) ([]chunkScan, error)) []chunkScan {
+	for _, app := range apps {
+		scans = withEmbed(scans, app.name, func() ([]chunkScan, error) { return scan(app.manifest) })
+	}
+	return scans
+}
+
+// withEmbed adds one app's scans to the scans read so far. An app is one
 // feature among hundreds, so a failure there is logged and the refresh goes on
-// without it; the app's ops keep their current queryIds. The app and the web
-// client name some ops alike with other queries (viewerQuery), so an op a web
-// chunk declares keeps the web chunk's queryId and the app's one is dropped.
-func withEmbed(scans []chunkScan, embed func() ([]chunkScan, error)) []chunkScan {
+// without it; the app's ops keep their current queryIds. The apps and the web
+// client name some ops alike with other queries (viewerQuery), so an op the
+// scans so far declare keeps its queryId and the app's one is dropped.
+func withEmbed(scans []chunkScan, name string, embed func() ([]chunkScan, error)) []chunkScan {
 	more, err := embed()
 	if err != nil {
-		log.Printf("queryids: X Calls app not scanned, its ops keep their current queryIds: %v", err)
+		log.Printf("queryids: %s app not scanned, its ops keep their current queryIds: %v", name, err)
 		return scans
 	}
-	web := map[string]bool{}
+	seen := map[string]bool{}
 	for _, s := range scans {
 		for op := range s.ids {
-			web[op] = true
+			seen[op] = true
 		}
 	}
 	for _, s := range more {
-		scans = append(scans, s.without(web))
+		scans = append(scans, s.without(seen))
 	}
 	return scans
 }

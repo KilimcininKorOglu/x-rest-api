@@ -70,7 +70,8 @@ func (s *Session) FetchQueryIDs() (map[string]string, error) {
 
 // FetchManifest returns the queryId overrides and the per-op feature-flag names
 // from the main and api bundles, from every lazy chunk the home page lists and
-// from the X Calls app's assets (embed.go; a failure there is only logged).
+// from the X Calls and XChat apps' assets (embed.go; a failure there is only
+// logged).
 // The main and api bundles win where they and a chunk declare the same op.
 // Chunks already scanned by an earlier refresh are not downloaded again.
 func (s *Session) FetchManifest() (map[string]string, map[string][]string, error) {
@@ -94,7 +95,9 @@ func (s *Session) FetchManifest() (map[string]string, map[string][]string, error
 	if err != nil {
 		return nil, nil, err
 	}
-	scans = withEmbed(scans, func() ([]chunkScan, error) { return s.chunks.embedScans(s.fetchAsset) })
+	scans = withEmbeds(scans, embedApps, func(manifest string) ([]chunkScan, error) {
+		return s.chunks.embedScans(manifest, s.fetchAsset)
+	})
 	outIDs, outFeats := combineManifest(ids, scanFeatureSwitches(js), scans)
 	return outIDs, outFeats, nil
 }
