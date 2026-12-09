@@ -47,7 +47,7 @@ Sunucu başladıktan sonraki ilk yenileme bütün chunk'ları indirir. Bu yakla�
 
 Yenileme her işlemin feature flag'lerini de okur ve binary'nin henüz bilmediği flag'leri ekler. Böylece her istek, web istemcisinin gönderdiği flag'leri taşır. x.com, bir flag'i eksik olan isteğe `336` kodlu eski feature flag hatasıyla değil, veriyle cevap verir. Bir `336` hatası yenilemeyi kendiliğinden başlatır.
 
-Yenileme için en az bir etkin hesap gerekir. Çünkü x.com istemci paketini yalnızca oturum açmış bir tarayıcıya sunar.
+Yenileme için hesap gerekmez. Yenileme, istemci paketlerinin listesini `x.com/i/jf/` sayfasından okur. x.com bu sayfayı oturum açmadan sunar. Bu sayfada paket listesi yoksa yenileme `x.com/home` sayfasını ilk etkin hesabın cookie'leriyle yükler. Çünkü x.com bu sayfadaki paket listesini yalnızca oturum açmış bir tarayıcıya sunar.
 
 ## Settings
 

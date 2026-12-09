@@ -383,8 +383,10 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
   a stale-features error (code 336). The first refresh after a start downloads all chunks (about
   32 MB); the server keeps what it read in memory, so later refreshes download
   only new chunks. A chunk that fails to download twice stops the refresh, and
-  nothing is stored. The refresh needs at least one enabled account, because
-  x.com serves its web client only to a signed-in browser.
+  nothing is stored. The refresh needs no account: it reads the web client
+  from `x.com/i/jf/`, which x.com serves without a sign-in. When that page
+  lacks the client, the refresh loads `x.com/home` with the cookies of the
+  first enabled account.
 - **Settings** — toggle writes, the public no-auth fallback, log retention, the
   per-account daily request cap, and transport (proxy / User-Agent / TLS client
   profile / `x-client-transaction-id` override). The TLS client profile (a
