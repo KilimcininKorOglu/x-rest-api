@@ -24,6 +24,13 @@ const aiTrendBody = `{"data":{"ai_trend_by_rest_id":{"rest_id":"12","result":{"r
 // on 0, int64 max and a real id plus one): 200, no errors, only rest_id.
 const unknownAITrendBody = `{"data":{"ai_trend_by_rest_id":{"rest_id":"7","result":{"rest_id":"7"}}}}`
 
+// placeholderAITrendBody is x.com's reply for id 1 (measured): a story with an
+// empty title and text that still names Top and Latest timelines.
+const placeholderAITrendBody = `{"data":{"ai_trend_by_rest_id":{"rest_id":"7","result":{"rest_id":"7",` +
+	`"contexts":{"topics":["hello"]},"page":{"article":{"article_text":{"entities":[],"text":""},"title":""},` +
+	`"disclaimer":"A summary of posts on X.",` +
+	`"post_timelines":[{"label":"Top","post_timeline":{"id":"VG9w"}},{"label":"Latest","post_timeline":{"id":"TGF0ZXN0"}}]}}}}}`
+
 // storyRouteBody is a useStoryTopicQuery reply with one synthetic story.
 const storyRouteBody = `{"data":{"story_topic":{"id":"U3Rvcnk=","stories":{"items":[` +
 	`{"trend_results":{"id":"QQ==","result":{"__typename":"AiTrend","core":{"category":"News","created_at_ms":1700000000000,` +
@@ -155,13 +162,15 @@ func TestAITrendPostsRefuseBadTab(t *testing.T) {
 // are a 404 after the one story read, with no timeline read, the account
 // enabled and no lock. x.com still names timelines for some unknown ids.
 func TestAITrendPostsUnknownID(t *testing.T) {
-	rec := &opRecorder{t: t, body: unknownAITrendBody}
-	w, s := serveAITrends(t, rec, "/v1/trends/ai/7/posts")
-	if w.Code != http.StatusNotFound || !reflect.DeepEqual(rec.ops, []string{"AiTrendByRestId"}) {
-		t.Errorf("status %d ops %v; want 404 after one AiTrendByRestId call", w.Code, rec.ops)
+	for name, body := range map[string]string{"rest_id only": unknownAITrendBody, "placeholder": placeholderAITrendBody} {
+		rec := &opRecorder{t: t, body: body}
+		w, s := serveAITrends(t, rec, "/v1/trends/ai/7/posts")
+		if w.Code != http.StatusNotFound || !reflect.DeepEqual(rec.ops, []string{"AiTrendByRestId"}) {
+			t.Errorf("%s: status %d ops %v; want 404 after one AiTrendByRestId call", name, w.Code, rec.ops)
+		}
+		assertAccountUntouched(t, s)
+		assertNoLocks(t, s, "/v1/trends/ai/7/posts")
 	}
-	assertAccountUntouched(t, s)
-	assertNoLocks(t, s, "/v1/trends/ai/7/posts")
 }
 
 // TestAITrendPostsRaw checks raw=true answers with x.com's timeline reply for
