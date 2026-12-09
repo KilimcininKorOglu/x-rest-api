@@ -58,6 +58,6 @@ Yenileme için hesap gerekmez. Yenileme, istemci paketlerinin listesini `x.com/i
 | Log retention in days | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez. | Saatlik temizlikte |
 | Daily request cap per account | Hesap başına UTC günündeki okuma sayısı. `0` sınır olmadığı anlamına gelir. | Hemen |
 | Proxy URL | x.com'a giden her isteği bu proxy üzerinden gönderir. | Yeniden başlatmadan sonra |
-| User-Agent override | Varsayılan User-Agent yerine geçer. TLS profiliyle eşleşmesi için boş bırakın. | Yeniden başlatmadan sonra |
+| User-Agent override | Varsayılan User-Agent yerine geçer. TLS profiliyle eşleşmesi için boş bırakın. `sec-ch-ua` header'ları bu değerdeki Chrome sürümünü ve işletim sistemini izler. Başka bir tarayıcının User-Agent değeri (Firefox, Edge, Opera) `sec-ch-ua` header'ı göndermez. | Yeniden başlatmadan sonra |
 | TLS client profile | x.com isteklerinin tarayıcı parmak izi. Varsayılan için boş bırakın. x.com Cloudflare `403` engelleri döndürmeye başlarsa daha yeni bir Chrome profiline geçin. | Yeniden başlatmadan sonra |
 | x-client-transaction-id override | Header'ın çalışma anında üretilmesi için boş bırakın. | Yeniden başlatmadan sonra |

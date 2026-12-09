@@ -9,7 +9,10 @@ Only the listen port and the SQLite path come from the environment. Every other 
 API keys, proxy, writes, retention) lives in SQLite and is managed from `/admin`.
 
 Upstream requests are replayed with [`tls-client`](https://github.com/bogdanfinn/tls-client)
-impersonating Chrome, so the TLS/HTTP2 fingerprint matches a browser. The
+impersonating Chrome, so the TLS/HTTP2 fingerprint matches a browser. API, guest
+and page requests also send Chrome's headers in Chrome's order: the `sec-ch-ua`
+client hints built from the User-Agent's Chrome version and OS, and the
+`sec-fetch-*` metadata. The
 `x-client-transaction-id` header is generated at runtime, so `search` works
 without a captured token.
 
