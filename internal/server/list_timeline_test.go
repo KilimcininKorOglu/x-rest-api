@@ -102,15 +102,16 @@ func checkFailedListRead(t *testing.T, body, url string, sendsCursor bool) {
 // TestListTimelinesErrorIsNotUnknownList checks a reply that empties the
 // timeline field and carries an error x.com gives no retry class is not
 // answered as a missing list: only an error-free empty field means the list
-// does not exist for the account.
+// does not exist for the account. Such a reply stays a payload, as every other
+// 200 reply with an unclassified error does, so the route answers 200.
 func TestListTimelinesErrorIsNotUnknownList(t *testing.T) {
 	for _, lt := range listTimelines {
 		body := fmt.Sprintf(`{"data":{"list":{%q:{}}},"errors":[{"message":"Internal server error",`+
 			`"path":["list",%q,"timeline"]}]}`, lt.field, lt.field)
 		url := "/v1/lists/40" + lt.sub
 		w, s := serveListTimeline(t, &opRecorder{t: t, body: body}, url)
-		if w.Code == http.StatusNotFound {
-			t.Errorf("%s: status 404 body %s; want no not-found answer for a reply with errors", url, w.Body.String())
+		if w.Code != http.StatusOK {
+			t.Errorf("%s: status %d body %s; want 200, not a not-found answer", url, w.Code, w.Body.String())
 		}
 		assertAccountUntouched(t, s)
 	}
