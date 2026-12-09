@@ -94,7 +94,7 @@ func (c *XClient) DeleteBookmarkFolder(id string) error {
 	if err := folderID("bookmark folder", id); err != nil {
 		return err
 	}
-	return c.folderDone("DeleteBookmarkFolder", "bookmark_collection_delete",
+	return c.writeDone("DeleteBookmarkFolder", "bookmark_collection_delete",
 		map[string]any{"bookmark_collection_id": id})
 }
 
@@ -104,7 +104,7 @@ func (c *XClient) AddTweetToBookmarkFolder(folder, tweetID string) error {
 	if err != nil {
 		return err
 	}
-	return c.folderDone("bookmarkTweetToFolder", "bookmark_collection_tweet_put", vars)
+	return c.writeDone("bookmarkTweetToFolder", "bookmark_collection_tweet_put", vars)
 }
 
 // RemoveTweetFromBookmarkFolder takes a tweet out of a bookmark folder.
@@ -113,7 +113,7 @@ func (c *XClient) RemoveTweetFromBookmarkFolder(folder, tweetID string) error {
 	if err != nil {
 		return err
 	}
-	return c.folderDone("RemoveTweetFromBookmarkFolder", "bookmark_collection_tweet_delete", vars)
+	return c.writeDone("RemoveTweetFromBookmarkFolder", "bookmark_collection_tweet_delete", vars)
 }
 
 // folderTweetVars checks both ids and builds the variables of the two ops that
@@ -126,17 +126,4 @@ func folderTweetVars(folder, tweetID string) (map[string]any, error) {
 		return nil, err
 	}
 	return map[string]any{"bookmark_collection_id": folder, "tweet_id": tweetID}, nil
-}
-
-// folderDone runs a folder op that answers data.<key>:"Done". The web client
-// takes only "Done" as success, and so does this.
-func (c *XClient) folderDone(op, key string, vars map[string]any) error {
-	payload, err := c.mutate(op, vars)
-	if err != nil {
-		return err
-	}
-	if asString(dig(payload, "data", key)) != "Done" {
-		return fmt.Errorf("%s: %s", op, responseErr(payload))
-	}
-	return nil
 }

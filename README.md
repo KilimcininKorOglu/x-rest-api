@@ -271,8 +271,10 @@ specific account):
 | `DELETE /v1/users/{handle}/block`         | none                                                                             | unblock a user                                                    |
 | `GET /v1/scheduled`                       | none                                                                             | your scheduled (unsent) tweets (account-scoped)                   |
 | `POST /v1/scheduled`                      | `{"text": "...", "execute_at": <unix>}`                                          | schedule a tweet for a future time                                |
+| `PATCH /v1/scheduled/{id}`                | `{"text": "...", "execute_at": <unix>}`                                          | replace a scheduled tweet's text and send time; both are required and `execute_at` must be in the future |
 | `DELETE /v1/scheduled/{id}`               | none                                                                             | cancel a scheduled tweet                                          |
 | `POST /v1/drafts`                         | `{"text": "..."}`                                                                | save a draft tweet, returns `{"id": "..."}`                       |
+| `PATCH /v1/drafts/{id}`                   | `{"text": "..."}`                                                                | replace a draft's text; `text` must not be blank                  |
 | `DELETE /v1/drafts/{id}`                  | none                                                                             | delete a draft tweet                                              |
 | `POST /v1/grok/chat`                      | `{"messages": [{"role": "user", "content": "..."}], "conversation_id": "..."}`   | chat with Grok; omit `conversation_id` to start a new chat        |
 | `POST /v1/lists`                          | `{"name": "...", "description": "...", "is_private": false}`                     | create a list, returns `{"id": "..."}`                            |

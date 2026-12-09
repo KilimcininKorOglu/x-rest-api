@@ -2682,6 +2682,25 @@
 		},
 		"features": {}
 	},
+	"EditDraftTweet": {
+		"queryId": "JIeXE-I6BZXHfxsgOkyHYQ",
+		"method": "POST",
+		"variables": {
+			"draft_tweet_id": "",
+			"post_tweet_request": {}
+		},
+		"features": {}
+	},
+	"EditScheduledTweet": {
+		"queryId": "_mHkQ5LHpRRjSXKOcG6eZw",
+		"method": "POST",
+		"variables": {
+			"scheduled_tweet_id": "",
+			"post_tweet_request": {},
+			"execute_at": 0
+		},
+		"features": {}
+	},
 	"JoinCommunity": {
 		"queryId": "3jItWhb1PKC9lute3hWWXA",
 		"method": "POST",

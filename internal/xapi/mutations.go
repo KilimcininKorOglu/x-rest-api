@@ -163,6 +163,32 @@ func (c *XClient) communityMembership(op, key, id string) error {
 	return nil
 }
 
+// writeDone runs a write op that answers data.<key>:"Done". The web client
+// takes only "Done" as success, and so does this.
+func (c *XClient) writeDone(op, key string, vars map[string]any) error {
+	payload, err := c.mutate(op, vars)
+	if err != nil {
+		return err
+	}
+	if asString(dig(payload, "data", key)) != "Done" {
+		return fmt.Errorf("%s: %s", op, responseErr(payload))
+	}
+	return nil
+}
+
+// queuedTweetRequest is the post_tweet_request the web client's draft and
+// scheduled composers send for a text-only tweet. An edit replaces the stored
+// request with it whole.
+func queuedTweetRequest(text string) map[string]any {
+	return map[string]any{
+		"auto_populate_reply_metadata": false,
+		"exclude_reply_user_ids":       []string{},
+		"media_ids":                    []string{},
+		"status":                       text,
+		"thread_tweets":                []any{},
+	}
+}
+
 // DraftTweets returns the account's saved drafts, newest first, as the raw
 // GraphQL response (viewer.draft_list).
 func (c *XClient) DraftTweets() (map[string]any, error) {
@@ -173,13 +199,7 @@ func (c *XClient) DraftTweets() (map[string]any, error) {
 // request mirrors the web client's draft composer: a post_tweet_request with
 // empty reply-exclusion, media and thread lists.
 func (c *XClient) CreateDraftTweet(text string) (string, error) {
-	payload, err := c.call("CreateDraftTweet", map[string]any{"post_tweet_request": map[string]any{
-		"auto_populate_reply_metadata": false,
-		"exclude_reply_user_ids":       []string{},
-		"media_ids":                    []string{},
-		"status":                       text,
-		"thread_tweets":                []any{},
-	}})
+	payload, err := c.call("CreateDraftTweet", map[string]any{"post_tweet_request": queuedTweetRequest(text)})
 	if err != nil {
 		return "", err
 	}
@@ -203,6 +223,14 @@ func (c *XClient) DeleteDraftTweet(id string) error {
 	return nil
 }
 
+// EditDraftTweet replaces the text of a saved draft. x.com answers
+// drafttweet_put:"Done", error 144 for a draft the account does not have, and
+// error 170 for blank text.
+func (c *XClient) EditDraftTweet(id, text string) error {
+	return c.writeDone("EditDraftTweet", "drafttweet_put",
+		map[string]any{"draft_tweet_id": id, "post_tweet_request": queuedTweetRequest(text)})
+}
+
 // ScheduledTweets returns the account's scheduled (unsent) tweets as the raw
 // GraphQL response, because the shape is not the standard timeline envelope.
 func (c *XClient) ScheduledTweets() (map[string]any, error) {
@@ -222,6 +250,18 @@ func (c *XClient) ScheduleTweet(text string, executeAt int64) (map[string]any, e
 		"execute_at": executeAt,
 	}
 	return c.call("CreateScheduledTweet", vars)
+}
+
+// EditScheduledTweet replaces the text and send time (unix seconds) of a
+// scheduled tweet. x.com needs both: without execute_at it refuses with error
+// 273, as for a time in the past. It answers scheduledtweet_put:"Done" and
+// error 144 for a scheduled tweet the account does not have.
+func (c *XClient) EditScheduledTweet(id, text string, executeAt int64) error {
+	return c.writeDone("EditScheduledTweet", "scheduledtweet_put", map[string]any{
+		"scheduled_tweet_id": id,
+		"post_tweet_request": queuedTweetRequest(text),
+		"execute_at":         executeAt,
+	})
 }
 
 // DeleteScheduledTweet cancels a scheduled tweet by its scheduled-tweet id.

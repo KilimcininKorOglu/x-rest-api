@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -916,6 +917,23 @@ func (s *Server) createDraft(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]string{"id": id}})
 }
 
+// editDraft replaces the text of a saved draft. A blank text is refused before
+// any account is used, because x.com refuses it with error 170.
+func (s *Server) editDraft(w http.ResponseWriter, r *http.Request) {
+	var body draftBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if strings.TrimSpace(body.Text) == "" {
+		writeError(w, http.StatusBadRequest, "missing required field text")
+		return
+	}
+	s.actWrite(w, r, "EditDraftTweet", "edited", func(c *xapi.XClient, id string) error {
+		return c.EditDraftTweet(id, body.Text)
+	})
+}
+
 // deleteDraft deletes a saved draft by id.
 func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "DeleteDraftTweet", "deleted", (*xapi.XClient).DeleteDraftTweet)
@@ -944,6 +962,36 @@ func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"data": m})
+}
+
+// editScheduled replaces the text and send time of a scheduled tweet. x.com
+// replaces the whole scheduled tweet, so both are required.
+func (s *Server) editScheduled(w http.ResponseWriter, r *http.Request) {
+	var body scheduleTweetBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if err := checkSchedule(body, time.Now()); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	s.actWrite(w, r, "EditScheduledTweet", "edited", func(c *xapi.XClient, id string) error {
+		return c.EditScheduledTweet(id, body.Text, body.ExecuteAt)
+	})
+}
+
+// checkSchedule refuses a scheduled tweet body before any account is used:
+// blank text, which x.com refuses with error 170, and a send time that is not
+// after now, which it refuses with error 273.
+func checkSchedule(b scheduleTweetBody, now time.Time) error {
+	if strings.TrimSpace(b.Text) == "" {
+		return errors.New("missing required field text")
+	}
+	if b.ExecuteAt <= now.Unix() {
+		return errors.New("execute_at must be a future time in unix seconds")
+	}
+	return nil
 }
 
 // deleteScheduled cancels a scheduled tweet by id.

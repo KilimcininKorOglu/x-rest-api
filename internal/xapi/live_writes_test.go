@@ -164,9 +164,10 @@ func communityIsMember(t *testing.T, c *XClient, id string) bool {
 	return false
 }
 
-// TestLiveWriteDraft saves a draft, checks the draft list holds it, deletes it
-// and checks the list no longer does. A draft is never published, so this does
-// not trip the automation check that repeated tweets do.
+// TestLiveWriteDraft saves a draft, checks the draft list holds it, edits its
+// text and checks the list shows the new text, then deletes it and checks the
+// list no longer holds it. A draft is never published, so this does not trip
+// the automation check that repeated tweets do.
 func TestLiveWriteDraft(t *testing.T) {
 	c, stamp := liveWriteClient(t)
 	id, err := c.CreateDraftTweet(fmt.Sprintf("draft %d", stamp))
@@ -181,29 +182,43 @@ func TestLiveWriteDraft(t *testing.T) {
 			}
 		}
 	})
-	if !slices.Contains(draftIDs(t, c), id) {
+	if _, ok := draftTexts(t, c)[id]; !ok {
 		t.Errorf("draft %s missing from the draft list after CreateDraftTweet", id)
+	}
+	edited := fmt.Sprintf("edited draft %d", stamp)
+	if err := c.EditDraftTweet(id, edited); err != nil {
+		t.Errorf("EditDraftTweet: %v", err)
+	} else if got := draftTexts(t, c)[id]; got != edited {
+		t.Errorf("draft %s text %q after EditDraftTweet, want %q", id, got, edited)
 	}
 	if err := c.DeleteDraftTweet(id); err != nil {
 		t.Fatalf("DeleteDraftTweet: %v", err)
 	}
 	deleted = true
-	if slices.Contains(draftIDs(t, c), id) {
+	if _, ok := draftTexts(t, c)[id]; ok {
 		t.Errorf("draft %s still in the draft list after DeleteDraftTweet", id)
 	}
 }
 
-func draftIDs(t *testing.T, c *XClient) []string {
+// draftTexts maps each saved draft's id to its text.
+func draftTexts(t *testing.T, c *XClient) map[string]string {
 	t.Helper()
 	payload, err := c.DraftTweets()
 	if err != nil {
 		t.Fatalf("DraftTweets: %v", err)
 	}
-	var ids []string
-	for _, d := range asSlice(dig(payload, "data", "viewer", "draft_list", "response_data")) {
-		ids = append(ids, asString(asMap(d)["rest_id"]))
+	return queuedTexts(dig(payload, "data", "viewer", "draft_list", "response_data"))
+}
+
+// queuedTexts maps the id of each item of a draft or scheduled list to the
+// text of its tweet_create_request.
+func queuedTexts(list any) map[string]string {
+	texts := map[string]string{}
+	for _, item := range asSlice(list) {
+		m := asMap(item)
+		texts[asString(m["rest_id"])] = asString(dig(m, "tweet_create_request", "status"))
 	}
-	return ids
+	return texts
 }
 
 // TestLiveWritePin pins one of the account's own tweets that is not pinned
@@ -264,7 +279,8 @@ func restorePin(t *testing.T, c *XClient, before []string, testTweet string) {
 	}
 }
 
-// TestLiveWriteScheduled schedules a tweet far enough ahead to cancel it again.
+// TestLiveWriteScheduled schedules a tweet far enough ahead to cancel it again,
+// and edits its text and send time in between.
 func TestLiveWriteScheduled(t *testing.T) {
 	c, stamp := liveWriteClient(t)
 	m, err := c.ScheduleTweet(fmt.Sprintf("later %d", stamp), time.Now().Add(48*time.Hour).Unix())
@@ -278,8 +294,34 @@ func TestLiveWriteScheduled(t *testing.T) {
 		t.Error("ScheduleTweet returned no id, so the scheduled tweet cannot be cancelled")
 		return
 	}
-	if err := c.DeleteScheduledTweet(id); err != nil {
-		t.Errorf("  cleanup DeleteScheduledTweet: %v", err)
+	defer func() {
+		if err := c.DeleteScheduledTweet(id); err != nil {
+			t.Errorf("  cleanup DeleteScheduledTweet: %v", err)
+		}
+	}()
+	checkScheduledEdit(t, c, id, fmt.Sprintf("edited later %d", stamp), time.Now().Add(72*time.Hour).Unix())
+}
+
+// checkScheduledEdit edits a scheduled tweet and checks the scheduled list
+// shows the new text and send time (the list gives it in milliseconds).
+func checkScheduledEdit(t *testing.T, c *XClient, id, text string, at int64) {
+	t.Helper()
+	if err := c.EditScheduledTweet(id, text, at); err != nil {
+		t.Errorf("EditScheduledTweet: %v", err)
+		return
+	}
+	payload, err := c.ScheduledTweets()
+	if err != nil {
+		t.Fatalf("ScheduledTweets: %v", err)
+	}
+	list := dig(payload, "data", "viewer", "scheduled_tweet_list")
+	if got := queuedTexts(list)[id]; got != text {
+		t.Errorf("scheduled %s text %q after EditScheduledTweet, want %q", id, got, text)
+	}
+	for _, item := range asSlice(list) {
+		if m := asMap(item); asString(m["rest_id"]) == id && asInt64(dig(m, "scheduling_info", "execute_at")) != at*1000 {
+			t.Errorf("scheduled %s execute_at %v, want %d ms", id, dig(m, "scheduling_info", "execute_at"), at*1000)
+		}
 	}
 }
 
