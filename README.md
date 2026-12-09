@@ -182,7 +182,8 @@ data, the answer is 403 for a permission error and 502 otherwise), and `?format=
 next cursor then comes back in the `X-Next-Cursor` header). Parsed tweets/users
 include media (every video variant, plus a `url` picking the best one, and an
 `alt_text` on a photo or GIF when x.com sends alt text for it; x.com does not
-allow alt text on videos), entities
+allow alt text on videos; `tags` lists the users tagged in a photo or video,
+each as `user_id`, `screen_name` and `name`), entities
 (hashtags/cashtags/mentions/links), nested quote/retweet, cards/polls,
 conversation/reply ids, an `is_ai` flag when x.com labels the media as
 AI-generated, an `is_paid_partnership` flag when x.com shows the "Paid
@@ -237,7 +238,7 @@ specific account):
 
 | Endpoint                                  | Body                                                                             | Description                                                       |
 |-------------------------------------------|----------------------------------------------------------------------------------|-------------------------------------------------------------------|
-| `POST /v1/tweets`                         | `{"text": "...", "reply_to": "<id>", "quote_of": "<id>", "media_ids": ["<id>"]}` | post a tweet, reply, or quote                                     |
+| `POST /v1/tweets`                         | `{"text": "...", "reply_to": "<id>", "quote_of": "<id>", "media_ids": ["<id>"], "tagged_users": ["<user id>"]}` | post a tweet, reply, or quote; `tagged_users` tags up to 10 distinct users, by numeric id, in every attached photo or video (400 without `media_ids`); x.com drops a user who does not allow tags without an error, so the reply's media `tags` list the users x.com kept |
 | `POST /v1/notes`                          | `{"text": "...", "reply_to": "<id>"}`                                            | post a long-form (note) tweet or reply (requires X Premium)       |
 | `POST /v1/community-notes`                | `{"tweet_id": "<id>", "classification": "MisinformedOrPotentiallyMisleading", "tags": ["FactualError"], "text": "...", "trustworthy_sources": true}` | write a Community Note (403 when x.com refuses the account the write); `text` is at most 280 characters, a link counts as one |
 | `DELETE /v1/community-notes/{id}`         | none                                                                             | delete a Community Note you wrote                                 |

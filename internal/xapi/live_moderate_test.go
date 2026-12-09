@@ -23,7 +23,7 @@ func TestLiveModerate(t *testing.T) {
 	c := NewClientFor(newLiveSession(t, acct), acct)
 
 	stamp := time.Now().Format("150405")
-	root, err := c.CreateTweet("hide-reply smoke root "+stamp, "", nil, "")
+	root, err := c.CreateTweet("hide-reply smoke root "+stamp, "", nil, nil, "")
 	if err != nil {
 		t.Fatalf("CreateTweet root: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestLiveModerate(t *testing.T) {
 		}
 	}()
 
-	reply, err := c.CreateTweet("hide-reply smoke reply "+stamp, root.RestID, nil, "")
+	reply, err := c.CreateTweet("hide-reply smoke reply "+stamp, root.RestID, nil, nil, "")
 	if err != nil {
 		t.Fatalf("CreateTweet reply: %v", err)
 	}

@@ -30,7 +30,7 @@ func TestLiveMediaAltText(t *testing.T) {
 	if err := c.SetAltText(id, want); err != nil {
 		t.Fatalf("SetAltText: %v", err)
 	}
-	tw, err := c.CreateTweet("", "", []string{id}, "")
+	tw, err := c.CreateTweet("", "", []string{id}, nil, "")
 	if err != nil {
 		t.Fatalf("CreateTweet: %v", err)
 	}

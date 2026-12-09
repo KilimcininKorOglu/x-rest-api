@@ -23,6 +23,22 @@ type createTweetBody struct {
 	ReplyTo  string   `json:"reply_to"`
 	QuoteOf  string   `json:"quote_of"`  // tweet id to quote
 	MediaIDs []string `json:"media_ids"` // ids from POST /v1/media
+	// TaggedUsers are user ids tagged in every attached photo or video: at
+	// most 10, each once. x.com drops a user who does not allow tags.
+	TaggedUsers []string `json:"tagged_users"`
+}
+
+// checkTweetBody refuses a tweet body before any account is used: one with
+// nothing to post, tags without media, or a tag list x.com's web client would
+// not send.
+func checkTweetBody(b createTweetBody) error {
+	if b.Text == "" && len(b.MediaIDs) == 0 && b.QuoteOf == "" {
+		return errors.New("provide text, media_ids, or quote_of")
+	}
+	if len(b.TaggedUsers) > 0 && len(b.MediaIDs) == 0 {
+		return errors.New("tagged_users needs media_ids")
+	}
+	return xapi.CheckMediaTags(b.TaggedUsers)
 }
 
 // errWriteForbidden signals a key without can_write -> 403.
@@ -97,8 +113,8 @@ func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if body.Text == "" && len(body.MediaIDs) == 0 && body.QuoteOf == "" {
-		writeError(w, http.StatusBadRequest, "provide text, media_ids, or quote_of")
+	if err := checkTweetBody(body); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	acct, ok := s.writeGuard(w, r, "CreateTweet")
@@ -106,7 +122,7 @@ func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	tw, err := cli.CreateTweet(body.Text, body.ReplyTo, body.MediaIDs, body.QuoteOf)
+	tw, err := cli.CreateTweet(body.Text, body.ReplyTo, body.MediaIDs, body.TaggedUsers, body.QuoteOf)
 	s.pool.Observe(acct.ID, "CreateTweet", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateTweet", err)

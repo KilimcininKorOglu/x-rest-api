@@ -45,7 +45,7 @@ func TestLiveMedia(t *testing.T) {
 	}
 	t.Logf("UploadMedia: media_id=%s", mediaID)
 
-	tw, err := c.CreateTweet("", "", []string{mediaID}, "")
+	tw, err := c.CreateTweet("", "", []string{mediaID}, nil, "")
 	if err != nil {
 		t.Fatalf("CreateTweet(media): %v", err)
 	}

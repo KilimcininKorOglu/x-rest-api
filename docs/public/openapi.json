@@ -885,7 +885,27 @@
           "alt_text": {
             "type": "string"
           },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/MediaTag"
+            },
+            "type": "array"
+          },
           "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MediaTag": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "screen_name": {
+            "type": "string"
+          },
+          "user_id": {
             "type": "string"
           }
         },
@@ -912,6 +932,12 @@
           },
           "duration_ms": {
             "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/MediaTag"
+            },
+            "type": "array"
           },
           "thumbnail_url": {
             "type": "string"
@@ -1630,6 +1656,12 @@
           },
           "reply_to": {
             "type": "string"
+          },
+          "tagged_users": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "text": {
             "type": "string"
@@ -8791,7 +8823,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Post a tweet, reply, or quote (optional media_ids)",
+        "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept",
         "tags": [
           "Tweets"
         ]

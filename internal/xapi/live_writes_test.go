@@ -27,7 +27,7 @@ func liveWriteClient(t *testing.T) (*XClient, int64) {
 // unchanged whatever the outcome.
 func createAndDelete(t *testing.T, c *XClient, label, text, replyTo, quoteOf string) {
 	t.Helper()
-	tw, err := c.CreateTweet(text, replyTo, nil, quoteOf)
+	tw, err := c.CreateTweet(text, replyTo, nil, nil, quoteOf)
 	if err != nil {
 		t.Logf("  FAIL %-24s %v", label, err)
 		return

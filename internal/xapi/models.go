@@ -168,8 +168,16 @@ type Media struct {
 // not let authors add alt text to videos, so MediaVideo.AltText stays empty
 // unless x.com starts sending one.
 type MediaPhoto struct {
-	URL     string `json:"url"`
-	AltText string `json:"alt_text,omitempty"`
+	URL     string     `json:"url"`
+	AltText string     `json:"alt_text,omitempty"`
+	Tags    []MediaTag `json:"tags,omitempty"`
+}
+
+// MediaTag is a user tagged in a photo or video, as x.com stored the tag.
+type MediaTag struct {
+	UserID     string `json:"user_id"`
+	ScreenName string `json:"screen_name,omitempty"`
+	Name       string `json:"name,omitempty"`
 }
 
 // MediaVideo is one video attached to a tweet. Variants carries every rendition
@@ -181,6 +189,7 @@ type MediaVideo struct {
 	URL          string         `json:"url,omitempty"`
 	Variants     []MediaVariant `json:"variants,omitempty"`
 	AltText      string         `json:"alt_text,omitempty"`
+	Tags         []MediaTag     `json:"tags,omitempty"`
 }
 
 // MediaVariant is one encoded rendition of a video.

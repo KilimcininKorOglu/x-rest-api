@@ -83,6 +83,7 @@ func parseMedia(legacy map[string]any) *Media {
 			m.Photos = append(m.Photos, MediaPhoto{
 				URL:     asString(mm["media_url_https"]),
 				AltText: asString(mm["ext_alt_text"]),
+				Tags:    mediaTags(mm),
 			})
 		case "video":
 			m.Videos = append(m.Videos, mediaVideo(mm))
@@ -105,6 +106,7 @@ func mediaVideo(mm map[string]any) MediaVideo {
 		ThumbnailURL: asString(mm["media_url_https"]),
 		DurationMS:   asInt(dig(mm, "video_info", "duration_millis")),
 		AltText:      asString(mm["ext_alt_text"]),
+		Tags:         mediaTags(mm),
 	}
 	for _, va := range asSlice(dig(mm, "video_info", "variants")) {
 		vm := asMap(va)
