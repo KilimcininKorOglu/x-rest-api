@@ -113,11 +113,14 @@ var transientErrors = map[string]bool{"DeadlineExceeded": true, "LoadShed": true
 // transient service error, and returns that error's message. x.com answers a
 // timed-out read as {"data":{"user":{}},"errors":[{"name":"DeadlineExceeded",
 // "message":"DeadlineExceeded: Unspecified"}]}; without this check the empty data
-// reads as "not found". A reply that still carries data is a partial result and
-// is returned as is. The name may be missing or generic ("GenericError"), so a
-// match on either the name or the message prefix counts.
+// reads as "not found". The empty field may sit deeper: a list timeline read
+// with a cursor x.com cannot use comes back as {"data":{"list":{
+// "tweets_timeline":{}}},"errors":[{"name":"DependencyError",...}]}, so the
+// data check looks through nested objects. A reply that still carries data is a
+// partial result and is returned as is. The name may be missing or generic
+// ("GenericError"), so a match on either the name or the message prefix counts.
 func transientReplyError(payload map[string]any) (string, bool) {
-	if hasData(asMap(payload["data"])) {
+	if HasData(payload["data"]) {
 		return "", false
 	}
 	for _, e := range asSlice(payload["errors"]) {
@@ -129,28 +132,6 @@ func transientReplyError(payload map[string]any) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-// hasData reports whether a GraphQL data object holds at least one non-empty
-// field. An empty object or list is no data: a timed-out read keeps the field and
-// empties it.
-func hasData(data map[string]any) bool {
-	for _, v := range data {
-		switch x := v.(type) {
-		case nil:
-		case map[string]any:
-			if len(x) > 0 {
-				return true
-			}
-		case []any:
-			if len(x) > 0 {
-				return true
-			}
-		default:
-			return true
-		}
-	}
-	return false
 }
 
 // isHTMLBlock reports whether a response body is an HTML anti-bot page rather

@@ -22,6 +22,11 @@ const (
 	missingReply    = `{"data":{},"errors":[{"code":144,"message":"_Missing: No status found with that ID.","name":"GenericError"}]}`
 	deniedReply     = `{"errors":[{"message":"Authorization: Denied by access control: unspecified reason"}]}`
 	emptyReply      = `{"data":{"user":{}}}`
+
+	// nestedReply keeps the shape of a captured list timeline read with a cursor
+	// x.com cannot use: the empty field sits one level below data.
+	nestedReply = `{"data":{"list":{"tweets_timeline":{}}},"errors":[{"extensions":{"kind":"Operational","name":"DependencyError","source":"Server"},` +
+		`"kind":"Operational","message":"Dependency: Unspecified","name":"DependencyError","path":["list","tweets_timeline","timeline"],"source":"Server"}]}`
 )
 
 func decode200(t *testing.T, body string) (map[string]any, error) {
@@ -43,6 +48,7 @@ func TestDecodeGraphQLReportsATimedOutReply(t *testing.T) {
 		"message only":         {loadShedReply, "LoadShed: Unspecified"},
 		"own code":             {dependencyReply, "Dependency: Internal error"},
 		"generic name":         {genericReply, "LoadShed: Unspecified"},
+		"nested empty field":   {nestedReply, "Dependency: Unspecified"},
 	}
 	for name, c := range cases {
 		payload, err := decode200(t, c.body)

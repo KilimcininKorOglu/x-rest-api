@@ -61,6 +61,31 @@ func TestListTimelinesUnknownID(t *testing.T) {
 	}
 }
 
+// TestListTimelinesBadCursor checks a real list read with a cursor x.com cannot
+// use is an upstream failure (502) on the parsed and raw replies, not a 404 that
+// names an existing list as missing, with the account left enabled and
+// unlocked. x.com answers it with the empty field of an unknown list plus a
+// DependencyError (measured with cursor "abc" on all three ops).
+func TestListTimelinesBadCursor(t *testing.T) {
+	for _, lt := range listTimelines {
+		body := fmt.Sprintf(`{"data":{"list":{%q:{}}},"errors":[{"message":"Dependency: Unspecified",`+
+			`"name":"DependencyError","path":["list",%q,"timeline"]}]}`, lt.field, lt.field)
+		suffixes := []string{"?cursor=abc", "?cursor=abc&raw=true"}
+		if lt.sub == "/rss" {
+			suffixes = suffixes[:1]
+		}
+		for _, suffix := range suffixes {
+			url := "/v1/lists/40" + lt.sub + suffix
+			w, s := serveListTimeline(t, &opRecorder{t: t, body: body}, url)
+			if w.Code != http.StatusBadGateway {
+				t.Errorf("%s: status %d body %s; want 502", url, w.Code, w.Body.String())
+			}
+			assertAccountUntouched(t, s)
+			assertNoLocks(t, s, url)
+		}
+	}
+}
+
 // TestListTimelinesEmptyList checks a list the account can see that holds no
 // tweets, members or subscribers stays an empty 200: x.com sends it a timeline
 // with no records (measured on an empty list of the account's own).

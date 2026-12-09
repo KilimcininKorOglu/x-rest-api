@@ -13,8 +13,9 @@ import (
 var ErrNotFound = errors.New("not found")
 
 // HasData reports whether v holds any value other than empty objects, empty
-// lists, nulls and __typename tags. Unlike hasData it looks through nested
-// objects, so {"list":{"__typename":"List"}} holds no data.
+// lists, nulls and __typename tags. It looks through nested objects, so
+// {"list":{"__typename":"List"}} and {"list":{"tweets_timeline":{}}} hold no
+// data.
 func HasData(v any) bool {
 	switch t := v.(type) {
 	case nil:
