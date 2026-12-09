@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	http "github.com/bogdanfinn/fhttp"
+	tls_client "github.com/bogdanfinn/tls-client"
 )
 
 // parseRateLimit extracts the x-rate-limit-* headers. It returns nil unless
@@ -62,6 +63,8 @@ type XClient struct {
 	sess      *Session
 	acct      Account
 	rateLimit *RateLimit
+	http      tls_client.HttpClient // the account's own transport
+	httpErr   error                 // why the account's transport could not be built
 }
 
 // RateLimit holds the x-rate-limit-* headers from the last upstream response.
@@ -71,9 +74,19 @@ type RateLimit struct {
 	Reset     int64 // unix seconds
 }
 
-// NewClientFor binds the shared session to an account.
+// NewClientFor binds the shared session to an account and its own transport. A
+// transport that cannot be built fails every call of the client.
 func NewClientFor(sess *Session, acct Account) *XClient {
-	return &XClient{sess: sess, acct: acct}
+	cl, err := sess.accountClient(acct)
+	return &XClient{sess: sess, acct: acct, http: cl, httpErr: err}
+}
+
+// do sends an account request through the account's own transport.
+func (c *XClient) do(req *http.Request) (*http.Response, error) {
+	if c.httpErr != nil {
+		return nil, c.httpErr
+	}
+	return c.http.Do(req)
 }
 
 // RateLimit returns the rate-limit info from the last call, or nil.
@@ -110,7 +123,7 @@ func (c *XClient) send(r resolvedOp, op string) (map[string]any, int, error) {
 	}
 	req.Header = c.sess.headers(c.acct, "en", txValue)
 
-	resp, err := c.sess.client.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, gen, fmt.Errorf("%s: %w", op, err)
 	}
@@ -235,7 +248,7 @@ func (c *XClient) callFormGet(op, apiURL string, params url.Values) (map[string]
 // rate-limit and upstream-error handling across the form-POST, query-GET, and
 // json-POST paths. Callers decode the body themselves.
 func (c *XClient) doRaw(op string, req *http.Request) ([]byte, error) {
-	resp, err := c.sess.client.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

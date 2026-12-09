@@ -178,7 +178,7 @@ func (c *XClient) mediaAwait(mediaID string) error {
 
 // doUpload sends an upload request and decodes the JSON response.
 func (c *XClient) doUpload(op string, req *http.Request) (map[string]any, error) {
-	resp, err := c.sess.client.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

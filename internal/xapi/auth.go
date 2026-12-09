@@ -51,16 +51,26 @@ func profileUA(name string) string {
 		"(KHTML, like Gecko) Chrome/" + major + ".0.0.0 Safari/537.36"
 }
 
-// Session is the shared upstream transport: one impersonating HTTP client and one
-// x-client-transaction-id generator, reused across all accounts. Per-account
-// cookies are supplied at request time.
+// Session is the shared upstream state: the x-client-transaction-id generator,
+// the queryId overrides and the transports. Each account sends through its own
+// impersonating client (accountClient), so cookies x.com sets for one account
+// never travel with another's requests; client serves the credential-free
+// tiers. Per-account auth cookies are supplied at request time.
 type Session struct {
-	client    tls_client.HttpClient
+	client    tls_client.HttpClient                       // credential-free tiers
 	pages     tls_client.HttpClient                       // jar-less client for page GETs
 	do        func(*http.Request) (*http.Response, error) // page GETs; pages.Do outside tests
 	userAgent string
 	txID      string // optional global override for x-client-transaction-id
 	gen       *txGen
+
+	// build makes a client with the session's TLS profile and timeout through
+	// proxy, with or without a cookie jar. It is nil in sessions built for
+	// tests, whose accounts all send through client.
+	build  func(proxy string, jar bool) (tls_client.HttpClient, error)
+	proxy  string // the Settings proxy
+	acctMu sync.Mutex
+	accts  map[int64]acctClient // per-account clients by account id
 
 	mu         sync.RWMutex
 	queryIDs   map[string]string   // op -> queryId overrides (auto-refreshed from the bundle)
@@ -143,30 +153,42 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 	if userAgent == "" {
 		userAgent = profileUA(profile)
 	}
-	opts := []tls_client.HttpClientOption{
-		// 60s (not 30s) so Grok's streamed reasoning replies finish; ordinary ops
-		// return in under two seconds, so the higher ceiling never delays them.
-		tls_client.WithTimeoutSeconds(60),
-		tls_client.WithClientProfile(profiles.MappedTLSClients[profile]),
-	}
-	if proxy != "" {
-		opts = append(opts, tls_client.WithProxyUrl(proxy))
-	}
-	client, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(),
-		append(opts, tls_client.WithCookieJar(tls_client.NewCookieJar()))...)
+	build := clientBuilder(profile)
+	client, err := build(proxy, true)
 	if err != nil {
 		return nil, fmt.Errorf("build tls client: %w", err)
 	}
 	// Page GETs get their own client without a cookie jar: the home page is loaded
 	// with one account's cookies, and a jar shared by every account would keep
 	// what x.com sets in reply and send it with other accounts' requests.
-	pages, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(), opts...)
+	pages, err := build(proxy, false)
 	if err != nil {
 		return nil, fmt.Errorf("build page client: %w", err)
 	}
-	s := &Session{client: client, pages: pages, do: pages.Do, userAgent: userAgent, txID: txID}
+	s := &Session{client: client, pages: pages, do: pages.Do, userAgent: userAgent, txID: txID,
+		build: build, proxy: proxy}
 	s.gen = newTxGen(s.fetchHome, s.fetchAsset)
 	return s, nil
+}
+
+// clientBuilder returns the function that makes every upstream client of a
+// session, so all of them present the same TLS profile and timeout.
+func clientBuilder(profile string) func(proxy string, jar bool) (tls_client.HttpClient, error) {
+	return func(proxy string, jar bool) (tls_client.HttpClient, error) {
+		opts := []tls_client.HttpClientOption{
+			// 60s (not 30s) so Grok's streamed reasoning replies finish; ordinary ops
+			// return in under two seconds, so the higher ceiling never delays them.
+			tls_client.WithTimeoutSeconds(60),
+			tls_client.WithClientProfile(profiles.MappedTLSClients[profile]),
+		}
+		if proxy != "" {
+			opts = append(opts, tls_client.WithProxyUrl(proxy))
+		}
+		if jar {
+			opts = append(opts, tls_client.WithCookieJar(tls_client.NewCookieJar()))
+		}
+		return tls_client.NewHttpClient(tls_client.NewNoopLogger(), opts...)
+	}
 }
 
 // NewSessionWithClient builds a session that sends every API call through
