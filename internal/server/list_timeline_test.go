@@ -65,25 +65,38 @@ func TestListTimelinesUnknownID(t *testing.T) {
 // use is an upstream failure (502) on the parsed and raw replies, not a 404 that
 // names an existing list as missing, with the account left enabled and
 // unlocked. x.com answers it with the empty field of an unknown list plus a
-// DependencyError (measured with cursor "abc" on all three ops).
+// DependencyError (measured with cursor "abc" on all three ops). The RSS feed
+// sends no cursor and always reads the first page, so its case gets the same
+// failed reply without one.
 func TestListTimelinesBadCursor(t *testing.T) {
 	for _, lt := range listTimelines {
 		body := fmt.Sprintf(`{"data":{"list":{%q:{}}},"errors":[{"message":"Dependency: Unspecified",`+
 			`"name":"DependencyError","path":["list",%q,"timeline"]}]}`, lt.field, lt.field)
 		suffixes := []string{"?cursor=abc", "?cursor=abc&raw=true"}
 		if lt.sub == "/rss" {
-			suffixes = suffixes[:1]
+			suffixes = []string{""}
 		}
 		for _, suffix := range suffixes {
-			url := "/v1/lists/40" + lt.sub + suffix
-			w, s := serveListTimeline(t, &opRecorder{t: t, body: body}, url)
-			if w.Code != http.StatusBadGateway {
-				t.Errorf("%s: status %d body %s; want 502", url, w.Code, w.Body.String())
-			}
-			assertAccountUntouched(t, s)
-			assertNoLocks(t, s, url)
+			checkFailedListRead(t, body, "/v1/lists/40"+lt.sub+suffix, suffix != "")
 		}
 	}
+}
+
+// checkFailedListRead sends url to a server whose x.com answers body and checks
+// the answer is 502 with the account left enabled and unlocked, and, when
+// sendsCursor, that x.com got the cursor "abc".
+func checkFailedListRead(t *testing.T, body, url string, sendsCursor bool) {
+	t.Helper()
+	rec := &opRecorder{t: t, body: body}
+	w, s := serveListTimeline(t, rec, url)
+	if w.Code != http.StatusBadGateway {
+		t.Errorf("%s: status %d body %s; want 502", url, w.Code, w.Body.String())
+	}
+	if sendsCursor && (len(rec.vars) == 0 || rec.vars[0]["cursor"] != "abc") {
+		t.Errorf("%s: vars %v; want the cursor abc sent to x.com", url, rec.vars)
+	}
+	assertAccountUntouched(t, s)
+	assertNoLocks(t, s, url)
 }
 
 // TestListTimelinesErrorIsNotUnknownList checks a reply that empties the
