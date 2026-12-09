@@ -86,6 +86,23 @@ func TestListTimelinesBadCursor(t *testing.T) {
 	}
 }
 
+// TestListTimelinesErrorIsNotUnknownList checks a reply that empties the
+// timeline field and carries an error x.com gives no retry class is not
+// answered as a missing list: only an error-free empty field means the list
+// does not exist for the account.
+func TestListTimelinesErrorIsNotUnknownList(t *testing.T) {
+	for _, lt := range listTimelines {
+		body := fmt.Sprintf(`{"data":{"list":{%q:{}}},"errors":[{"message":"Internal server error",`+
+			`"path":["list",%q,"timeline"]}]}`, lt.field, lt.field)
+		url := "/v1/lists/40" + lt.sub
+		w, s := serveListTimeline(t, &opRecorder{t: t, body: body}, url)
+		if w.Code == http.StatusNotFound {
+			t.Errorf("%s: status 404 body %s; want no not-found answer for a reply with errors", url, w.Body.String())
+		}
+		assertAccountUntouched(t, s)
+	}
+}
+
 // TestListTimelinesEmptyList checks a list the account can see that holds no
 // tweets, members or subscribers stays an empty 200: x.com sends it a timeline
 // with no records (measured on an empty list of the account's own).

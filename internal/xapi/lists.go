@@ -18,14 +18,17 @@ func listPaginate[T any](
 		}
 		return payload, err
 	}
-	return pageThrough(fetch, parse, key, count, cursor, nil)
+	return pageThrough(fetch, parse, key, count, cursor, endRule(op))
 }
 
 // listGone reports a list timeline reply whose data.list.<field> is an empty
-// object, the reply for a list the account cannot see.
+// object and that carries no errors, the reply for a list the account cannot
+// see. x.com empties the same field when it fails to read a real list (a
+// cursor it cannot use gives a DependencyError), so a reply with errors never
+// names the list as missing.
 func listGone(payload map[string]any, field string) bool {
 	tl, ok := dig(payload, "data", "list", field).(map[string]any)
-	return ok && len(tl) == 0
+	return ok && len(tl) == 0 && len(asSlice(payload["errors"])) == 0
 }
 
 // List parsing. A List can arrive as a standalone `data.list` (ListByRestId,
