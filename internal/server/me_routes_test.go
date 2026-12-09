@@ -7,7 +7,7 @@ import (
 
 // meMoves is the /v1/me table of the route standard: each read or write of
 // the account's own data, at its old place and at its place under /v1/me.
-var meMoves = []struct{ oldMethod, oldPath, newMethod, newPath string }{
+var meMoves = []routeMove{
 	{"GET", "/v1/account/me", "GET", "/v1/me"},
 	{"PATCH", "/v1/account/profile", "PATCH", "/v1/me/profile"},
 	{"PUT", "/v1/account/profile/image", "PUT", "/v1/me/profile/image"},
@@ -46,15 +46,34 @@ var meMoves = []struct{ oldMethod, oldPath, newMethod, newPath string }{
 	{"DELETE", "/v1/users/{handle}/follow-request", "DELETE", "/v1/me/follow-requests/outgoing/{handle}"},
 }
 
-// TestAccountRoutesLiveUnderMe checks every route of the account's own data
-// moved under /v1/me: the old row is gone from the route table and the new
-// row is in it. POST /v1/lists stays, because a new list is no account data.
-func TestAccountRoutesLiveUnderMe(t *testing.T) {
+// toggleMoves is the toggle table of the route standard: one noun path per
+// toggle, where POST turns it on and DELETE turns it off.
+var toggleMoves = []routeMove{
+	{"POST", "/v1/tweets/{tweetId}/unlike", "DELETE", "/v1/tweets/{tweetId}/like"},
+	{"POST", "/v1/lists/{listId}/subscribe", "POST", "/v1/lists/{listId}/subscription"},
+	{"DELETE", "/v1/lists/{listId}/subscribe", "DELETE", "/v1/lists/{listId}/subscription"},
+	{"POST", "/v1/communities/{communityId}/join", "POST", "/v1/communities/{communityId}/membership"},
+	{"DELETE", "/v1/communities/{communityId}/join", "DELETE", "/v1/communities/{communityId}/membership"},
+	{"GET", "/v1/communities/{communityId}/hashtag/{tag}", "GET", "/v1/communities/{communityId}/hashtags/{tag}"},
+}
+
+// routeMove is one row of a route rename: the old method and path, and the
+// method and path that replace them.
+type routeMove struct{ oldMethod, oldPath, newMethod, newPath string }
+
+// servedRows returns every "METHOD path" of the /v1 route table.
+func servedRows() map[string]bool {
 	rows := map[string]bool{}
 	for _, rt := range (&Server{}).v1Routes() {
 		rows[rt.Method+" "+rt.Path] = true
 	}
-	for _, m := range meMoves {
+	return rows
+}
+
+// checkMoves fails for each old row still in rows and each new row missing.
+func checkMoves(t *testing.T, rows map[string]bool, moves []routeMove) {
+	t.Helper()
+	for _, m := range moves {
 		if old := m.oldMethod + " " + m.oldPath; rows[old] {
 			t.Errorf("%s is still served; it moved to %s %s", old, m.newMethod, m.newPath)
 		}
@@ -62,7 +81,25 @@ func TestAccountRoutesLiveUnderMe(t *testing.T) {
 			t.Errorf("%s is not served", moved)
 		}
 	}
+}
+
+// TestAccountRoutesLiveUnderMe checks every route of the account's own data
+// moved under /v1/me: the old row is gone from the route table and the new
+// row is in it. POST /v1/lists stays, because a new list is no account data.
+func TestAccountRoutesLiveUnderMe(t *testing.T) {
+	rows := servedRows()
+	checkMoves(t, rows, meMoves)
 	if !rows[http.MethodPost+" /v1/lists"] {
 		t.Error("POST /v1/lists is not served")
+	}
+}
+
+// TestTogglesUseOneNounPath checks each toggle answers on one noun path:
+// the verb paths are gone, and the like is undone with DELETE on /like.
+func TestTogglesUseOneNounPath(t *testing.T) {
+	rows := servedRows()
+	checkMoves(t, rows, toggleMoves)
+	if !rows[http.MethodPost+" /v1/tweets/{tweetId}/like"] {
+		t.Error("POST /v1/tweets/{tweetId}/like is not served")
 	}
 }

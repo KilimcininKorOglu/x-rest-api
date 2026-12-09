@@ -265,7 +265,7 @@ func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]string{"retweet_id": id}})
 }
 
-// actWrite runs a no-result write action (delete/unlike/unretweet/bookmark) on
+// actWrite runs a no-result write action (delete/like/retweet/bookmark) on
 // the id in the path value named param, handling the write gate, per-op observe,
 // and upstream-error classification uniformly.
 func (s *Server) actWrite(w http.ResponseWriter, r *http.Request, param, op, status string, act func(*xapi.XClient, string) error) {

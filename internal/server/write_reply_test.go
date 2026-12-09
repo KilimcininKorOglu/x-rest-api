@@ -17,7 +17,7 @@ var replyWrites = []idWrite{
 	{http.MethodDelete, "/v1/lists/40/mute", ""},
 	{http.MethodDelete, "/v1/tweets/40", ""},
 	{http.MethodPost, "/v1/tweets/40/like", ""},
-	{http.MethodPost, "/v1/tweets/40/unlike", ""},
+	{http.MethodDelete, "/v1/tweets/40/like", ""},
 	{http.MethodPost, "/v1/tweets/40/retweet", ""},
 	{http.MethodDelete, "/v1/tweets/40/retweet", ""},
 	{http.MethodPost, "/v1/tweets/40/bookmark", ""},

@@ -6,7 +6,7 @@ import (
 )
 
 // communityReads are the /v1/communities/{communityId} GET paths under test.
-var communityReads = []string{"", "/tweets", "/media", "/hashtag/x", "/members", "/moderators"}
+var communityReads = []string{"", "/tweets", "/media", "/hashtags/x", "/members", "/moderators"}
 
 // TestCommunityReadsRefuseBadID checks an id x.com cannot read (not a digit
 // run, or past int64) is a 400 on every community read and both branches, and
