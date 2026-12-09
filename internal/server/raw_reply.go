@@ -25,7 +25,9 @@ func callRaw(c *xapi.XClient, op string, vars map[string]any, cursor string, cou
 // rawReplyError returns the failure in a raw reply whose data holds nothing, or
 // nil when the reply is a result (full, partial or empty). An error x.com files
 // under the Permissions kind is 403; any other is a 2xx upstream error, which
-// fail answers with 502. Neither disables nor locks the account.
+// fail answers with 502. The error keeps x.com's code, so classifyUpstream acts
+// on it as on any other route: 32 or 326 disables the account, 88 locks or
+// disables it, 336 refreshes the queryIds; other codes leave the account alone.
 func rawReplyError(op string, m map[string]any) error {
 	errs, _ := m["errors"].([]any)
 	if len(errs) == 0 || hasData(m["data"]) {

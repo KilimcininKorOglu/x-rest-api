@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
 )
 
 // Replies x.com sent with HTTP 200 (measured), reduced to their shape.
@@ -19,44 +21,52 @@ const (
 		`"locations":[{"line":2,"column":3}],"path":["timeline"]}]}`
 	// A partial result: data with records next to an error (the list banner error).
 	partialBody = `{"data":{"list":{"name":"Example"}},"errors":[{"message":"banner","code":214}]}`
+	// A GraphQL reply for an account x.com locked (code 326).
+	lockedBody = `{"data":{},"errors":[{"message":"To protect our users from spam and other malicious activity, this account is temporarily locked.","code":326}]}`
 )
 
 // TestRawReplyWithoutDataIsAnError checks a raw route answers an x.com reply
 // that carries errors and no data with an error status, never HTTP 200: a
 // Permissions error is 403, any other error 502. A reply with data, errors or
-// not, stays x.com's reply under 200. The account is neither disabled nor
-// locked, because neither error says anything about the account's health.
+// not, stays x.com's reply under 200. The account is left enabled and unlocked,
+// except for an error code the pool acts on everywhere: 326 (a locked account)
+// disables it, as it does on any other route.
 func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 	cases := []struct {
 		name, body, url string
 		status          int
 		text            string
+		disabled        bool
 	}{
-		{"permission", foldersDeniedBody, "/v1/bookmarks/folders", http.StatusForbidden, "not authorized to use bookmark collections"},
-		{"no data", timelineFailedBody, "/v1/trends?category=VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error"},
-		{"partial", partialBody, "/v1/trends", http.StatusOK, `"name":"Example"`},
-		{"empty", `{"data":{}}`, "/v1/trends", http.StatusOK, `"data":{}`},
+		{"permission", foldersDeniedBody, "/v1/bookmarks/folders", http.StatusForbidden, "not authorized to use bookmark collections", false},
+		{"no data", timelineFailedBody, "/v1/trends?category=VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error", false},
+		{"partial", partialBody, "/v1/trends", http.StatusOK, `"name":"Example"`, false},
+		{"empty", `{"data":{}}`, "/v1/trends", http.StatusOK, `"data":{}`, false},
+		{"user by id", timelineFailedBody, "/v1/users/42?raw=true", http.StatusBadGateway, "Internal server error", false},
+		{"user by handle", timelineFailedBody, "/v1/users/example_user?raw=true", http.StatusBadGateway, "Internal server error", false},
+		{"locked account", lockedBody, "/v1/trends", http.StatusBadGateway, "temporarily locked", true},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: tc.body}
 		s := rawServer(t, rec)
+		router := chi.NewRouter()
+		router.Get("/v1/bookmarks/folders", s.bookmarkFolders)
+		router.Get("/v1/trends", s.trends)
+		router.Get("/v1/users/{handle}", s.getUser)
 		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
 		req.Header.Set("X-Account", "alice")
 		w := httptest.NewRecorder()
-		if strings.HasPrefix(tc.url, "/v1/bookmarks") {
-			s.bookmarkFolders(w, req)
-		} else {
-			s.trends(w, req)
-		}
+		router.ServeHTTP(w, req)
 		if w.Code != tc.status || !strings.Contains(w.Body.String(), tc.text) {
 			t.Errorf("%s: status %d body %s; want %d with %q", tc.name, w.Code, w.Body.String(), tc.status, tc.text)
 		}
-		checkAccountUntouched(t, s, tc.name)
+		checkAccountState(t, s, tc.name, tc.disabled)
 	}
 }
 
-// checkAccountUntouched asserts alice is still enabled and holds no lock.
-func checkAccountUntouched(t *testing.T, s *Server, name string) {
+// checkAccountState asserts alice holds no lock and is disabled only when
+// wantDisabled is set.
+func checkAccountState(t *testing.T, s *Server, name string, wantDisabled bool) {
 	t.Helper()
 	acct, err := s.store.GetAccountByLabel("alice")
 	if err != nil {
@@ -66,7 +76,7 @@ func checkAccountUntouched(t *testing.T, s *Server, name string) {
 	if err != nil {
 		t.Fatalf("%s: read locks: %v", name, err)
 	}
-	if !acct.Enabled || len(locks[acct.ID]) > 0 {
-		t.Errorf("%s: account enabled=%v locks=%v; want enabled and no lock", name, acct.Enabled, locks[acct.ID])
+	if acct.Enabled == wantDisabled || len(locks[acct.ID]) > 0 {
+		t.Errorf("%s: account enabled=%v locks=%v; want enabled=%v and no lock", name, acct.Enabled, locks[acct.ID], !wantDisabled)
 	}
 }
