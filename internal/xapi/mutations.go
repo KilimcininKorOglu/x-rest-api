@@ -17,19 +17,36 @@ func (c *XClient) CreateTweet(text, replyToID string, mediaIDs, taggedUsers []st
 }
 
 // TweetRequest is a tweet for PostTweet. ReplySettings takes a reply_settings
-// value; "" and "everyone" let anyone reply.
+// value; "" and "everyone" let anyone reply. Poll attaches a text poll.
 type TweetRequest struct {
 	Text, ReplyTo, QuoteOf string
 	MediaIDs, TaggedUsers  []string
 	ReplySettings          string
+	Poll                   *PollRequest
+}
+
+// CheckTweetRequest refuses a tweet before any account is used when the web
+// client would not send it: bad media tags, an unknown reply_settings value or
+// a poll outside the composer's limits.
+func CheckTweetRequest(t TweetRequest) error {
+	_, err := tweetVars(t)
+	return err
 }
 
 // PostTweet posts a tweet as CreateTweet does, and also limits who can reply
-// with the conversation_control the web client's composer sends.
+// with the conversation_control the web client's composer sends. A poll is
+// created as a card first and attached by its card_uri.
 func (c *XClient) PostTweet(t TweetRequest) (*Tweet, error) {
 	vars, err := tweetVars(t)
 	if err != nil {
 		return nil, err
+	}
+	if t.Poll != nil {
+		uri, err := c.createPollCard(*t.Poll)
+		if err != nil {
+			return nil, err
+		}
+		vars["card_uri"] = uri
 	}
 	payload, err := c.call("CreateTweet", vars)
 	if err != nil {
@@ -43,10 +60,13 @@ func (c *XClient) PostTweet(t TweetRequest) (*Tweet, error) {
 	return tw, nil
 }
 
-// tweetVars builds the CreateTweet variables of t and refuses tags or a
-// reply_settings value the web client would not send.
+// tweetVars builds the CreateTweet variables of t and refuses tags, a
+// reply_settings value or a poll the web client would not send.
 func tweetVars(t TweetRequest) (map[string]any, error) {
 	if err := checkTweetTags(t.MediaIDs, t.TaggedUsers); err != nil {
+		return nil, err
+	}
+	if err := checkTweetPoll(t); err != nil {
 		return nil, err
 	}
 	mode, err := ReplyMode(cmp.Or(t.ReplySettings, "everyone"))

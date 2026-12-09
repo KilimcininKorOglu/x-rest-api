@@ -30,11 +30,34 @@ type createTweetBody struct {
 	// ReplySettings limits who can reply, with the reply_settings values the
 	// tweet reads show; empty or "everyone" lets anyone reply.
 	ReplySettings string `json:"reply_settings"`
+	// Poll attaches a text poll; it needs text and cannot go with media_ids or
+	// quote_of.
+	Poll *pollBody `json:"poll"`
+}
+
+// pollBody is the poll of a POST /v1/tweets body.
+type pollBody struct {
+	// Choices are 2 to 4 non-blank labels of at most 25 characters.
+	Choices []string `json:"choices"`
+	// DurationMinutes is 5 to 10080 (7 days); 0 or absent means 1440 (1 day).
+	DurationMinutes int `json:"duration_minutes"`
+}
+
+// request turns the body into the xapi tweet request.
+func (b createTweetBody) request() xapi.TweetRequest {
+	t := xapi.TweetRequest{
+		Text: b.Text, ReplyTo: b.ReplyTo, QuoteOf: b.QuoteOf,
+		MediaIDs: b.MediaIDs, TaggedUsers: b.TaggedUsers, ReplySettings: b.ReplySettings,
+	}
+	if b.Poll != nil {
+		t.Poll = &xapi.PollRequest{Choices: b.Poll.Choices, DurationMinutes: b.Poll.DurationMinutes}
+	}
+	return t
 }
 
 // checkTweetBody refuses a tweet body before any account is used: one with
-// nothing to post, tags without media, a tag list x.com's web client would
-// not send, or an unknown reply_settings value.
+// nothing to post, tags without media, or tags, a reply_settings value or a
+// poll x.com's web client would not send.
 func checkTweetBody(b createTweetBody) error {
 	if b.Text == "" && len(b.MediaIDs) == 0 && b.QuoteOf == "" {
 		return errors.New("provide text, media_ids, or quote_of")
@@ -42,14 +65,7 @@ func checkTweetBody(b createTweetBody) error {
 	if len(b.TaggedUsers) > 0 && len(b.MediaIDs) == 0 {
 		return errors.New("tagged_users needs media_ids")
 	}
-	if err := xapi.CheckMediaTags(b.TaggedUsers); err != nil {
-		return err
-	}
-	if b.ReplySettings == "" {
-		return nil
-	}
-	_, err := xapi.ReplyMode(b.ReplySettings)
-	return err
+	return xapi.CheckTweetRequest(b.request())
 }
 
 // replySettingsBody is the JSON body for PUT /v1/tweets/{id}/reply-settings.
@@ -158,10 +174,7 @@ func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	tw, err := cli.PostTweet(xapi.TweetRequest{
-		Text: body.Text, ReplyTo: body.ReplyTo, QuoteOf: body.QuoteOf,
-		MediaIDs: body.MediaIDs, TaggedUsers: body.TaggedUsers, ReplySettings: body.ReplySettings,
-	})
+	tw, err := cli.PostTweet(body.request())
 	s.pool.Observe(acct.ID, "CreateTweet", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateTweet", err)

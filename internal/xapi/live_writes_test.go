@@ -380,6 +380,34 @@ func TestLiveWriteNoteTweet(t *testing.T) {
 	}
 }
 
+// TestLiveWritePoll posts one tweet with a three-choice poll, checks the card
+// x.com attached, and deletes the tweet. It posts a single tweet because
+// repeated posts trip x.com's automation check (error 226).
+func TestLiveWritePoll(t *testing.T) {
+	c, stamp := liveWriteClient(t)
+	choices := []string{"red", "green", "blue"}
+	tw, err := c.PostTweet(TweetRequest{Text: fmt.Sprintf("poll %d", stamp), Poll: &PollRequest{Choices: choices, DurationMinutes: 60}})
+	if err != nil {
+		t.Fatalf("PostTweet with a poll: %v", err)
+	}
+	defer func() {
+		if err := c.DeleteTweet(tw.RestID); err != nil {
+			t.Errorf("cleanup DeleteTweet(%s): %v", tw.RestID, err)
+		}
+	}()
+	if tw.Card == nil || tw.Card.Poll == nil {
+		t.Fatalf("tweet %s card %+v; want a poll", tw.RestID, tw.Card)
+	}
+	p := tw.Card.Poll
+	var labels []string
+	for _, o := range p.Options {
+		labels = append(labels, o.Label)
+	}
+	if !slices.Equal(labels, choices) || p.Finished || p.CardName != "poll3choice_text_only" {
+		t.Errorf("poll %+v; want open poll3choice_text_only with choices %v", p, choices)
+	}
+}
+
 // digScheduledID pulls the scheduled-tweet rest_id out of the raw response.
 func digScheduledID(m map[string]any) string {
 	return asString(dig(m, "data", "tweet", "rest_id"))

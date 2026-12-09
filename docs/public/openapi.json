@@ -1662,6 +1662,9 @@
             },
             "type": "array"
           },
+          "poll": {
+            "$ref": "#/components/schemas/pollBody"
+          },
           "quote_of": {
             "type": "string"
           },
@@ -1742,6 +1745,20 @@
           },
           "new_password": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "pollBody": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "duration_minutes": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9317,7 +9334,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork",
+        "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork. poll attaches a text poll: 2 to 4 non-blank choices of at most 25 characters and duration_minutes from 5 to 10080 (default 1440); a poll needs text and cannot go with media_ids or quote_of, and the reply's card holds the poll",
         "tags": [
           "Tweets"
         ]
