@@ -87,6 +87,7 @@ func (c *feedCache) get(id int64, fill func() feedResult) feedResult {
 			return e.res
 		}
 	}
+	c.sweep()
 	e := &feedEntry{ready: make(chan struct{})}
 	c.entries[id] = e
 	c.mu.Unlock()
@@ -103,6 +104,22 @@ func (c *feedCache) get(id int64, fill func() feedResult) feedResult {
 	}()
 	e.res = fill()
 	return e.res
+}
+
+// sweep forgets every finished read past its time. A feed deleted in the panel,
+// or with its key, is never read again, so without this its last reply would
+// stay in memory until the server stops. The caller holds c.mu.
+func (c *feedCache) sweep() {
+	now := c.now()
+	for id, e := range c.entries {
+		select {
+		case <-e.ready:
+			if !now.Before(e.expires) {
+				delete(c.entries, id)
+			}
+		default:
+		}
+	}
 }
 
 // drop forgets a deleted feed's read.

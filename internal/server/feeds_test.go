@@ -381,3 +381,26 @@ func TestFeedCacheSharesARunningRead(t *testing.T) {
 		t.Errorf("the waiting request read x.com itself")
 	}
 }
+
+// TestFeedCacheForgetsOldReads checks that the reply of a feed nobody reads
+// again (deleted in the panel, or with its key) leaves memory once its time is
+// over, while a fresh reply stays.
+func TestFeedCacheForgetsOldReads(t *testing.T) {
+	c := newFeedCache()
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	c.now = func() time.Time { return now }
+	ok := func() feedResult { return feedResult{status: http.StatusOK} }
+	c.get(1, ok)
+	now = now.Add(feedTTL - time.Minute)
+	c.get(2, ok)
+	now = now.Add(2 * time.Minute)
+	c.get(3, ok)
+	if _, kept := c.entries[1]; kept {
+		t.Error("feed 1's read is still kept after its time")
+	}
+	for _, id := range []int64{2, 3} {
+		if _, kept := c.entries[id]; !kept {
+			t.Errorf("feed %d's fresh read was dropped", id)
+		}
+	}
+}
