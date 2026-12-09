@@ -156,8 +156,12 @@ func rssPubDate(createdAt string) string {
 }
 
 // rssMeta derives the channel title and the x.com page it points at from the
-// route that answered: a user's page, a list's page, else x.com itself.
+// route that answered: what a saved feed reads, a user's page, a list's page,
+// else x.com itself.
 func rssMeta(r *http.Request) (title, link string) {
+	if m, ok := r.Context().Value(rssMetaKey).(rssChannelMeta); ok {
+		return m.title, m.link
+	}
 	if h := chi.URLParam(r, "handle"); h != "" {
 		return "@" + h, "https://x.com/" + url.PathEscape(h)
 	}

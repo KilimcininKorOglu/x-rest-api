@@ -1,8 +1,10 @@
 package server
 
 import (
+	"io"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -27,6 +29,8 @@ type Server struct {
 	refresh     func() (int, error)
 	refreshing  atomic.Bool
 	refreshedAt atomic.Int64 // UnixNano of the last successful automatic refresh; 0 before one
+	feedCache   *feedCache
+	accessLog   io.Writer // where the request access log goes; stdout
 }
 
 // queryIDRefreshGap is the least time between automatic queryId refreshes. An op
@@ -36,7 +40,7 @@ const queryIDRefreshGap = 15 * time.Minute
 
 // NewServer builds the REST API server.
 func NewServer(st *store.Store, sess *xapi.Session) *Server {
-	return &Server{store: st, sess: sess, pool: NewPool(st)}
+	return &Server{store: st, sess: sess, pool: NewPool(st), feedCache: newFeedCache(), accessLog: os.Stdout}
 }
 
 // SetRefresh wires the queryId refresh callback, triggered when x.com reports the
@@ -356,6 +360,9 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("POST", "/v1/calls/external/rsvp", "Answer an event of a linked Google or Outlook calendar by the provider and external_id a calendar read shows", writeOK, nil), externalRSVPBody{}, 200, s.rsvpExternalCall),
 		writeRoute(route("POST", "/v1/calls/calendars/refresh", "Ask x.com to read the linked Google and Outlook calendars again", writeOK, nil), nil, 200, s.refreshCalendars),
 		writeRoute(route("DELETE", "/v1/calls/calendars/{provider}", "Remove the linked google or outlook calendar", writeOK, nil), nil, 200, s.unlinkCalendar),
+		writeRoute(accountless(route("POST", "/v1/feeds", "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com", feedCreated{}, nil)), feedBody{}, 201, s.createFeed),
+		with(accountless(route("GET", "/v1/feeds", "This key's saved feeds, without their addresses", []feedInfo{}, nil)), s.listFeeds),
+		writeRoute(accountless(route("DELETE", "/v1/feeds/{feedId}", "Delete one of this key's saved feeds; another key's feed is 404", writeOK, nil)), nil, 200, numericID("feedId", s.deleteFeed)),
 	}
 	return finish(rs)
 }
@@ -413,7 +420,7 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	}
 
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Logger, middleware.Recoverer)
+	r.Use(middleware.RequestID, s.accessLogger(), middleware.Recoverer)
 
 	// Register GET and HEAD together: chi answers an unregistered HEAD with 405,
 	// which breaks a monitor or a proxy that probes with HEAD.
@@ -434,6 +441,10 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	})))
 
 	r.Mount("/admin", admin)
+
+	// A saved feed's address takes no API key; the token in it is the secret.
+	// The request log records the feed id, never the token.
+	get("/feeds/{token}", s.requestLog(http.HandlerFunc(s.serveFeed)))
 
 	r.Route("/v1", func(v chi.Router) {
 		v.Use(noStore)

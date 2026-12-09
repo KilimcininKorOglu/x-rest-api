@@ -2273,6 +2273,65 @@
         },
         "type": "object"
       },
+      "feedBody": {
+        "properties": {
+          "count": {
+            "description": "Tweets per read, 1 to 100 (default 40).",
+            "type": "integer"
+          },
+          "handle": {
+            "description": "With kind user: the user's handle or numeric id.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "user, list or search.",
+            "type": "string"
+          },
+          "list_id": {
+            "description": "With kind list: the numeric list id.",
+            "type": "string"
+          },
+          "search": {
+            "$ref": "#/components/schemas/searchFilterBody"
+          }
+        },
+        "type": "object"
+      },
+      "feedCreated": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "description": "The feed's address; it works without an API key. It is not stored and cannot be shown again.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "feedInfo": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "description": "RFC 3339, UTC.",
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "description": "user, list or search.",
+            "type": "string"
+          },
+          "target": {
+            "description": "The handle, the list id or the search query the feed reads.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "folderNameBody": {
         "properties": {
           "name": {
@@ -5882,6 +5941,157 @@
         "summary": "Explore \"For You\" trends, incl. AI news stories (ExplorePage); an AI story carries trend_id",
         "tags": [
           "Explore"
+        ]
+      }
+    },
+    "/v1/feeds": {
+      "get": {
+        "parameters": null,
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/feedInfo"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "This key's saved feeds, without their addresses",
+        "tags": [
+          "Feeds"
+        ]
+      },
+      "post": {
+        "parameters": null,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/feedBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/feedCreated"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com",
+        "tags": [
+          "Feeds"
+        ]
+      }
+    },
+    "/v1/feeds/{feedId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete one of this key's saved feeds; another key's feed is 404",
+        "tags": [
+          "Feeds"
         ]
       }
     },

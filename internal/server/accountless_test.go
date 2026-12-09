@@ -10,7 +10,7 @@ import (
 // directly and never take an account from the pool, so X-Account pins nothing
 // there. Every other row reads or writes through an account.
 func TestAccountlessRoutes(t *testing.T) {
-	want := []string{"/v1/tweets/{tweetId}/oembed", "/v1/users/{handle}/tweets/syndication"}
+	want := []string{"/v1/feeds", "/v1/feeds", "/v1/feeds/{feedId}", "/v1/tweets/{tweetId}/oembed", "/v1/users/{handle}/tweets/syndication"}
 	var got []string
 	for _, rt := range (&Server{}).v1Routes() {
 		if rt.Accountless {

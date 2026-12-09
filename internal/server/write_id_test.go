@@ -146,7 +146,7 @@ var pathSamples = strings.NewReplacer(
 	"{conversationId}", "12-13", "{handle}", "alice", "{alias}", "calm-blue-heron",
 	"{lang}", "de", "{sort}", "likes", "{category}", "news", "{topic}", "News",
 	"{tag}", "go", "{provider}", "google", "{lat}", "1", "{long}", "1",
-	"{slug}", "news",
+	"{slug}", "news", "{feedId}", "40",
 )
 
 // emptyPathID matches the answer to an empty path value: numericID and

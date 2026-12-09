@@ -1,10 +1,15 @@
 package server
 
 import (
+	"log"
 	"net"
 	"net/http"
+	"path"
+	"runtime"
 	"strings"
 	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
 
 	"x-rest-api/internal/store"
 )
@@ -48,6 +53,9 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 		l.AccountID = ri.accountID
 		l.UpstreamStatus = ri.upstreamStatus
 		l.Error = ri.errMsg
+		if ri.logPath != "" {
+			l.Path = ri.logPath
+		}
 	}
 	if err := s.store.InsertLog(l); err != nil {
 		// Logging must not break the request path; report and continue.
@@ -75,6 +83,29 @@ func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 		s.markAPIKeyUsed(key.ID)
 		next.ServeHTTP(w, r)
 	})
+}
+
+// accessLogger is chi's request logger writing to s.accessLog, with the token
+// of a feed address left out.
+func (s *Server) accessLogger() func(http.Handler) http.Handler {
+	base := &middleware.DefaultLogFormatter{
+		Logger:  log.New(s.accessLog, "", log.LstdFlags),
+		NoColor: runtime.GOOS == "windows",
+	}
+	return middleware.RequestLogger(feedRedactor{base})
+}
+
+// feedRedactor logs a request to a feed address as /feeds/{token}: the token
+// opens the feed without an API key, so it must not reach the logs. The check
+// reads the cleaned, decoded path, so //feeds/x and %66eeds/x are caught too.
+type feedRedactor struct{ middleware.LogFormatter }
+
+func (f feedRedactor) NewLogEntry(r *http.Request) middleware.LogEntry {
+	if strings.HasPrefix(path.Clean("/"+r.URL.Path), "/feeds/") {
+		r = r.Clone(r.Context())
+		r.RequestURI = feedLogPath
+	}
+	return f.LogFormatter.NewLogEntry(r)
 }
 
 // clientIP extracts the remote IP without the port.

@@ -12,6 +12,7 @@ type ctxKey int
 const (
 	reqInfoKey ctxKey = iota
 	formatKey         // reqFormat a route's negotiation stored
+	rssMetaKey        // rssChannelMeta a feed read names its channel with
 )
 
 // reqInfo carries per-request data that the logging middleware records after the
@@ -21,6 +22,9 @@ type reqInfo struct {
 	accountID      *int64
 	upstreamStatus *int
 	errMsg         string
+	// logPath replaces the request path in the log row when the path holds a
+	// secret (a feed token).
+	logPath string
 }
 
 // withReqInfo attaches a fresh reqInfo to the request context.

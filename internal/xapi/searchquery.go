@@ -47,6 +47,9 @@ type SearchFilters struct {
 
 var handlePattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,15}$`)
 
+// ValidHandle reports whether h has the form of an x.com handle (without @).
+func ValidHandle(h string) bool { return handlePattern.MatchString(h) }
+
 // Go's RE2 has no lookbehind, so a leading (^|[^A-Za-z0-9_]) group stands in for
 // the Python (?<![A-Za-z0-9_]) boundary.
 var (
