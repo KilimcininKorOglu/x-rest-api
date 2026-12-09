@@ -412,12 +412,13 @@ func classifyUpstream(up *xapi.UpstreamError, rl *xapi.RateLimit) upstreamKind {
 	return kindOther
 }
 
-// isBanned reports whether the error means bad/expired cookies or denied access,
-// so the account must be disabled rather than merely cooled down. Code 88 counts
+// isBanned reports whether the error means bad/expired cookies, denied access or
+// a suspended account (code 64, which x.com answers to every request of it), so
+// the account must be disabled rather than merely cooled down. Code 88 counts
 // as a ban only while budget remains, because a real rate limit exhausts it.
 func isBanned(up *xapi.UpstreamError, rl *xapi.RateLimit) bool {
 	switch {
-	case up.Code == 32 || up.Code == 326:
+	case up.Code == 32 || up.Code == 326 || up.Code == codeSuspended:
 		return true
 	case up.Code == 88 && rl != nil && rl.Remaining > 0:
 		return true
@@ -443,9 +444,20 @@ func rlStatus(up *xapi.UpstreamError) int {
 	return 429
 }
 
+// codeSuspended is x.com's error code for a suspended account (403).
+const codeSuspended = 64
+
+// suspendedPrefix starts the disable reason of a suspended account, so the
+// panel tells it apart from expired cookies.
+const suspendedPrefix = "suspended by x.com: "
+
 // banReason renders a short reason recorded when an account is auto-disabled.
 func banReason(up *xapi.UpstreamError) string {
-	return fmt.Sprintf("x.com code %d: %s (http %d)", up.Code, up.Msg, up.Status)
+	reason := fmt.Sprintf("x.com code %d: %s (http %d)", up.Code, up.Msg, up.Status)
+	if up.Code == codeSuspended {
+		return suspendedPrefix + reason
+	}
+	return reason
 }
 
 // markAccountUsed records a successful use, which also bumps the daily request

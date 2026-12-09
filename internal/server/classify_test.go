@@ -20,6 +20,7 @@ func TestClassifyUpstream(t *testing.T) {
 	}{
 		{"auth code 32", &xapi.UpstreamError{Status: 401, Code: 32}, nil, kindBan},
 		{"access denied 326", &xapi.UpstreamError{Status: 403, Code: 326}, nil, kindBan},
+		{"suspended 64", &xapi.UpstreamError{Status: 403, Code: 64}, nil, kindBan},
 		{"code 88 with budget", &xapi.UpstreamError{Status: 429, Code: 88}, rlHas, kindBan},
 		{"403 OK", &xapi.UpstreamError{Status: 403, Msg: "OK"}, nil, kindBan},
 		{"features stale 336", &xapi.UpstreamError{Status: 400, Code: 336}, nil, kindFeaturesStale},
