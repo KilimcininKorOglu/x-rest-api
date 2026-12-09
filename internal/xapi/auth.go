@@ -18,14 +18,24 @@ import (
 const bearer = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs=" +
 	"1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
 
-// defaultUA matches the pinned browser fingerprint below.
+// defaultUA is profileUA(defaultProfile): the Chrome that handshakes like the
+// default profile.
 const defaultUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-	"(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
+	"(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 
-// defaultProfile is the TLS profile used when the client_profile setting is empty.
-// Older profiles (chrome_124) are blocked by Cloudflare on the by-rest-id user
-// lookups, so keep this current and keep defaultUA on the same Chrome version.
-const defaultProfile = "chrome_154"
+// defaultProfile is the TLS profile used when the client_profile setting is
+// empty. The _PSK variant resumes TLS sessions as Chrome does: measured against
+// a TLS echo, its resumed handshake equals Chrome 158's (JA4, peetprint and
+// HTTP/2 settings), while the plain variant never resumes. Older profiles
+// (chrome_124) are blocked by Cloudflare on the by-rest-id user lookups, so
+// keep this on the newest profile.
+const defaultProfile = "chrome_154_PSK"
+
+// handshakeChrome maps the Chrome major of a tls-client profile to the newer
+// Chrome measured with the same handshake, so the User-Agent and client hints
+// name a current Chrome. A profile not listed names its own version. Measure
+// again before adding an entry: older profiles do differ from current Chrome.
+var handshakeChrome = map[string]string{"154": "158"}
 
 // resolveProfile returns the tls-client profile name a session uses (e.g.
 // "chrome_154"): name when the library knows it, otherwise defaultProfile, so an
@@ -38,15 +48,18 @@ func resolveProfile(name string) string {
 }
 
 // profileUA returns the User-Agent for a resolved profile name. A chrome_N
-// profile (with or without a suffix such as _PSK) gets the Chrome N User-Agent,
-// so the header and the handshake name the same browser; any other family keeps
-// defaultUA.
+// profile (with or without a suffix such as _PSK) gets the User-Agent of the
+// Chrome that handshakes like it (handshakeChrome, else Chrome N), so the header
+// and the handshake name the same browser; any other family keeps defaultUA.
 func profileUA(name string) string {
 	rest, ok := strings.CutPrefix(name, "chrome_")
 	if !ok {
 		return defaultUA
 	}
 	major, _, _ := strings.Cut(rest, "_")
+	if newer, ok := handshakeChrome[major]; ok {
+		major = newer
+	}
 	return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
 		"(KHTML, like Gecko) Chrome/" + major + ".0.0.0 Safari/537.36"
 }

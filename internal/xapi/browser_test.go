@@ -24,12 +24,15 @@ const chrome158Mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKi
 // 155%11=1 ("("), GREASE version 154%3=1 ("99"), order 154%6=4 ({2,0,1}).
 const brands154 = `"Chromium";v="154", "Google Chrome";v="154", "Not A(Brand";v="99"`
 
+// brands158 is the sec-ch-ua Chrome 158 sent; defaultUA names Chrome 158.
+const brands158 = `"Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"`
+
 // TestBrandListMatchesChrome checks sec-ch-ua against the value Chrome 158 sent
 // and the values Chromium's algorithm gives for 154 and 156, which cover three
 // of its six brand orders.
 func TestBrandListMatchesChrome(t *testing.T) {
 	want := map[int]string{
-		158: `"Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"`,
+		158: brands158,
 		154: brands154,
 		// 156%11=2 (":"), 157%11=3 ("-"), 156%3=0 ("8"), order 156%6=0 ({0,1,2}).
 		156: `"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"`,
@@ -46,13 +49,13 @@ func TestBrandListMatchesChrome(t *testing.T) {
 // browser, or of a platform Chrome hints cannot name, gets none, so the hints
 // never contradict the User-Agent.
 func TestChromeHintsFollowUserAgent(t *testing.T) {
-	brands158 := `"Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"`
 	cases := []struct {
 		name, ua string
 		want     clientHints
 		ok       bool
 	}{
-		{"default windows", defaultUA, clientHints{brands154, "?0", `"Windows"`}, true},
+		{"default windows", defaultUA, clientHints{brands158, "?0", `"Windows"`}, true},
+		{"chrome 154 windows", strings.Replace(defaultUA, "Chrome/158.", "Chrome/154.", 1), clientHints{brands154, "?0", `"Windows"`}, true},
 		{"measured mac", chrome158Mac, clientHints{brands158, "?0", `"macOS"`}, true},
 		{"android phone", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
 			"Chrome/158.0.0.0 Mobile Safari/537.36", clientHints{brands158, "?1", `"Android"`}, true},
@@ -204,7 +207,7 @@ func TestAccountRequestCarriesChromeFetchHeaders(t *testing.T) {
 		checkHeaders(t, c.method+" "+c.url, h, map[string]string{
 			"sec-fetch-site": c.site, "sec-fetch-mode": "cors", "sec-fetch-dest": "empty",
 			"origin": c.origin, "accept-language": "en-US,en;q=0.9", "priority": "u=1, i",
-			"sec-ch-ua": brands154, "sec-ch-ua-mobile": "?0", "sec-ch-ua-platform": `"Windows"`,
+			"sec-ch-ua": brands158, "sec-ch-ua-mobile": "?0", "sec-ch-ua-platform": `"Windows"`,
 		})
 	}
 	h := sendAccountRequest(t, defaultUA, http.MethodPost, "https://x.com/i/api/graphql/q/Op")
@@ -245,7 +248,7 @@ func TestGuestRequestsCarryChromeFetchHeaders(t *testing.T) {
 	}
 	common := map[string]string{
 		"sec-fetch-mode": "cors", "sec-fetch-dest": "empty", "priority": "u=1, i",
-		"sec-ch-ua": brands154, "sec-ch-ua-platform": `"Windows"`,
+		"sec-ch-ua": brands158, "sec-ch-ua-platform": `"Windows"`,
 	}
 	checkHeaders(t, "activate", rec.reqs[0].Header, common)
 	checkHeaders(t, "activate", rec.reqs[0].Header, map[string]string{"sec-fetch-site": "same-site"})
@@ -280,7 +283,7 @@ func TestPageLoadCarriesNavigationHeaders(t *testing.T) {
 		"sec-fetch-dest": "document", "upgrade-insecure-requests": "1", "priority": "u=0, i",
 		"accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif," +
 			"image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-		"accept-language": "en-US,en;q=0.9", "sec-ch-ua": brands154, "sec-ch-ua-platform": `"Windows"`,
+		"accept-language": "en-US,en;q=0.9", "sec-ch-ua": brands158, "sec-ch-ua-platform": `"Windows"`,
 	}
 	jf, home := (*seen)[0].Header, (*seen)[1].Header
 	checkHeaders(t, "jf", jf, want)
