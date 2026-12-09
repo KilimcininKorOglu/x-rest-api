@@ -125,10 +125,11 @@ func (s *Session) queryID(op, fallback string) string {
 }
 
 // featuresFor returns the effective features for op: the embedded base plus any
-// flag the live bundle lists for op but the base omits, defaulted to false. This
-// keeps a stale ops.json from missing a newly introduced flag (x.com code 336),
-// because x.com rejects on a flag's absence, not its value. Discovered flags are
-// added as false.
+// flag the live bundle lists for op but the base omits, defaulted to false, so a
+// request carries every flag the web client sends. Measured on logged-in reads,
+// guest reads and CreateList: x.com answers features with a flag missing, null
+// values or no flags at all with data and no error code 336; a 336 reply still
+// triggers a queryId refresh (classifyUpstream).
 func (s *Session) featuresFor(op string, base map[string]any) map[string]any {
 	s.mu.RLock()
 	flags := s.featSwitch[op]
