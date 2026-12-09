@@ -161,6 +161,8 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/suggestions?creator_only=`              | who-to-follow recommendations (account-scoped)                                    |
 | `/v1/blocks`                                 | blocked accounts (account-scoped)                                                 |
 | `/v1/mutes`                                  | muted accounts (account-scoped)                                                   |
+| `/v1/follow-requests/incoming?cursor=`       | users waiting for the account to accept their follow request, up to 100 per page (account-scoped) |
+| `/v1/follow-requests/outgoing?cursor=`       | protected users the account asked to follow, up to 100 per page (account-scoped)  |
 | `/v1/account/me`                             | your own profile (account-scoped)                                                 |
 | `/v1/lists`                                  | your own lists (account-scoped)                                                   |
 | `/v1/drafts`                                 | your saved draft tweets (raw GQL, account-scoped)                                 |
@@ -293,6 +295,9 @@ specific account):
 | `POST /v1/dm/users/{id}/messages`         | `{"text": "..."}`                                                                | send a direct message to a user by numeric id; x.com opens the conversation when there is none; 403 when the user does not take the account's messages (nothing is sent), 404 for an id with no account |
 | `DELETE /v1/dm/conversations/{id}`        | none                                                                             | delete (leave) a DM conversation                                  |
 | `DELETE /v1/users/{handle}/follower`      | none                                                                             | remove a follower                                                 |
+| `POST /v1/users/{handle}/follow-request/accept` | none                                                                       | accept a user's request to follow the account; 409 when the user has no pending request |
+| `POST /v1/users/{handle}/follow-request/deny` | none                                                                         | deny a user's request to follow the account; 409 when the user has no pending request |
+| `DELETE /v1/users/{handle}/follow-request` | none                                                                            | cancel the account's own pending request to follow a protected user; 409 when there is none |
 | `POST /v1/account/username`               | `{"username": "..."}`                                                            | change your @username                                             |
 | `PATCH /v1/account/profile`               | `{"name": "...", "url": "...", "location": "...", "description": "..."}`         | update your profile (omit fields to leave unchanged)              |
 | `PUT /v1/account/profile/image`           | `{"image_base64": "..."}`                                                        | set your avatar from base64                                       |

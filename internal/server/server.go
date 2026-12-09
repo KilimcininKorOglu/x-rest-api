@@ -84,6 +84,9 @@ var cursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc:
 
 // countDoc documents ?count= on reads that page through pageThrough, which asks
 // x.com for pageSize (100) items on every page.
+// followRequestCursorDoc documents the integer cursor of the follow request lists.
+var followRequestCursorDoc = openapi.Param{Name: "cursor", In: "query", Type: "string", Desc: "Pagination cursor: the next_cursor of the previous page, an integer. The response carries next_cursor, which is empty once the list ends."}
+
 var countDoc = openapi.Param{Name: "count", In: "query", Type: "integer", Desc: "Items to read (default 40, max 200). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than count (up to about 100 at a lower count); next_cursor continues after the last item returned."}
 
 // rawPageCountDoc documents ?count= on raw routes that read one page: the
@@ -427,6 +430,12 @@ func (s *Server) v1Routes() []apiRoute {
 			countDoc,
 			cursorDoc,
 		}), s.mutedAccounts),
+		with(route("GET", "/v1/follow-requests/incoming", "Users waiting for the account to accept their follow request, which a protected account receives (account-scoped). One page of up to 100 users per call", []xapi.XUser{}, []openapi.Param{
+			followRequestCursorDoc,
+		}), s.followRequests(xapi.FollowRequestsIncoming)),
+		with(route("GET", "/v1/follow-requests/outgoing", "Protected users the account asked to follow and that have not answered (account-scoped). One page of up to 100 users per call", []xapi.XUser{}, []openapi.Param{
+			followRequestCursorDoc,
+		}), s.followRequests(xapi.FollowRequestsOutgoing)),
 		with(route("GET", "/v1/account/me", "Your own profile (account-scoped)", xapi.XUser{}, rawOnlyParams), s.accountMe),
 		with(route("GET", "/v1/lists", "Your own lists (account-scoped)", []xapi.List{}, []openapi.Param{
 			countDoc,
@@ -464,6 +473,9 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("POST", "/v1/users/{handle}/follow", "Follow a user", writeOK, nil), nil, 200, s.followUser),
 		writeRoute(route("DELETE", "/v1/users/{handle}/follow", "Unfollow a user", writeOK, nil), nil, 200, s.unfollowUser),
 		writeRoute(route("DELETE", "/v1/users/{handle}/follower", "Remove a follower", writeOK, nil), nil, 200, s.removeFollower),
+		writeRoute(route("POST", "/v1/users/{handle}/follow-request/accept", "Accept a user's request to follow the account; 409 when the user has no pending request", writeOK, nil), nil, 200, s.acceptFollowRequest),
+		writeRoute(route("POST", "/v1/users/{handle}/follow-request/deny", "Deny a user's request to follow the account; 409 when the user has no pending request", writeOK, nil), nil, 200, s.denyFollowRequest),
+		writeRoute(route("DELETE", "/v1/users/{handle}/follow-request", "Cancel the account's own pending request to follow a protected user; 409 when there is none", writeOK, nil), nil, 200, s.cancelFollowRequest),
 		writeRoute(route("POST", "/v1/users/{handle}/mute", "Mute a user", writeOK, nil), nil, 200, s.muteUser),
 		writeRoute(route("DELETE", "/v1/users/{handle}/mute", "Unmute a user", writeOK, nil), nil, 200, s.unmuteUser),
 		writeRoute(route("POST", "/v1/users/{handle}/block", "Block a user", writeOK, nil), nil, 200, s.blockUser),

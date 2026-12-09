@@ -118,6 +118,16 @@ func (s *Server) mutedAccounts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// followRequests serves GET /v1/follow-requests/incoming and /outgoing: one
+// page of the account's pending follow requests (account-scoped).
+func (s *Server) followRequests(direction string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.serveRead(w, r, true, "FollowRequests", func(c *xapi.XClient) (any, string, error) {
+			return asRead(c.FollowRequests(direction, cursorParam(r)))
+		})
+	}
+}
+
 // followersYouKnow serves GET /v1/users/{handle}/followers-you-know: the user's
 // followers that the pinned account follows (FollowersYouKnow). It is
 // account-scoped, because the list depends on the account that reads it.

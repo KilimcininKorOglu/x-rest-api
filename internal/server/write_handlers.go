@@ -689,6 +689,18 @@ func (s *Server) removeFollower(w http.ResponseWriter, r *http.Request) {
 	s.actWriteHandle(w, r, "RemoveFollower", "removed", (*xapi.XClient).RemoveFollower)
 }
 
+func (s *Server) acceptFollowRequest(w http.ResponseWriter, r *http.Request) {
+	s.actWriteHandle(w, r, "AcceptFollowRequest", "accepted", (*xapi.XClient).AcceptFollowRequest)
+}
+
+func (s *Server) denyFollowRequest(w http.ResponseWriter, r *http.Request) {
+	s.actWriteHandle(w, r, "DenyFollowRequest", "denied", (*xapi.XClient).DenyFollowRequest)
+}
+
+func (s *Server) cancelFollowRequest(w http.ResponseWriter, r *http.Request) {
+	s.actWriteHandle(w, r, "CancelFollowRequest", "canceled", (*xapi.XClient).CancelFollowRequest)
+}
+
 func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) {
 	var body usernameBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
