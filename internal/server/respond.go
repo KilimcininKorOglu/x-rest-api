@@ -192,6 +192,8 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, xapi.ErrNoteRefused), errors.Is(err, xapi.ErrDMRefused):
 		writeError(w, http.StatusForbidden, err.Error())
+	case errors.Is(err, xapi.ErrConflict):
+		writeError(w, http.StatusConflict, err.Error())
 	case isUp:
 		setRetryAfter(w, up.RetryAfter)
 		writeError(w, upstreamStatus(up), err.Error())

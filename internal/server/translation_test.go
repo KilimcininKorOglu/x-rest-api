@@ -58,6 +58,17 @@ func TestFailAnswersBadInputWith400(t *testing.T) {
 	}
 }
 
+// TestFailAnswersConflictWith409 checks an xapi.ErrConflict error (a write to
+// a cancelled calendar event) is a 409 for the client, not the 502 an unknown
+// error gets, and names x.com's reason.
+func TestFailAnswersConflictWith409(t *testing.T) {
+	w := httptest.NewRecorder()
+	fail(w, httptest.NewRequest(http.MethodPost, "/", nil), fmt.Errorf("scheduledCallsApiCancel: %w: FailedPrecondition: event is cancelled", xapi.ErrConflict))
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "event is cancelled") {
+		t.Errorf("status %d body %s, want 409 naming the reason", w.Code, w.Body.String())
+	}
+}
+
 // TestTweetTranslationRefusesNonNumericID checks an id carrying path or column
 // syntax is answered 400 before any account or upstream call is made: the zero
 // Server has no pool, so reaching the read path would not return 400.

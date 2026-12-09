@@ -124,3 +124,25 @@ func TestDecodeGraphQLNamedNotFound(t *testing.T) {
 		t.Errorf("other name: got %v; want an UpstreamError", err)
 	}
 }
+
+// TestDecodeGraphQLFailedPrecondition checks a reply whose only error is
+// filed under FailedPrecondition with no code is ErrConflict (409), not the
+// UpstreamError a 502 comes from. The first body is the measured reply of
+// scheduledCallsApiSetEventReminder for a cancelled event; the name may stand
+// at the top or in extensions alone.
+func TestDecodeGraphQLFailedPrecondition(t *testing.T) {
+	bodies := map[string]string{
+		"measured":        `{"errors":[{"extensions":{"kind":"Validation","name":"FailedPrecondition","source":"Client"},"kind":"Validation","locations":[{"column":3,"line":2}],"message":"FailedPrecondition: event is cancelled","name":"FailedPrecondition"}]}`,
+		"extensions only": `{"data":{},"errors":[{"message":"FailedPrecondition: no calendar linked","extensions":{"name":"FailedPrecondition"}}]}`,
+		"top only":        `{"data":{},"errors":[{"message":"FailedPrecondition: no calendar linked","name":"FailedPrecondition"}]}`,
+	}
+	for name, body := range bodies {
+		_, err := decode200(t, body)
+		if !errors.Is(err, ErrConflict) {
+			t.Errorf("%s: got %v; want ErrConflict", name, err)
+		}
+		if errors.Is(err, ErrNotFound) {
+			t.Errorf("%s: got ErrNotFound; want only ErrConflict", name)
+		}
+	}
+}
