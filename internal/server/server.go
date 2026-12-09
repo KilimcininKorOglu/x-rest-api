@@ -329,6 +329,7 @@ func (s *Server) v1Routes() []apiRoute {
 		}), s.trends),
 		with(route("GET", "/v1/trends/sidebar", "Personalized \"What's happening\" trends (ExploreSidebar)", []xapi.Trend{}, rawOnlyParams), s.sidebarTrends),
 		with(route("GET", "/v1/explore", "Explore \"For You\" trends, incl. AI news stories (ExplorePage)", []xapi.Trend{}, exploreParams), s.explore),
+		with(route("GET", "/v1/topics/{id}", "Topic name, description and icon by numeric id; following and not_interested are the answering account's state (pin it with X-Account)", xapi.Topic{}, rawOnlyParams), s.topicInfo),
 		with(route("GET", "/v1/analytics/overview", "Your account analytics overview (account-scoped)", xapi.AccountAnalytics{}, analyticsParams), s.accountAnalytics),
 		with(route("GET", "/v1/notifications", "Notifications timeline (raw, account-scoped)", map[string]any{}, []openapi.Param{
 			rawPageCountDoc,

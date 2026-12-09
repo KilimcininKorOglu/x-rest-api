@@ -891,6 +891,29 @@
         },
         "type": "object"
       },
+      "Topic": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "following": {
+            "type": "boolean"
+          },
+          "icon_url": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "not_interested": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Translation": {
         "properties": {
           "destination_language": {
@@ -7130,6 +7153,74 @@
         "summary": "Who-to-follow recommendations (account-scoped)",
         "tags": [
           "Suggestions"
+        ]
+      }
+    },
+    "/v1/topics/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Topic"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Topic name, description and icon by numeric id; following and not_interested are the answering account's state (pin it with X-Account)",
+        "tags": [
+          "Topics"
         ]
       }
     },

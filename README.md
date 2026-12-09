@@ -145,6 +145,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/trends?category=trending`               | trends (raw GQL); `trending\|news\|sport\|entertainment`                          |
 | `/v1/trends/sidebar`                         | personalized "What's happening" trends (ExploreSidebar)                           |
 | `/v1/explore`                                | Explore "For You" trends, incl. AI news stories (ExplorePage)                     |
+| `/v1/topics/{id}`                            | a topic's name, description and icon by numeric id (TopicByRestId)                |
 | `/v1/bookmarks`                              | bookmarks (account-scoped)                                                        |
 | `/v1/home`                                   | home feed; `?chronological=true` for the Following (latest) feed (account-scoped) |
 | `/v1/users/{handle}/affiliates`              | a user's business-profile affiliates                                              |

@@ -630,6 +630,14 @@
 			"responsive_web_enhance_cards_enabled": false
 		}
 	},
+	"TopicByRestId": {
+		"queryId": "4OUZZOonV2h60I0wdlQb_w",
+		"method": "GET",
+		"variables": {
+			"topicId": ""
+		},
+		"features": {}
+	},
 	"TweetResultByRestId": {
 		"queryId": "U8lc5aomF5krJzZ9vJ9wxg",
 		"method": "GET",
