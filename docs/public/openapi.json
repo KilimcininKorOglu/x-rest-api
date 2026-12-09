@@ -14351,6 +14351,77 @@
         ]
       }
     },
+    "/v1/users/{handle}/tweets/syndication": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "csv to return CSV instead of JSON.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Up to about 100 of a user's posts that x.com picked for its embedded profile timeline, read with no account. Not the newest posts and not in date order; one page, no cursor; long posts are cut at about 280 characters with no mark. x.com allows 30 of these reads per 15 minutes from one IP. After x.com refuses, or after the last read of a window, the route answers 429 with Retry-After until x.com's reset time and does not ask x.com in that time.",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/v1/users/{handle}/verified-followers": {
       "get": {
         "parameters": [

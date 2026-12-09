@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"math"
 	"net/http"
 	"reflect"
 	"strconv"
 	"strings"
+	"time"
 
 	"x-rest-api/internal/xapi"
 )
@@ -191,10 +193,20 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, xapi.ErrNoteRefused), errors.Is(err, xapi.ErrDMRefused):
 		writeError(w, http.StatusForbidden, err.Error())
 	case isUp:
+		setRetryAfter(w, up.RetryAfter)
 		writeError(w, upstreamStatus(up), err.Error())
 	default:
 		writeError(w, http.StatusBadGateway, err.Error())
 	}
+}
+
+// setRetryAfter sets Retry-After to wait in whole seconds, rounded up, when the
+// wait is known.
+func setRetryAfter(w http.ResponseWriter, wait time.Duration) {
+	if wait <= 0 {
+		return
+	}
+	w.Header().Set("Retry-After", strconv.FormatInt(int64(math.Ceil(wait.Seconds())), 10))
 }
 
 // upstreamStatus is the HTTP status for an upstream error: x.com's own status when

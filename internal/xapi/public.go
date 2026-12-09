@@ -30,8 +30,9 @@ func (s *Session) PublicTweet(id string) (*Tweet, error) {
 }
 
 // PublicUser reads a profile with no account: a guest-token GraphQL read first,
-// then FxTwitter. The syndication surface serves profiles as an HTML page rather
-// than JSON, so it is not part of this chain.
+// then FxTwitter. The syndication profile page (SyndicationProfile) carries the
+// author of each tweet but no follower or following counts of the profile, so it
+// is not part of this chain.
 func (s *Session) PublicUser(handle string) (*XUser, error) {
 	u, guestErr := s.FetchUserGuest(handle)
 	if guestErr == nil && u != nil {

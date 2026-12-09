@@ -114,6 +114,12 @@ var rawOnlyParams = []openapi.Param{
 	{Name: "raw", In: "query", Type: "boolean", Desc: "Return the unparsed GraphQL response instead of the flat model."},
 }
 
+// synProfileParams documents GET /v1/users/{handle}/tweets/syndication: the
+// page has no cursor and no GraphQL reply, so only ?format= applies.
+var synProfileParams = []openapi.Param{
+	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON."},
+}
+
 // analyticsParams documents the ?from/?to window and ?raw= on the account
 // analytics overview. from/to accept RFC3339 or unix-ms.
 var analyticsParams = []openapi.Param{
@@ -264,6 +270,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/users/{handle}", "Profile by handle or numeric id", xapi.XUser{}, rawOnlyParams), s.getUser),
 		with(route("GET", "/v1/users/{handle}/id", "Resolve one handle or numeric id to {id, username}", xapi.UserIdentity{}, nil), s.userID),
 		list("/v1/users/{handle}/tweets", "A user's posts", s.readTweets("handle", "UserTweets", (*xapi.XClient).UserTweets)),
+		with(route("GET", "/v1/users/{handle}/tweets/syndication", "Up to about 100 of a user's posts that x.com picked for its embedded profile timeline, read with no account. Not the newest posts and not in date order; one page, no cursor; long posts are cut at about 280 characters with no mark. x.com allows 30 of these reads per 15 minutes from one IP. After x.com refuses, or after the last read of a window, the route answers 429 with Retry-After until x.com's reset time and does not ask x.com in that time.", tweets, synProfileParams), s.syndicationProfile),
 		list("/v1/users/{handle}/replies", "A user's posts and replies", s.readTweets("handle", "UserTweetsAndReplies", (*xapi.XClient).UserReplies)),
 		list("/v1/users/{handle}/replies-only", "A user's replies only", s.readTweets("handle", "UserRepliesTimeline", (*xapi.XClient).UserRepliesOnly)),
 		list("/v1/users/{handle}/reposts", "A user's reposts", s.readTweets("handle", "UserRepostsTimeline", (*xapi.XClient).UserReposts)),

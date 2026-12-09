@@ -3,7 +3,8 @@ package xapi
 // Tier 0 of the credential-free read path: x.com's own public embed/syndication
 // surface. It needs no cookie and no guest token, so it is the cheapest fallback
 // and, unlike the FxTwitter reader, it keeps the query on x.com's own hosts.
-// It serves a single tweet only; timelines and search are not exposed here.
+// This file reads a single tweet. The embedded profile timeline of the same
+// host is read in syndication_profile.go; search has no syndication form.
 
 import (
 	"fmt"

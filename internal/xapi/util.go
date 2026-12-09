@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	http "github.com/bogdanfinn/fhttp"
 )
@@ -26,6 +27,9 @@ type UpstreamError struct {
 	// Refused marks a 2xx reply in which x.com refused this account for the op
 	// (a refused search), so the pool cools the account like a rate limit.
 	Refused bool
+	// RetryAfter is how long the caller waits before this request can succeed;
+	// 0 when it is unknown.
+	RetryAfter time.Duration
 }
 
 func (e *UpstreamError) Error() string {

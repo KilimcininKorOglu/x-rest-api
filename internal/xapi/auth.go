@@ -57,8 +57,11 @@ func profileUA(name string) string {
 // never travel with another's requests; client serves the credential-free
 // tiers. Per-account auth cookies are supplied at request time.
 type Session struct {
-	client    tls_client.HttpClient                       // credential-free tiers
-	pages     tls_client.HttpClient                       // jar-less client for page GETs
+	client    tls_client.HttpClient // credential-free tiers
+	pages     tls_client.HttpClient // jar-less client for page GETs
+	syn       tls_client.HttpClient // HTTP/1.1 client for syndication profile pages
+	synMu     sync.Mutex
+	synUntil  time.Time                                   // no syndication profile request is sent before this time
 	do        func(*http.Request) (*http.Response, error) // page GETs; pages.Do outside tests
 	userAgent string
 	txID      string // optional global override for x-client-transaction-id
@@ -166,7 +169,11 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("build page client: %w", err)
 	}
-	s := &Session{client: client, pages: pages, do: pages.Do, userAgent: userAgent, txID: txID,
+	syn, err := tls_client.NewHttpClient(tls_client.NewNoopLogger(), synClientOptions(profile, proxy)...)
+	if err != nil {
+		return nil, fmt.Errorf("build syndication page client: %w", err)
+	}
+	s := &Session{client: client, pages: pages, syn: syn, do: pages.Do, userAgent: userAgent, txID: txID,
 		build: build, proxy: proxy}
 	s.gen = newTxGen(s.fetchHome, s.fetchAsset)
 	return s, nil
@@ -176,15 +183,7 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 // session, so all of them present the same TLS profile and timeout.
 func clientBuilder(profile string) func(proxy string, jar bool) (tls_client.HttpClient, error) {
 	return func(proxy string, jar bool) (tls_client.HttpClient, error) {
-		opts := []tls_client.HttpClientOption{
-			// 60s (not 30s) so Grok's streamed reasoning replies finish; ordinary ops
-			// return in under two seconds, so the higher ceiling never delays them.
-			tls_client.WithTimeoutSeconds(60),
-			tls_client.WithClientProfile(profiles.MappedTLSClients[profile]),
-		}
-		if proxy != "" {
-			opts = append(opts, tls_client.WithProxyUrl(proxy))
-		}
+		opts := clientOptions(profile, proxy)
 		if jar {
 			opts = append(opts, tls_client.WithCookieJar(tls_client.NewCookieJar()))
 		}
@@ -192,12 +191,36 @@ func clientBuilder(profile string) func(proxy string, jar bool) (tls_client.Http
 	}
 }
 
+// clientOptions are the options every upstream client of a session shares: the
+// TLS profile, the timeout and the proxy.
+func clientOptions(profile, proxy string) []tls_client.HttpClientOption {
+	opts := []tls_client.HttpClientOption{
+		// 60s (not 30s) so Grok's streamed reasoning replies finish; ordinary ops
+		// return in under two seconds, so the higher ceiling never delays them.
+		tls_client.WithTimeoutSeconds(60),
+		tls_client.WithClientProfile(profiles.MappedTLSClients[profile]),
+	}
+	if proxy != "" {
+		opts = append(opts, tls_client.WithProxyUrl(proxy))
+	}
+	return opts
+}
+
+// synClientOptions are the options of the client that reads syndication
+// profile pages: the shared options over HTTP/1.1. x.com counts these pages
+// per IP and per connection kind. Measured from one IP: the HTTP/2 Chrome
+// client stayed refused with 429 past the reset x.com named, while the same
+// page over HTTP/1.1 and a curl HTTP/2 request got 200 at the same time.
+func synClientOptions(profile, proxy string) []tls_client.HttpClientOption {
+	return append(clientOptions(profile, proxy), tls_client.WithForceHttp1())
+}
+
 // NewSessionWithClient builds a session that sends every API call through
 // client with the pinned transaction id txID. It exists for tests in other
 // packages, which answer for x.com with a fake client; the server uses
 // NewSession.
 func NewSessionWithClient(client tls_client.HttpClient, txID string) *Session {
-	return &Session{client: client, txID: txID}
+	return &Session{client: client, syn: client, txID: txID}
 }
 
 // Account carries the per-request session cookies.

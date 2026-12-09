@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	http "github.com/bogdanfinn/fhttp"
+	tls_client "github.com/bogdanfinn/tls-client"
 )
 
 const fxAPI = "https://api.fxtwitter.com"
@@ -121,25 +122,42 @@ func (s *Session) getFxJSON(url string, out any) error {
 // header order and the error shape stay identical across tiers. label prefixes
 // the error so the caller can tell which tier failed.
 func (s *Session) getPublicJSON(label, url string, out any) error {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	r, err := s.getPublic(s.client, label, url, "application/json")
 	if err != nil {
 		return err
 	}
+	if r.status < 200 || r.status >= 300 {
+		return fmt.Errorf("%s: http %d", label, r.status)
+	}
+	return json.Unmarshal(r.body, out)
+}
+
+// publicReply is the reply to a GET with no cookie.
+type publicReply struct {
+	body   []byte
+	status int
+	header http.Header
+}
+
+// getPublic performs a browser-like GET with no cookie through c. label
+// prefixes a transport error.
+func (s *Session) getPublic(c tls_client.HttpClient, label, url, accept string) (publicReply, error) {
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return publicReply{}, err
+	}
 	req.Header = http.Header{
-		"accept":            {"application/json"},
+		"accept":            {accept},
 		"user-agent":        {s.userAgent},
 		http.HeaderOrderKey: {"accept", "user-agent"},
 	}
-	resp, err := s.client.Do(req)
+	resp, err := c.Do(req)
 	if err != nil {
-		return fmt.Errorf("%s: %w", label, err)
+		return publicReply{}, fmt.Errorf("%s: %w", label, err)
 	}
 	body, err := readBody(resp.Body)
 	if err != nil {
-		return err
+		return publicReply{}, err
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("%s: http %d", label, resp.StatusCode)
-	}
-	return json.Unmarshal(body, out)
+	return publicReply{body: body, status: resp.StatusCode, header: resp.Header}, nil
 }

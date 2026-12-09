@@ -620,6 +620,17 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 	}, pub)
 }
 
+// syndicationProfile serves x.com's embedded profile timeline. It uses no
+// account, so it never rotates, locks or disables one.
+func (s *Server) syndicationProfile(w http.ResponseWriter, r *http.Request) {
+	tweets, err := s.sess.SyndicationProfile(chi.URLParam(r, "handle"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeResult(w, r, tweets, "")
+}
+
 // rawUserResult serves the ?raw=true profile passthrough, choosing UserByRestId
 // for a numeric handle and UserByScreenName otherwise.
 func rawUserResult(c *xapi.XClient, handle string) (any, string, error) {
