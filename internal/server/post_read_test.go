@@ -62,20 +62,25 @@ func TestGetOnUserSearchReadsTheHandle(t *testing.T) {
 	assertAccountUntouched(t, s)
 }
 
-// TestTweetRoutesRefuseBadIDs checks every /v1/tweets/{id} row refuses an id
-// that is not a numeric tweet id with 400 before any x.com call: a GET on the
-// old search path, a search operator that /quotes would add to its query, and
-// a number past int64.
+// TestTweetRoutesRefuseBadIDs checks every /v1/tweets/{tweetId} row refuses an
+// id that is not a numeric tweet id with 400 before any x.com call: a GET on
+// the old search path, a search operator that /quotes would add to its query,
+// and a number past int64.
 func TestTweetRoutesRefuseBadIDs(t *testing.T) {
 	bad := []string{"search", "lookup", "1%20OR%20from:alice", "99999999999999999999"}
 	selectors := strings.NewReplacer("{lang}", "de", "{sort}", "likes")
+	visited := 0
 	for _, rt := range (&Server{}).v1Routes() {
-		if !strings.HasPrefix(rt.Path, "/v1/tweets/{id}") {
+		if !strings.HasPrefix(rt.Path, "/v1/tweets/{tweetId}") {
 			continue
 		}
+		visited++
 		for _, id := range bad {
-			checkTweetIDRefused(t, rt.Method, selectors.Replace(strings.Replace(rt.Path, "{id}", id, 1)))
+			checkTweetIDRefused(t, rt.Method, selectors.Replace(strings.Replace(rt.Path, "{tweetId}", id, 1)))
 		}
+	}
+	if visited == 0 {
+		t.Fatal("no /v1/tweets/{tweetId} row found")
 	}
 }
 
@@ -95,7 +100,7 @@ func checkTweetIDRefused(t *testing.T, method, target string) {
 }
 
 // TestGetOnCallAndMePathsIs405 checks a GET on the X Calls and analytics
-// searches, which have no {id} sibling for GET, is a 405 with no x.com call.
+// searches, which have no path-value sibling for GET, is a 405 with no x.com call.
 func TestGetOnCallAndMePathsIs405(t *testing.T) {
 	for _, p := range []string{"/v1/calls/search", "/v1/me/analytics", "/v1/me/analytics/overview"} {
 		rec := &opRecorder{t: t}

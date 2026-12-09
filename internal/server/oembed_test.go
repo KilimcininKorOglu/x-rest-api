@@ -54,7 +54,7 @@ func oembedServe(t *testing.T, c *oembedHost, target, body string) (*httptest.Re
 	s := NewServer(st, xapi.NewSessionWithClient(c, "pinned"))
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Method == http.MethodPost && rt.Path == "/v1/tweets/{id}/oembed" {
+		if rt.Method == http.MethodPost && rt.Path == "/v1/tweets/{tweetId}/oembed" {
 			router.Post(rt.Path, rt.Handler)
 		}
 	}

@@ -161,7 +161,7 @@ func rssMeta(r *http.Request) (title, link string) {
 	if h := chi.URLParam(r, "handle"); h != "" {
 		return "@" + h, "https://x.com/" + url.PathEscape(h)
 	}
-	if id := chi.URLParam(r, "id"); id != "" && strings.HasPrefix(r.URL.Path, "/v1/lists/") {
+	if id := chi.URLParam(r, "listId"); id != "" {
 		return "List " + id, "https://x.com/i/lists/" + id
 	}
 	return "x.com: " + r.URL.Path, "https://x.com/"

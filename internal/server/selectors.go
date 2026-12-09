@@ -38,7 +38,7 @@ func pathLang(r *http.Request) string {
 	return strings.ToLower(strings.TrimSpace(chi.URLParam(r, "lang")))
 }
 
-// replyRankings maps the {sort} value of /v1/tweets/{id}/replies/{sort} to
+// replyRankings maps the {sort} value of /v1/tweets/{tweetId}/replies/{sort} to
 // x.com's rankingMode, which must be capitalized: a lowercase value gets an
 // empty timeline.
 var replyRankings = map[string]string{"relevance": "Relevance", "recency": "Recency", "likes": "Likes"}

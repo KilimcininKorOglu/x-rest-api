@@ -9,7 +9,7 @@ import (
 	"x-rest-api/internal/xapi"
 )
 
-// oembedBody is the JSON body of POST /v1/tweets/{id}/oembed. Every field is
+// oembedBody is the JSON body of POST /v1/tweets/{tweetId}/oembed. Every field is
 // optional, so an empty body takes x.com's defaults.
 type oembedBody struct {
 	Theme      string `json:"theme" doc:"light or dark."`
@@ -42,7 +42,7 @@ func (s *Server) tweetOEmbed(w http.ResponseWriter, r *http.Request) {
 	if !readQuery(w, r, &b) {
 		return
 	}
-	e, err := s.sess.TweetOEmbed(chi.URLParam(r, "id"), b.options())
+	e, err := s.sess.TweetOEmbed(chi.URLParam(r, "tweetId"), b.options())
 	if err != nil {
 		fail(w, r, err)
 		return

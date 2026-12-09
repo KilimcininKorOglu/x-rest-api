@@ -27,7 +27,7 @@ func grokLang(w http.ResponseWriter, lang string) (string, bool) {
 	return lang, true
 }
 
-// tweetGrokTranslation serves /v1/tweets/{id}/grok-translation and
+// tweetGrokTranslation serves /v1/tweets/{tweetId}/grok-translation and
 // /grok-translation/{lang}: Grok's translation of the tweet, English when
 // {lang} is absent.
 func (s *Server) tweetGrokTranslation(w http.ResponseWriter, r *http.Request) {
@@ -68,12 +68,11 @@ func (s *Server) userTranslation(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tweetNoteTranslation serves /v1/tweets/{id}/note-translation: Grok's English
+// tweetNoteTranslation serves /v1/tweets/{tweetId}/note-translation: Grok's English
 // translation of the community note the tweet shows.
 func (s *Server) tweetNoteTranslation(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-	if !allDigits(id) {
-		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
+	id, ok := translationID(w, r)
+	if !ok {
 		return
 	}
 	s.serveRead(w, r, false, "GrokTranslation", func(c *xapi.XClient) (any, string, error) {

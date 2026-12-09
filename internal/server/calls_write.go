@@ -17,7 +17,7 @@ const (
 	maxCallBodyBytes   = 64 << 10 // bounds an X Calls write body
 )
 
-// callCancelBody is the JSON body of POST /v1/calls/{id}/cancellations.
+// callCancelBody is the JSON body of POST /v1/calls/{callId}/cancellations.
 type callCancelBody struct {
 	Scope           string `json:"scope" doc:"THIS, THIS_AND_FOLLOWING or ALL (required)."`
 	OccurrenceStart *int64 `json:"occurrence_start" doc:"The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL."`
@@ -39,7 +39,7 @@ type callCreateBody struct {
 	NotifyByEmail   *bool              `json:"notify_by_email"`
 }
 
-// callUpdateBody is the JSON body of PATCH /v1/calls/{id}. A field left out
+// callUpdateBody is the JSON body of PATCH /v1/calls/{callId}. A field left out
 // stays as it is; tz goes only with start, rrule "" stops a repeat and
 // attendee_user_ids [] leaves only the account invited, as the X Calls app
 // does.
@@ -58,21 +58,21 @@ type callUpdateBody struct {
 	NotifyByEmail   *bool              `json:"notify_by_email"`
 }
 
-// callRSVPBody is the JSON body of POST /v1/calls/{id}/rsvp.
+// callRSVPBody is the JSON body of POST /v1/calls/{callId}/rsvp.
 type callRSVPBody struct {
 	Scope           string `json:"scope"`
 	OccurrenceStart *int64 `json:"occurrence_start"`
 	Status          string `json:"status"` // ACCEPTED, DECLINED or TENTATIVE
 }
 
-// callReminderBody is the JSON body of PUT /v1/calls/{id}/reminder.
+// callReminderBody is the JSON body of PUT /v1/calls/{callId}/reminder.
 type callReminderBody struct {
 	Scope           string `json:"scope"`
 	OccurrenceStart *int64 `json:"occurrence_start"`
 	Minutes         *int   `json:"minutes"` // 0 to 10080 before the start
 }
 
-// callMetadataBody is the JSON body of PUT /v1/calls/{id}/metadata. Both
+// callMetadataBody is the JSON body of PUT /v1/calls/{callId}/metadata. Both
 // values replace the account's current ones.
 type callMetadataBody struct {
 	Scope           string `json:"scope"`
@@ -238,7 +238,7 @@ func (s *Server) updateCall(w http.ResponseWriter, r *http.Request) {
 	if !readCallBody(w, r, &b) {
 		return
 	}
-	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
+	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}
@@ -257,7 +257,7 @@ func (s *Server) cancelCall(w http.ResponseWriter, r *http.Request) {
 	if !readCallBody(w, r, &b) {
 		return
 	}
-	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
+	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}
@@ -272,7 +272,7 @@ func (s *Server) rsvpCall(w http.ResponseWriter, r *http.Request) {
 	if !readCallBody(w, r, &b) {
 		return
 	}
-	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
+	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}
@@ -291,7 +291,7 @@ func (s *Server) setCallReminder(w http.ResponseWriter, r *http.Request) {
 	if !readCallBody(w, r, &b) {
 		return
 	}
-	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
+	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}
@@ -310,7 +310,7 @@ func (s *Server) setCallMetadata(w http.ResponseWriter, r *http.Request) {
 	if !readCallBody(w, r, &b) {
 		return
 	}
-	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
+	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}

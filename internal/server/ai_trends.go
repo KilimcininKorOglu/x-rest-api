@@ -17,11 +17,11 @@ const (
 	maxStoryCount = 250
 )
 
-// aiTrend serves GET /v1/trends/ai/{id}: the AI-written summary of one
+// aiTrend serves GET /v1/trends/ai/{trendId}: the AI-written summary of one
 // "Today's News" story. An id x.com has no story for is a 404; the raw media type keeps
 // x.com's 200 reply.
 func (s *Server) aiTrend(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "trendId")
 	s.serveRead(w, r, false, "AiTrendByRestId", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "AiTrendByRestId", map[string]any{"trendId": id}, "", 0)
@@ -34,13 +34,13 @@ func (s *Server) aiTrend(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// aiTrendPosts serves GET /v1/trends/ai/{id}/posts (label xapi.AITrendTop) and
+// aiTrendPosts serves GET /v1/trends/ai/{trendId}/posts (label xapi.AITrendTop) and
 // /posts/latest (xapi.AITrendLatest): the tweets of the story's timeline with
 // that label. The story is read first, because x.com names the timeline there;
 // an unknown story is a 404 before any timeline read.
 func (s *Server) aiTrendPosts(label string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+		id, count, cursor := chi.URLParam(r, "trendId"), countParam(r), cursorParam(r)
 		s.serveRead(w, r, false, "GenericTimelineById", func(c *xapi.XClient) (any, string, error) {
 			tid, err := c.AITrendTimelineID(id, label)
 			if err != nil {

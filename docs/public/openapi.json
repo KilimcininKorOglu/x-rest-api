@@ -3616,12 +3616,12 @@
         ]
       }
     },
-    "/v1/bookmarks/folders/{id}": {
+    "/v1/bookmarks/folders/{folderId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "folderId",
             "required": true,
             "schema": {
               "type": "string"
@@ -3681,7 +3681,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "folderId",
             "required": true,
             "schema": {
               "type": "string"
@@ -3788,7 +3788,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "folderId",
             "required": true,
             "schema": {
               "type": "string"
@@ -3852,12 +3852,12 @@
         ]
       }
     },
-    "/v1/bookmarks/folders/{id}/tweets/{tweetId}": {
+    "/v1/bookmarks/folders/{folderId}/tweets/{tweetId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "folderId",
             "required": true,
             "schema": {
               "type": "string"
@@ -3925,7 +3925,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "folderId",
             "required": true,
             "schema": {
               "type": "string"
@@ -3990,12 +3990,12 @@
         ]
       }
     },
-    "/v1/broadcasts/{id}": {
+    "/v1/broadcasts/{broadcastId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "broadcastId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4060,12 +4060,12 @@
         ]
       }
     },
-    "/v1/broadcasts/{id}/stream": {
+    "/v1/broadcasts/{broadcastId}/stream": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "broadcastId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4599,12 +4599,12 @@
         ]
       }
     },
-    "/v1/calls/{id}": {
+    "/v1/calls/{callId}": {
       "patch": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "callId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4671,12 +4671,12 @@
         ]
       }
     },
-    "/v1/calls/{id}/cancellations": {
+    "/v1/calls/{callId}/cancellations": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "callId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4743,12 +4743,12 @@
         ]
       }
     },
-    "/v1/calls/{id}/metadata": {
+    "/v1/calls/{callId}/metadata": {
       "put": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "callId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4815,12 +4815,12 @@
         ]
       }
     },
-    "/v1/calls/{id}/reminder": {
+    "/v1/calls/{callId}/reminder": {
       "put": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "callId",
             "required": true,
             "schema": {
               "type": "string"
@@ -4887,12 +4887,12 @@
         ]
       }
     },
-    "/v1/calls/{id}/rsvp": {
+    "/v1/calls/{callId}/rsvp": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "callId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5160,12 +5160,12 @@
         ]
       }
     },
-    "/v1/communities/{id}": {
+    "/v1/communities/{communityId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5230,12 +5230,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/hashtag/{tag}": {
+    "/v1/communities/{communityId}/hashtag/{tag}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5347,12 +5347,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/join": {
+    "/v1/communities/{communityId}/join": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5412,7 +5412,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5469,12 +5469,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/media": {
+    "/v1/communities/{communityId}/media": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5578,12 +5578,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/members": {
+    "/v1/communities/{communityId}/members": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5682,12 +5682,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/moderators": {
+    "/v1/communities/{communityId}/moderators": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -5786,12 +5786,12 @@
         ]
       }
     },
-    "/v1/communities/{id}/tweets": {
+    "/v1/communities/{communityId}/tweets": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "communityId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6268,12 +6268,12 @@
         ]
       }
     },
-    "/v1/community-notes/{id}": {
+    "/v1/community-notes/{noteId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "noteId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6333,7 +6333,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "noteId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6398,12 +6398,12 @@
         ]
       }
     },
-    "/v1/community-notes/{id}/rating": {
+    "/v1/community-notes/{noteId}/rating": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "noteId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6463,7 +6463,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "noteId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6528,12 +6528,12 @@
         ]
       }
     },
-    "/v1/dm/conversations/{id}": {
+    "/v1/dm/conversations/{conversationId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "conversationId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6593,7 +6593,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "conversationId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6664,12 +6664,12 @@
         ]
       }
     },
-    "/v1/dm/conversations/{id}/messages": {
+    "/v1/dm/conversations/{conversationId}/messages": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "conversationId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6801,12 +6801,12 @@
         ]
       }
     },
-    "/v1/dm/users/{id}/messages": {
+    "/v1/dm/users/{userId}/messages": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "userId",
             "required": true,
             "schema": {
               "type": "string"
@@ -6995,12 +6995,12 @@
         ]
       }
     },
-    "/v1/drafts/{id}": {
+    "/v1/drafts/{draftId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "draftId",
             "required": true,
             "schema": {
               "type": "string"
@@ -7060,7 +7060,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "draftId",
             "required": true,
             "schema": {
               "type": "string"
@@ -7861,12 +7861,12 @@
         ]
       }
     },
-    "/v1/jobs/{id}": {
+    "/v1/jobs/{jobId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "jobId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8134,12 +8134,12 @@
         ]
       }
     },
-    "/v1/lists/{id}": {
+    "/v1/lists/{listId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8199,7 +8199,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8267,7 +8267,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8334,12 +8334,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/members": {
+    "/v1/lists/{listId}/members": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8441,7 +8441,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8508,12 +8508,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/members/{userId}": {
+    "/v1/lists/{listId}/members/{userId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8578,12 +8578,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/mute": {
+    "/v1/lists/{listId}/mute": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8643,7 +8643,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8700,12 +8700,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/subscribe": {
+    "/v1/lists/{listId}/subscribe": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8765,7 +8765,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8822,12 +8822,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/subscribers": {
+    "/v1/lists/{listId}/subscribers": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -8926,12 +8926,12 @@
         ]
       }
     },
-    "/v1/lists/{id}/tweets": {
+    "/v1/lists/{listId}/tweets": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "listId",
             "required": true,
             "schema": {
               "type": "string"
@@ -9226,18 +9226,18 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{id}/alt-text",
+        "summary": "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text",
         "tags": [
           "Media"
         ]
       }
     },
-    "/v1/media/{id}/alt-text": {
+    "/v1/media/{mediaId}/alt-text": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "mediaId",
             "required": true,
             "schema": {
               "type": "string"
@@ -9660,12 +9660,12 @@
         ]
       }
     },
-    "/v1/scheduled/{id}": {
+    "/v1/scheduled/{scheduledTweetId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "scheduledTweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -9725,7 +9725,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "scheduledTweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -9851,12 +9851,12 @@
         ]
       }
     },
-    "/v1/spaces/{id}": {
+    "/v1/spaces/{spaceId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "spaceId",
             "required": true,
             "schema": {
               "type": "string"
@@ -9921,12 +9921,12 @@
         ]
       }
     },
-    "/v1/spaces/{id}/stream": {
+    "/v1/spaces/{spaceId}/stream": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "spaceId",
             "required": true,
             "schema": {
               "type": "string"
@@ -10150,12 +10150,12 @@
         ]
       }
     },
-    "/v1/topics/{id}": {
+    "/v1/topics/{topicId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "topicId",
             "required": true,
             "schema": {
               "type": "string"
@@ -10309,12 +10309,12 @@
         ]
       }
     },
-    "/v1/trends/ai/{id}": {
+    "/v1/trends/ai/{trendId}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "trendId",
             "required": true,
             "schema": {
               "type": "string"
@@ -10373,18 +10373,18 @@
             "bearerAuth": []
           }
         ],
-        "summary": "AI \"Today's News\" story: x.com's AI-written title and summary, topics, last update and its Top and Latest post timeline ids; {id} is a trend_id from /v1/explore or /v1/trends/stories. 404 for an id x.com has no story for",
+        "summary": "AI \"Today's News\" story: x.com's AI-written title and summary, topics, last update and its Top and Latest post timeline ids; {trendId} is a trend_id from /v1/explore or /v1/trends/stories. 404 for an id x.com has no story for",
         "tags": [
           "Trends"
         ]
       }
     },
-    "/v1/trends/ai/{id}/posts": {
+    "/v1/trends/ai/{trendId}/posts": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "trendId",
             "required": true,
             "schema": {
               "type": "string"
@@ -10488,12 +10488,12 @@
         ]
       }
     },
-    "/v1/trends/ai/{id}/posts/latest": {
+    "/v1/trends/ai/{trendId}/posts/latest": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "trendId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11089,7 +11089,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Stories of the \"Top Stories\" topic, the topic of x.com's \"Today's News\" sidebar (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{id}",
+        "summary": "Stories of the \"Top Stories\" topic, the topic of x.com's \"Today's News\" sidebar (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{trendId}",
         "tags": [
           "Trends"
         ]
@@ -11439,12 +11439,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}": {
+    "/v1/tweets/{tweetId}": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11504,7 +11504,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11569,12 +11569,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/bookmark": {
+    "/v1/tweets/{tweetId}/bookmark": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11634,7 +11634,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11691,12 +11691,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/grok-translation": {
+    "/v1/tweets/{tweetId}/grok-translation": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11750,12 +11750,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/grok-translation/{lang}": {
+    "/v1/tweets/{tweetId}/grok-translation/{lang}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11817,12 +11817,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/hidden": {
+    "/v1/tweets/{tweetId}/hidden": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11926,12 +11926,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/hide": {
+    "/v1/tweets/{tweetId}/hide": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -11991,7 +11991,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12048,12 +12048,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/history": {
+    "/v1/tweets/{tweetId}/history": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12119,12 +12119,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/like": {
+    "/v1/tweets/{tweetId}/like": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12181,12 +12181,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/likers": {
+    "/v1/tweets/{tweetId}/likers": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12285,12 +12285,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/note-translation": {
+    "/v1/tweets/{tweetId}/note-translation": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12344,12 +12344,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/notes": {
+    "/v1/tweets/{tweetId}/notes": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12414,12 +12414,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/oembed": {
+    "/v1/tweets/{tweetId}/oembed": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12474,12 +12474,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/pin": {
+    "/v1/tweets/{tweetId}/pin": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12539,7 +12539,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12596,12 +12596,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/quotes": {
+    "/v1/tweets/{tweetId}/quotes": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12705,12 +12705,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/replies": {
+    "/v1/tweets/{tweetId}/replies": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12782,18 +12782,18 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Direct replies to a tweet in x.com's default ranking (relevance); 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "summary": "Direct replies to a tweet in x.com's default ranking (relevance); 404 like /v1/tweets/{tweetId} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]
       }
     },
-    "/v1/tweets/{id}/replies/{sort}": {
+    "/v1/tweets/{tweetId}/replies/{sort}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12873,18 +12873,18 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Direct replies to a tweet ranked by {sort}: relevance, recency or likes (any other value is a 400); 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "summary": "Direct replies to a tweet ranked by {sort}: relevance, recency or likes (any other value is a 400); 404 like /v1/tweets/{tweetId} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]
       }
     },
-    "/v1/tweets/{id}/reply-settings": {
+    "/v1/tweets/{tweetId}/reply-settings": {
       "put": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -12951,12 +12951,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/result": {
+    "/v1/tweets/{tweetId}/result": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13021,12 +13021,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/retweet": {
+    "/v1/tweets/{tweetId}/retweet": {
       "delete": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13086,7 +13086,7 @@
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13143,12 +13143,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/retweeters": {
+    "/v1/tweets/{tweetId}/retweeters": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13247,12 +13247,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/thread": {
+    "/v1/tweets/{tweetId}/thread": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13324,18 +13324,18 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The author's self-thread the tweet belongs to, root first; 404 like /v1/tweets/{id} when x.com does not serve the tweet",
+        "summary": "The author's self-thread the tweet belongs to, root first; 404 like /v1/tweets/{tweetId} when x.com does not serve the tweet",
         "tags": [
           "Tweets"
         ]
       }
     },
-    "/v1/tweets/{id}/translation": {
+    "/v1/tweets/{tweetId}/translation": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13389,12 +13389,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/translation/{lang}": {
+    "/v1/tweets/{tweetId}/translation/{lang}": {
       "get": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13456,12 +13456,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/unlike": {
+    "/v1/tweets/{tweetId}/unlike": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"
@@ -13518,12 +13518,12 @@
         ]
       }
     },
-    "/v1/tweets/{id}/vote": {
+    "/v1/tweets/{tweetId}/vote": {
       "post": {
         "parameters": [
           {
             "in": "path",
-            "name": "id",
+            "name": "tweetId",
             "required": true,
             "schema": {
               "type": "string"

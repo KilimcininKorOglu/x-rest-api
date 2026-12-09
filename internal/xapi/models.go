@@ -117,7 +117,7 @@ type Tweet struct {
 	ReplySettings string `json:"reply_settings,omitempty"`
 	// Tombstone is the sentence x.com shows in place of a tweet it withholds
 	// (deleted, or from an account that limits who sees its posts). Such an item
-	// carries only rest_id. Only the reply list of /v1/tweets/{id} holds them.
+	// carries only rest_id. Only the reply list of /v1/tweets/{tweetId} holds them.
 	Tombstone string `json:"tombstone,omitempty"`
 	// CommunityID is the Community the tweet was posted in
 	// (community_results.result.id_str). x.com sends only the id, not the name.
@@ -545,7 +545,7 @@ type Trend struct {
 	SocialContext        string `json:"social_context,omitempty"`   // e.g. "11 hours ago · News · 2.1K posts"
 	Promoted             bool   `json:"promoted,omitempty"`
 	IsAITrend            bool   `json:"is_ai_trend,omitempty"`            // AI-summarized "Today's News" story
-	TrendID              string `json:"trend_id,omitempty"`               // AI story id for /v1/trends/ai/{id}
+	TrendID              string `json:"trend_id,omitempty"`               // AI story id for /v1/trends/ai/{trendId}
 	AdvertiserScreenName string `json:"advertiser_screen_name,omitempty"` // promoter handle
 }
 
@@ -564,7 +564,7 @@ type AITrend struct {
 }
 
 // AIStory is one story of a "Today's News" topic (useStoryTopicQuery). Its
-// trend_id opens the story at /v1/trends/ai/{id}.
+// trend_id opens the story at /v1/trends/ai/{trendId}.
 type AIStory struct {
 	TrendID   string `json:"trend_id"`
 	Name      string `json:"name"`

@@ -43,7 +43,7 @@ func TestTweetTranslationRoutesApplyTheirLangRule(t *testing.T) {
 		{(*Server).tweetTranslation, "deutsch", "language code"},
 	}
 	for _, tc := range cases {
-		w := serveParam(tc.h, "id", "20", "lang", tc.lang)
+		w := serveParam(tc.h, "tweetId", "20", "lang", tc.lang)
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), tc.want) {
 			t.Errorf("lang %s: status %d body %s, want 400 %s", tc.lang, w.Code, w.Body.String(), tc.want)
 		}
@@ -65,9 +65,9 @@ func TestUserTranslationRefusesBadLang(t *testing.T) {
 // number is a 400 before any account or upstream call.
 func TestTweetNoteTranslationRefusesNonNumericID(t *testing.T) {
 	for _, id := range []string{"", "12a", "-1", "..", "1,x"} {
-		w := serveParam((*Server).tweetNoteTranslation, "id", id)
-		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "must be numeric") {
-			t.Errorf("id %q: status %d body %s, want 400 must be numeric", id, w.Code, w.Body.String())
+		w := serveParam((*Server).tweetNoteTranslation, "tweetId", id)
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "tweetId must be a numeric id") {
+			t.Errorf("id %q: status %d body %s, want 400 tweetId must be a numeric id", id, w.Code, w.Body.String())
 		}
 	}
 }

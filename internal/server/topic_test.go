@@ -20,13 +20,13 @@ const topicBody = `{"data":{"topic":{"description":"All about examples","followi
 const unknownTopicBody = `{"data":{"topic":{"following":false,"id":"VG9waWM6MQ==","name":"",` +
 	`"not_interested":false,"topic_id":""}}}`
 
-// serveTopic sends url to the /v1/topics/{id} handler taken from v1Routes.
+// serveTopic sends url to the /v1/topics/{topicId} handler taken from v1Routes.
 func serveTopic(t *testing.T, rec *opRecorder, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Path == "/v1/topics/{id}" {
+		if rt.Path == "/v1/topics/{topicId}" {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}

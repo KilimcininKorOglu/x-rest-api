@@ -57,7 +57,7 @@ func deadProxyServer(t *testing.T) (*Server, *store.Store, *deadProxyFake) {
 func readTopic(s *Server, account string) *httptest.ResponseRecorder {
 	r := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Path == "/v1/topics/{id}" {
+		if rt.Path == "/v1/topics/{topicId}" {
 			r.Get(rt.Path, rt.Handler)
 		}
 	}

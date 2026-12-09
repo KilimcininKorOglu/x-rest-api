@@ -25,10 +25,10 @@ func documentedStatus(t *testing.T, s *Server, method, path string) int {
 // like, follow and mute.
 func TestStateWritesAnswerTheDocumentedStatus(t *testing.T) {
 	for _, c := range []struct{ method, path string }{
-		{http.MethodPost, "/v1/tweets/{id}/bookmark"},
-		{http.MethodDelete, "/v1/tweets/{id}/bookmark"},
-		{http.MethodPost, "/v1/tweets/{id}/pin"},
-		{http.MethodDelete, "/v1/tweets/{id}/pin"},
+		{http.MethodPost, "/v1/tweets/{tweetId}/bookmark"},
+		{http.MethodDelete, "/v1/tweets/{tweetId}/bookmark"},
+		{http.MethodPost, "/v1/tweets/{tweetId}/pin"},
+		{http.MethodDelete, "/v1/tweets/{tweetId}/pin"},
 	} {
 		rec := &opRecorder{t: t, body: `{"data":{}}`}
 		s := writeIDServer(t, rec)

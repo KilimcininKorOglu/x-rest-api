@@ -25,31 +25,31 @@ func (s *Server) createCommunityNote(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// rateCommunityNote rates the Community Note {id}.
+// rateCommunityNote rates the Community Note {noteId}.
 func (s *Server) rateCommunityNote(w http.ResponseWriter, r *http.Request) {
 	var body xapi.RatingInput
 	if err := decodeNoteBody(r, &body, func() (string, error) { return body.TweetID, body.Validate() }); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "noteId")
 	s.noteWrite(w, r, "BirdwatchCreateRating", http.StatusOK, func(c *xapi.XClient) (any, error) {
 		return c.RateCommunityNote(id, body)
 	})
 }
 
-// deleteCommunityNote deletes the Community Note {id}.
+// deleteCommunityNote deletes the Community Note {noteId}.
 func (s *Server) deleteCommunityNote(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "noteId")
 	s.noteWrite(w, r, "BirdwatchDeleteNote", http.StatusOK, func(c *xapi.XClient) (any, error) {
 		return map[string]string{"status": "deleted"}, c.DeleteCommunityNote(id)
 	})
 }
 
 // deleteCommunityNoteRating deletes the account's rating of the Community Note
-// {id}.
+// {noteId}.
 func (s *Server) deleteCommunityNoteRating(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "noteId")
 	s.noteWrite(w, r, "BirdwatchDeleteRating", http.StatusOK, func(c *xapi.XClient) (any, error) {
 		return map[string]string{"status": "rating deleted"}, c.DeleteCommunityNoteRating(id)
 	})
@@ -89,7 +89,7 @@ func (s *Server) noteWrite(w http.ResponseWriter, r *http.Request, op string, st
 // communityNote returns one Community Note by id. An id x.com has no note under
 // is a 404; its raw reply stays x.com's 200.
 func (s *Server) communityNote(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "noteId")
 	s.serveRead(w, r, false, "BirdwatchFetchOneNote", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchOneNote", map[string]any{"note_id": id}, "", 0)

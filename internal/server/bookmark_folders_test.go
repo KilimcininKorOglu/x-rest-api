@@ -202,7 +202,7 @@ func sendReadOnlyMethod(s *Server, method, url, body string, hdr ...string) *htt
 	return w
 }
 
-// TestFolderTweetsReadChecksID checks GET /v1/bookmarks/folders/{id} answers
+// TestFolderTweetsReadChecksID checks GET /v1/bookmarks/folders/{folderId} answers
 // 400 without a call to x.com for an id x.com cannot parse, on both branches,
 // and lets a numeric id through. x.com answers such an id with a ParseInt error
 // and no data (measured live), which the typed read gave as an empty 200.

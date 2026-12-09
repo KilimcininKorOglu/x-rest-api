@@ -51,7 +51,7 @@ func TestDMSendRoutesDocumentTheTextBody(t *testing.T) {
 	if err := json.Unmarshal(s.spec, &doc); err != nil {
 		t.Fatalf("decode spec: %v", err)
 	}
-	for _, path := range []string{"/v1/dm/conversations/{id}/messages", "/v1/dm/users/{id}/messages"} {
+	for _, path := range []string{"/v1/dm/conversations/{conversationId}/messages", "/v1/dm/users/{userId}/messages"} {
 		if got := doc.bodyFields(path, "post"); !reflect.DeepEqual(got, []string{"text"}) {
 			t.Errorf("POST %s body fields %v, want [text]", path, got)
 		}

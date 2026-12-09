@@ -101,7 +101,7 @@ func decodeData(t *testing.T, w *httptest.ResponseRecorder, out any) {
 // the note_id the x.com client sends and returns the note with its tweet id.
 func TestCommunityNoteRoute(t *testing.T) {
 	rec := &opRecorder{t: t, body: `{"data":{"birdwatch_note_by_rest_id":` + noteNode("40", "31") + `}}`}
-	w, _ := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/40")
+	w, _ := serveNotes(t, rec, "/v1/community-notes/{noteId}", "/v1/community-notes/40")
 	if len(rec.ops) != 1 || rec.ops[0] != "BirdwatchFetchOneNote" || rec.vars[0]["note_id"] != "40" {
 		t.Fatalf("ops %v vars %v; want one BirdwatchFetchOneNote call with note_id 40", rec.ops, rec.vars)
 	}
@@ -117,13 +117,13 @@ func TestCommunityNoteRoute(t *testing.T) {
 // the account left enabled and unlocked, while the raw reply stays x.com's 200.
 func TestCommunityNoteUnknownID(t *testing.T) {
 	rec := &opRecorder{t: t, body: unknownNoteBody}
-	w, s := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/1")
+	w, s := serveNotes(t, rec, "/v1/community-notes/{noteId}", "/v1/community-notes/1")
 	if w.Code != http.StatusNotFound {
 		t.Errorf("parsed: status %d body %s; want 404", w.Code, w.Body.String())
 	}
 	assertAccountUntouched(t, s)
 	assertNoLocks(t, s, "/v1/community-notes/1")
-	if w, _ := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/1", "Accept", mediaRaw); w.Code != http.StatusOK {
+	if w, _ := serveNotes(t, rec, "/v1/community-notes/{noteId}", "/v1/community-notes/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -133,7 +133,7 @@ func TestCommunityNoteUnknownID(t *testing.T) {
 func TestCommunityNoteRefusesNonNumericID(t *testing.T) {
 	for _, id := range []string{"abc", "12a", "99999999999999999999"} {
 		rec := &opRecorder{t: t}
-		w, s := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/"+id)
+		w, s := serveNotes(t, rec, "/v1/community-notes/{noteId}", "/v1/community-notes/"+id)
 		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
 			t.Errorf("id %q: status %d, ops %v; want 400 and no x.com call", id, w.Code, rec.ops)
 		}

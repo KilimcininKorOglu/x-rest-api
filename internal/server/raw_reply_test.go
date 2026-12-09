@@ -94,7 +94,7 @@ func TestTypedReplyWithoutDataIsAnError(t *testing.T) {
 		s := rawServer(t, rec)
 		router := chi.NewRouter()
 		router.Get("/v1/bookmarks", s.bookmarks)
-		router.Get("/v1/bookmarks/folders/{id}", s.bookmarkFolderTweets)
+		router.Get("/v1/bookmarks/folders/{folderId}", s.bookmarkFolderTweets)
 		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
 		req.Header.Set("X-Account", "alice")
 		w := httptest.NewRecorder()

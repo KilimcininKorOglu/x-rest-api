@@ -75,7 +75,7 @@ func checkTweetBody(b createTweetBody) error {
 	return xapi.CheckTweetRequest(b.request())
 }
 
-// replySettingsBody is the JSON body for PUT /v1/tweets/{id}/reply-settings.
+// replySettingsBody is the JSON body for PUT /v1/tweets/{tweetId}/reply-settings.
 type replySettingsBody struct {
 	// ReplySettings is everyone, following, mentionedUsers, verified,
 	// subscribers or MyNetwork, the values the tweet reads show.
@@ -95,7 +95,7 @@ func (s *Server) setReplySettings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	s.actWrite(w, r, "ConversationControlChange", "updated", func(c *xapi.XClient, id string) error {
+	s.actWrite(w, r, "tweetId", "ConversationControlChange", "updated", func(c *xapi.XClient, id string) error {
 		return c.SetReplySettings(id, body.ReplySettings)
 	})
 }
@@ -196,7 +196,7 @@ func (s *Server) likeTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	err := cli.FavoriteTweet(chi.URLParam(r, "id"))
+	err := cli.FavoriteTweet(chi.URLParam(r, "tweetId"))
 	s.pool.Observe(acct.ID, "FavoriteTweet", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "FavoriteTweet", err)
@@ -205,7 +205,7 @@ func (s *Server) likeTweet(w http.ResponseWriter, r *http.Request) {
 	writeData(w, map[string]string{"status": "liked"})
 }
 
-// pollVoteBody is the JSON body for POST /v1/tweets/{id}/vote: the 1-based
+// pollVoteBody is the JSON body for POST /v1/tweets/{tweetId}/vote: the 1-based
 // number of the poll option to vote for. x.com polls have two to four options.
 type pollVoteBody struct {
 	Choice int `json:"choice"`
@@ -229,7 +229,7 @@ func (s *Server) voteTweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	poll, err := cli.VotePoll(chi.URLParam(r, "id"), body.Choice)
+	poll, err := cli.VotePoll(chi.URLParam(r, "tweetId"), body.Choice)
 	s.pool.Observe(acct.ID, "PollVote", cli.RateLimit())
 	if err != nil {
 		s.failVote(w, r, acct.ID, err)
@@ -256,7 +256,7 @@ func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	id, err := cli.CreateRetweet(chi.URLParam(r, "id"))
+	id, err := cli.CreateRetweet(chi.URLParam(r, "tweetId"))
 	s.pool.Observe(acct.ID, "CreateRetweet", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateRetweet", err)
@@ -265,16 +265,16 @@ func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]any{"data": map[string]string{"retweet_id": id}})
 }
 
-// actWrite runs a no-result write action (delete/unlike/unretweet/bookmark) that
-// takes the tweet id from the path, handling the write gate, per-op observe, and
-// upstream-error classification uniformly.
-func (s *Server) actWrite(w http.ResponseWriter, r *http.Request, op, status string, act func(*xapi.XClient, string) error) {
+// actWrite runs a no-result write action (delete/unlike/unretweet/bookmark) on
+// the id in the path value named param, handling the write gate, per-op observe,
+// and upstream-error classification uniformly.
+func (s *Server) actWrite(w http.ResponseWriter, r *http.Request, param, op, status string, act func(*xapi.XClient, string) error) {
 	acct, ok := s.writeGuard(w, r, op)
 	if !ok {
 		return
 	}
 	cli := s.clientFor(acct)
-	err := act(cli, chi.URLParam(r, "id"))
+	err := act(cli, chi.URLParam(r, param))
 	s.pool.Observe(acct.ID, op, cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
@@ -283,7 +283,7 @@ func (s *Server) actWrite(w http.ResponseWriter, r *http.Request, op, status str
 	writeData(w, map[string]string{"status": status})
 }
 
-// actWriteHandle is actWrite for endpoints keyed on {handle} instead of {id}
+// actWriteHandle is actWrite for endpoints keyed on {handle} instead of an id
 // (follow/unfollow), passing the handle through to the client method.
 func (s *Server) actWriteHandle(w http.ResponseWriter, r *http.Request, op, status string, act func(*xapi.XClient, string) error) {
 	acct, ok := s.writeGuard(w, r, op)
@@ -325,37 +325,37 @@ func (s *Server) unblockUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteTweet(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteTweet", "deleted", (*xapi.XClient).DeleteTweet)
+	s.actWrite(w, r, "tweetId", "DeleteTweet", "deleted", (*xapi.XClient).DeleteTweet)
 }
 
 // hideReply hides a reply to one of the account's tweets (ModerateTweet).
 func (s *Server) hideReply(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "ModerateTweet", "hidden", (*xapi.XClient).HideReply)
+	s.actWrite(w, r, "tweetId", "ModerateTweet", "hidden", (*xapi.XClient).HideReply)
 }
 
 // unhideReply un-hides a previously hidden reply (UnmoderateTweet).
 func (s *Server) unhideReply(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "UnmoderateTweet", "unhidden", (*xapi.XClient).UnhideReply)
+	s.actWrite(w, r, "tweetId", "UnmoderateTweet", "unhidden", (*xapi.XClient).UnhideReply)
 }
 
 func (s *Server) unlikeTweet(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "UnfavoriteTweet", "unliked", (*xapi.XClient).UnfavoriteTweet)
+	s.actWrite(w, r, "tweetId", "UnfavoriteTweet", "unliked", (*xapi.XClient).UnfavoriteTweet)
 }
 
 func (s *Server) unretweet(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteRetweet", "unretweeted", (*xapi.XClient).DeleteRetweet)
+	s.actWrite(w, r, "tweetId", "DeleteRetweet", "unretweeted", (*xapi.XClient).DeleteRetweet)
 }
 
 func (s *Server) createBookmark(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "CreateBookmark", "bookmarked", (*xapi.XClient).CreateBookmark)
+	s.actWrite(w, r, "tweetId", "CreateBookmark", "bookmarked", (*xapi.XClient).CreateBookmark)
 }
 
 func (s *Server) deleteBookmark(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteBookmark", "unbookmarked", (*xapi.XClient).DeleteBookmark)
+	s.actWrite(w, r, "tweetId", "DeleteBookmark", "unbookmarked", (*xapi.XClient).DeleteBookmark)
 }
 
 // folderNameBody is the JSON body for POST /v1/bookmarks/folders and
-// PATCH /v1/bookmarks/folders/{id}.
+// PATCH /v1/bookmarks/folders/{folderId}.
 type folderNameBody struct {
 	Name string `json:"name"` // trimmed; at most 25 UTF-16 code units, not blank
 }
@@ -391,7 +391,7 @@ func (s *Server) editBookmarkFolder(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "folderId")
 	s.folderWrite(w, r, "EditBookmarkFolder", http.StatusOK, func(c *xapi.XClient) (*xapi.BookmarkFolder, error) {
 		return c.EditBookmarkFolder(id, name)
 	})
@@ -415,7 +415,7 @@ func (s *Server) folderWrite(w http.ResponseWriter, r *http.Request, op string, 
 }
 
 func (s *Server) deleteBookmarkFolder(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteBookmarkFolder", "deleted", (*xapi.XClient).DeleteBookmarkFolder)
+	s.actWrite(w, r, "folderId", "DeleteBookmarkFolder", "deleted", (*xapi.XClient).DeleteBookmarkFolder)
 }
 
 func (s *Server) addTweetToBookmarkFolder(w http.ResponseWriter, r *http.Request) {
@@ -426,13 +426,13 @@ func (s *Server) removeTweetFromBookmarkFolder(w http.ResponseWriter, r *http.Re
 	s.folderTweetWrite(w, r, "RemoveTweetFromBookmarkFolder", "removed", (*xapi.XClient).RemoveTweetFromBookmarkFolder)
 }
 
-// folderTweetWrite moves the {tweetId} tweet into or out of the {id} folder.
+// folderTweetWrite moves the {tweetId} tweet into or out of the {folderId} folder.
 // numericID checks the folder id; the tweet id is checked here, both before
 // any account is used.
 func (s *Server) folderTweetWrite(w http.ResponseWriter, r *http.Request, op, status string, act func(*xapi.XClient, string, string) error) {
 	tid := chi.URLParam(r, "tweetId")
 	if !validID(tid) {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("tweet id must be a numeric id; %q is not one", tid))
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("tweetId must be a numeric id; %q is not one", tid))
 		return
 	}
 	acct, ok := s.writeGuard(w, r, op)
@@ -440,7 +440,7 @@ func (s *Server) folderTweetWrite(w http.ResponseWriter, r *http.Request, op, st
 		return
 	}
 	cli := s.clientFor(acct)
-	err := act(cli, chi.URLParam(r, "id"), tid)
+	err := act(cli, chi.URLParam(r, "folderId"), tid)
 	s.pool.Observe(acct.ID, op, cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
@@ -450,11 +450,11 @@ func (s *Server) folderTweetWrite(w http.ResponseWriter, r *http.Request, op, st
 }
 
 func (s *Server) pinTweet(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "PinTweet", "pinned", (*xapi.XClient).PinTweet)
+	s.actWrite(w, r, "tweetId", "PinTweet", "pinned", (*xapi.XClient).PinTweet)
 }
 
 func (s *Server) unpinTweet(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "UnpinTweet", "unpinned", (*xapi.XClient).UnpinTweet)
+	s.actWrite(w, r, "tweetId", "UnpinTweet", "unpinned", (*xapi.XClient).UnpinTweet)
 }
 
 // createListBody is the JSON body for POST /v1/lists.
@@ -464,7 +464,7 @@ type createListBody struct {
 	IsPrivate   bool   `json:"is_private"`
 }
 
-// updateListBody is the JSON body for PATCH /v1/lists/{id}; nil fields are left
+// updateListBody is the JSON body for PATCH /v1/lists/{listId}; nil fields are left
 // unchanged.
 type updateListBody struct {
 	Name        *string `json:"name"`
@@ -472,7 +472,7 @@ type updateListBody struct {
 	IsPrivate   *bool   `json:"is_private"`
 }
 
-// listMemberBody is the JSON body for POST /v1/lists/{id}/members.
+// listMemberBody is the JSON body for POST /v1/lists/{listId}/members.
 type listMemberBody struct {
 	UserID string `json:"user_id"`
 }
@@ -502,7 +502,7 @@ func (s *Server) createList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) deleteList(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteList", "deleted", (*xapi.XClient).DeleteList)
+	s.actWrite(w, r, "listId", "DeleteList", "deleted", (*xapi.XClient).DeleteList)
 }
 
 func (s *Server) updateList(w http.ResponseWriter, r *http.Request) {
@@ -516,7 +516,7 @@ func (s *Server) updateList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	err := cli.UpdateList(chi.URLParam(r, "id"), body.Name, body.Description, body.IsPrivate)
+	err := cli.UpdateList(chi.URLParam(r, "listId"), body.Name, body.Description, body.IsPrivate)
 	s.pool.Observe(acct.ID, "UpdateList", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "UpdateList", err)
@@ -540,7 +540,7 @@ func (s *Server) listAddMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	err := cli.ListAddMember(chi.URLParam(r, "id"), body.UserID)
+	err := cli.ListAddMember(chi.URLParam(r, "listId"), body.UserID)
 	s.pool.Observe(acct.ID, "ListAddMember", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ListAddMember", err)
@@ -559,7 +559,7 @@ func (s *Server) listRemoveMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cli := s.clientFor(acct)
-	err := cli.ListRemoveMember(chi.URLParam(r, "id"), chi.URLParam(r, "userId"))
+	err := cli.ListRemoveMember(chi.URLParam(r, "listId"), chi.URLParam(r, "userId"))
 	s.pool.Observe(acct.ID, "ListRemoveMember", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ListRemoveMember", err)
@@ -569,11 +569,11 @@ func (s *Server) listRemoveMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) muteList(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "MuteList", "muted", (*xapi.XClient).MuteList)
+	s.actWrite(w, r, "listId", "MuteList", "muted", (*xapi.XClient).MuteList)
 }
 
 func (s *Server) deleteConversation(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DMDeleteConversation", "deleted", (*xapi.XClient).DeleteConversation)
+	s.actWrite(w, r, "conversationId", "DMDeleteConversation", "deleted", (*xapi.XClient).DeleteConversation)
 }
 
 // grokChatBody is the JSON body for POST /v1/grok/chat. conversation_id continues
@@ -617,23 +617,23 @@ func boolOr(p *bool, def bool) bool {
 	return def
 }
 
-// sendDMBody is the JSON body for POST /v1/dm/conversations/{id}/messages.
+// sendDMBody is the JSON body for POST /v1/dm/conversations/{conversationId}/messages.
 type sendDMBody struct {
 	Text string `json:"text"`
 }
 
 func (s *Server) sendDM(w http.ResponseWriter, r *http.Request) {
-	s.postDM(w, r, (*xapi.XClient).SendDirectMessage)
+	s.postDM(w, r, "conversationId", (*xapi.XClient).SendDirectMessage)
 }
 
 // sendUserDM sends a direct message to the user with the numeric id in the path.
 func (s *Server) sendUserDM(w http.ResponseWriter, r *http.Request) {
-	s.postDM(w, r, (*xapi.XClient).SendDirectMessageToUser)
+	s.postDM(w, r, "userId", (*xapi.XClient).SendDirectMessageToUser)
 }
 
 // postDM reads the {"text"} body, refuses a blank one with 400 before the key
-// check, and sends it to the path id through send.
-func (s *Server) postDM(w http.ResponseWriter, r *http.Request, send func(*xapi.XClient, string, string) (*xapi.DirectMessage, error)) {
+// check, and sends it through send to the id in the path value named param.
+func (s *Server) postDM(w http.ResponseWriter, r *http.Request, param string, send func(*xapi.XClient, string, string) (*xapi.DirectMessage, error)) {
 	var body sendDMBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
@@ -648,7 +648,7 @@ func (s *Server) postDM(w http.ResponseWriter, r *http.Request, send func(*xapi.
 		return
 	}
 	cli := s.clientFor(acct)
-	dm, err := send(cli, chi.URLParam(r, "id"), body.Text)
+	dm, err := send(cli, chi.URLParam(r, param), body.Text)
 	s.pool.Observe(acct.ID, "DMNew", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "DMNew", err)
@@ -818,23 +818,23 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) unmuteList(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "UnmuteList", "unmuted", (*xapi.XClient).UnmuteList)
+	s.actWrite(w, r, "listId", "UnmuteList", "unmuted", (*xapi.XClient).UnmuteList)
 }
 
 func (s *Server) joinCommunity(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "JoinCommunity", "joined", (*xapi.XClient).JoinCommunity)
+	s.actWrite(w, r, "communityId", "JoinCommunity", "joined", (*xapi.XClient).JoinCommunity)
 }
 
 func (s *Server) leaveCommunity(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "LeaveCommunity", "left", (*xapi.XClient).LeaveCommunity)
+	s.actWrite(w, r, "communityId", "LeaveCommunity", "left", (*xapi.XClient).LeaveCommunity)
 }
 
 func (s *Server) subscribeList(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "ListSubscribe", "subscribed", (*xapi.XClient).SubscribeList)
+	s.actWrite(w, r, "listId", "ListSubscribe", "subscribed", (*xapi.XClient).SubscribeList)
 }
 
 func (s *Server) unsubscribeList(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "ListUnsubscribe", "unsubscribed", (*xapi.XClient).UnsubscribeList)
+	s.actWrite(w, r, "listId", "ListUnsubscribe", "unsubscribed", (*xapi.XClient).UnsubscribeList)
 }
 
 // scheduleTweetBody is the JSON body for POST /v1/scheduled.
@@ -921,12 +921,12 @@ func (s *Server) answerUpload(w http.ResponseWriter, r *http.Request, acct store
 	writeJSON(w, http.StatusCreated, map[string]any{"data": out})
 }
 
-// altTextBody is the JSON body for POST /v1/media/{id}/alt-text.
+// altTextBody is the JSON body for POST /v1/media/{mediaId}/alt-text.
 type altTextBody struct {
 	Text string `json:"text"` // at most 1000 UTF-16 code units, not blank
 }
 
-// setAltText sets the alt text of the uploaded media {id}. The body is checked
+// setAltText sets the alt text of the uploaded media {mediaId}. The body is checked
 // before any account is used.
 func (s *Server) setAltText(w http.ResponseWriter, r *http.Request) {
 	var body altTextBody
@@ -942,7 +942,7 @@ func (s *Server) setAltText(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "mediaId")
 	cli := s.clientFor(acct)
 	err := cli.SetAltText(id, body.Text)
 	s.pool.Observe(acct.ID, "MediaMetadata", cli.RateLimit())
@@ -1010,14 +1010,14 @@ func (s *Server) editDraft(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "missing required field text")
 		return
 	}
-	s.actWrite(w, r, "EditDraftTweet", "edited", func(c *xapi.XClient, id string) error {
+	s.actWrite(w, r, "draftId", "EditDraftTweet", "edited", func(c *xapi.XClient, id string) error {
 		return c.EditDraftTweet(id, body.Text)
 	})
 }
 
 // deleteDraft deletes a saved draft by id.
 func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteDraftTweet", "deleted", (*xapi.XClient).DeleteDraftTweet)
+	s.actWrite(w, r, "draftId", "DeleteDraftTweet", "deleted", (*xapi.XClient).DeleteDraftTweet)
 }
 
 // scheduleTweet schedules a tweet for a future unix time.
@@ -1057,7 +1057,7 @@ func (s *Server) editScheduled(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	s.actWrite(w, r, "EditScheduledTweet", "edited", func(c *xapi.XClient, id string) error {
+	s.actWrite(w, r, "scheduledTweetId", "EditScheduledTweet", "edited", func(c *xapi.XClient, id string) error {
 		return c.EditScheduledTweet(id, body.Text, body.ExecuteAt)
 	})
 }
@@ -1077,7 +1077,7 @@ func checkSchedule(b scheduleTweetBody, now time.Time) error {
 
 // deleteScheduled cancels a scheduled tweet by id.
 func (s *Server) deleteScheduled(w http.ResponseWriter, r *http.Request) {
-	s.actWrite(w, r, "DeleteScheduledTweet", "unscheduled", (*xapi.XClient).DeleteScheduledTweet)
+	s.actWrite(w, r, "scheduledTweetId", "DeleteScheduledTweet", "unscheduled", (*xapi.XClient).DeleteScheduledTweet)
 }
 
 // createNoteBody is the JSON body for POST /v1/notes. CreateNoteTweet takes

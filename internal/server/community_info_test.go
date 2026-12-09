@@ -22,7 +22,7 @@ const communityBody = `{"data":{"communityResults":{"result":{"__typename":"Comm
 // (measured on 0, 1 and int64 max): 200, no errors, only the type name.
 const unknownCommunityBody = `{"data":{"communityResults":{"result":{"__typename":"CommunityUnavailable"}}}}`
 
-// serveCommunity sends url to the /v1/communities/{id} handler from v1Routes
+// serveCommunity sends url to the /v1/communities/{communityId} handler from v1Routes
 // and returns the reply and the server, so a test can read the account state.
 // It sends no X-Account: the read rotates, and only a rotating read locks an
 // account on an upstream 404.
@@ -31,7 +31,7 @@ func serveCommunity(t *testing.T, rec *opRecorder, url string, hdr ...string) (*
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if rt.Path == "/v1/communities/{id}" {
+		if rt.Path == "/v1/communities/{communityId}" {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}

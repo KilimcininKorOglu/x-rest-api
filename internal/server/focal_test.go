@@ -7,7 +7,7 @@ import (
 	"x-rest-api/internal/xapi"
 )
 
-// TestFocalErr checks /v1/tweets/{id} answers 404 when the page holds no
+// TestFocalErr checks /v1/tweets/{tweetId} answers 404 when the page holds no
 // readable focal tweet: with x.com's tombstone sentence for a withheld tweet,
 // with "not found" for a deleted or unknown id, and no error for a tweet.
 func TestFocalErr(t *testing.T) {
@@ -35,7 +35,7 @@ func TestFocalErr(t *testing.T) {
 }
 
 // TestFocalNotFound checks /thread and /replies turn a missing focal tweet into
-// the same 404 as /v1/tweets/{id} and pass every other error on unchanged.
+// the same 404 as /v1/tweets/{tweetId} and pass every other error on unchanged.
 func TestFocalNotFound(t *testing.T) {
 	const sentence = "This post was deleted by the post author."
 	if err := focalNotFound(&xapi.FocalError{ID: "2", Reason: sentence}); !errors.Is(err, errNotFound) || notFoundText(err) != sentence {

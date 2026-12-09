@@ -32,7 +32,7 @@ func TestTranslationErrMapsMissingTweet(t *testing.T) {
 // valid id so only the lang check can refuse it.
 func TestTweetTranslationRefusesBadLang(t *testing.T) {
 	for _, lang := range []string{"de)", "de,feature=Some(x)", "../", "deutsch", "de_at", strings.Repeat("a", 2048)} {
-		w := serveParam((*Server).tweetTranslation, "id", "20", "lang", lang)
+		w := serveParam((*Server).tweetTranslation, "tweetId", "20", "lang", lang)
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "language code") {
 			t.Errorf("lang %.20q: status %d body %s, want 400 language code", lang, w.Code, w.Body.String())
 		}
@@ -67,9 +67,9 @@ func TestFailAnswersConflictWith409(t *testing.T) {
 func TestTweetTranslationRefusesNonNumericID(t *testing.T) {
 	for _, h := range []func(*Server, http.ResponseWriter, *http.Request){(*Server).tweetTranslation, (*Server).tweetGrokTranslation} {
 		for _, id := range []string{"", "12a", "1,destinationLanguage=Some(de)", "..", "-1"} {
-			w := serveParam(h, "id", id)
-			if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "must be numeric") {
-				t.Errorf("id %q: status %d body %s, want 400 must be numeric", id, w.Code, w.Body.String())
+			w := serveParam(h, "tweetId", id)
+			if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "tweetId must be a numeric id") {
+				t.Errorf("id %q: status %d body %s, want 400 tweetId must be a numeric id", id, w.Code, w.Body.String())
 			}
 		}
 	}

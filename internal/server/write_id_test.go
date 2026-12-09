@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -12,8 +13,8 @@ import (
 	"x-rest-api/internal/store"
 )
 
-// idWrite is a write route that takes a numeric {id}; url holds %s where the
-// id goes.
+// idWrite is a write route that takes a numeric resource id; url holds %s
+// where the id goes.
 type idWrite struct {
 	method, url, body string
 }
@@ -133,6 +134,44 @@ func TestListMemberWritesRefuseBadUserID(t *testing.T) {
 		refuseMemberWrite(t, http.MethodPost, "/v1/lists/40/members", fmt.Sprintf(`{"user_id":%q}`, uid))
 	}
 	refuseMemberWrite(t, http.MethodPost, "/v1/lists/40/members", `{}`)
+}
+
+// pathSamples gives every path parameter of v1Routes a value its checks
+// accept.
+var pathSamples = strings.NewReplacer(
+	"{tweetId}", "20", "{listId}", "40", "{communityId}", "40", "{noteId}", "40",
+	"{folderId}", "40", "{draftId}", "40", "{scheduledTweetId}", "40", "{callId}", "40",
+	"{mediaId}", "40", "{jobId}", "40", "{topicId}", "40", "{trendId}", "40",
+	"{userId}", "40", "{woeid}", "1", "{spaceId}", "1abc", "{broadcastId}", "1abc",
+	"{conversationId}", "12-13", "{handle}", "alice", "{alias}", "calm-blue-heron",
+	"{lang}", "de", "{sort}", "likes", "{category}", "news", "{topic}", "News",
+	"{tag}", "go", "{provider}", "google", "{lat}", "1", "{long}", "1",
+)
+
+// emptyPathID matches the answer to an empty path value: numericID and
+// translationID name the camelCase path parameter, and xapi's id checks say
+// `must be numeric, got ""`. Body fields are snake_case, so a refusal of the
+// empty {} body (user_id, tweet_id) does not match.
+var emptyPathID = regexp.MustCompile(`"message":"[A-Za-z]+ must be a numeric id; \\"\\" is not one"|must be numeric, got \\"\\"`)
+
+// TestRoutesReadTheirPathIDs checks every route reads the path values it
+// declares: with a valid value in each one, no id check answers that a value
+// is empty. A handler or numericID that reads a name its route does not
+// declare gets "" and refuses it.
+func TestRoutesReadTheirPathIDs(t *testing.T) {
+	for _, rt := range (&Server{}).v1Routes() {
+		url := pathSamples.Replace(rt.Path)
+		if strings.Contains(url, "{") {
+			t.Errorf("%s %s: no sample value for a path parameter", rt.Method, rt.Path)
+			continue
+		}
+		rec := &opRecorder{t: t, body: `{"data":{}}`, anyRequest: true}
+		s := writeIDServer(t, rec)
+		body := sendWrite(t, s, rt.Method, url, `{}`).Body.String()
+		if emptyPathID.MatchString(body) {
+			t.Errorf("%s %s: %s", rt.Method, url, body)
+		}
+	}
 }
 
 // refuseMemberWrite sends one member write to a fresh server and expects it

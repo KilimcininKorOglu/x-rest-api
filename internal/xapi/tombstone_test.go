@@ -103,7 +103,7 @@ func TestTimelineTweetsSkipTombstones(t *testing.T) {
 	}
 }
 
-// TestGetTweetKeepsTombstones checks /v1/tweets/{id} lists the withheld
+// TestGetTweetKeepsTombstones checks /v1/tweets/{tweetId} lists the withheld
 // ancestors and replies around the focal tweet.
 func TestGetTweetKeepsTombstones(t *testing.T) {
 	c := NewClientFor(&Session{client: &bodyClient{body: tombstonePage}, txID: "pinned"}, Account{AuthToken: "a", CT0: "b"})

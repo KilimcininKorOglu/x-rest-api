@@ -46,7 +46,7 @@ func serveAITrends(t *testing.T, rec *opRecorder, target string, hdr ...string) 
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
 		switch rt.Path {
-		case "/v1/trends/ai/{id}", "/v1/trends/ai/{id}/posts", "/v1/trends/ai/{id}/posts/latest",
+		case "/v1/trends/ai/{trendId}", "/v1/trends/ai/{trendId}/posts", "/v1/trends/ai/{trendId}/posts/latest",
 			"/v1/trends/stories", "/v1/trends/stories/{topic}":
 			router.Get(rt.Path, rt.Handler)
 		}

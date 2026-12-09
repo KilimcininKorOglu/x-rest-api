@@ -25,7 +25,7 @@ func serveListTimeline(t *testing.T, rec *opRecorder, url string, hdr ...string)
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
-		if strings.HasPrefix(rt.Path, "/v1/lists/{id}") && rt.Method == http.MethodGet {
+		if strings.HasPrefix(rt.Path, "/v1/lists/{listId}") && rt.Method == http.MethodGet {
 			router.Get(rt.Path, rt.Handler)
 		}
 	}

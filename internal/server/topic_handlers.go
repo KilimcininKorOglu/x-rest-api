@@ -12,7 +12,7 @@ import (
 // is checked before any account is picked, because x.com answers a malformed id
 // with errors and no data, which the raw branch would pass on as a 502.
 func (s *Server) topicInfo(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "topicId")
 	if err := xapi.CheckTopicID(id); err != nil {
 		fail(w, r, err)
 		return

@@ -202,10 +202,10 @@ func (s *Server) accountAnalytics(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// hiddenReplies serves GET /v1/tweets/{id}/hidden: the hidden replies under the
+// hiddenReplies serves GET /v1/tweets/{tweetId}/hidden: the hidden replies under the
 // account's tweet (account-scoped, ModeratedTimeline).
 func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, true, "ModeratedTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "ModeratedTimeline", map[string]any{"rootTweetId": id}, cursorParam(r), countParam(r))
@@ -214,10 +214,10 @@ func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// tweetQuotes serves GET /v1/tweets/{id}/quotes: tweets quoting the given tweet,
+// tweetQuotes serves GET /v1/tweets/{tweetId}/quotes: tweets quoting the given tweet,
 // via the quoted_tweet_id: search operator (no dedicated op exists).
 func (s *Server) tweetQuotes(w http.ResponseWriter, r *http.Request) {
-	query := "quoted_tweet_id:" + chi.URLParam(r, "id")
+	query := "quoted_tweet_id:" + chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars(query, "Latest"), cursorParam(r), countParam(r))
@@ -726,7 +726,7 @@ func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 // member/subscriber counts. An id x.com has no list for is a 404. The
 // route row wraps it in numericID, so id is always a numeric id here.
 func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "listId")
 	s.serveRead(w, r, false, "ListByRestId", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "ListByRestId", map[string]any{"listId": id}, "", 0)
@@ -751,7 +751,7 @@ func (s *Server) notifications(w http.ResponseWriter, r *http.Request) {
 // communityInfo returns a Community's details from CommunityByRestId. An id
 // x.com has no Community for is a 404; its raw reply stays x.com's 200.
 func (s *Server) communityInfo(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "communityId")
 	s.serveRead(w, r, false, "CommunityByRestId", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "CommunityByRestId", map[string]any{"communityId": id}, "", 0)
@@ -837,7 +837,7 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getTweet(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	// No credential-free tier serves a reply thread, so the fallback yields
 	// {tweet, replies: []}.
 	pub := func() (any, error) {
@@ -874,7 +874,7 @@ func focalErr(th *xapi.TweetThread) error {
 }
 
 func (s *Server) getTweetResult(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	pub := func() (any, error) { return s.sess.PublicTweet(id) }
 	s.serveReadPub(w, r, false, "TweetResultByRestId", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
@@ -889,7 +889,7 @@ func (s *Server) getTweetResult(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getRetweeters(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "tweetId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "Retweeters", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "Retweeters", map[string]any{"tweetId": id}, cursor, count)
@@ -908,13 +908,13 @@ func validID(s string) bool {
 	return err == nil
 }
 
-// numericID answers 400 before any account is picked when the {id} path value
-// is not a numeric id. x.com answers such an id with no data, which a read would
-// otherwise pass on as an empty 200 or a 502.
-func numericID(what string, h http.HandlerFunc) http.HandlerFunc {
+// numericID answers 400 before any account is picked when the path value named
+// param is not a numeric id. x.com answers such an id with no data, which a read
+// would otherwise pass on as an empty 200 or a 502.
+func numericID(param string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if id := chi.URLParam(r, "id"); !validID(id) {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("%s id must be a numeric id; %q is not one", what, id))
+		if id := chi.URLParam(r, param); !validID(id) {
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("%s must be a numeric id; %q is not one", param, id))
 			return
 		}
 		h(w, r)
@@ -1028,7 +1028,7 @@ func (s *Server) tweetsByIDs(w http.ResponseWriter, r *http.Request) {
 
 // getLikers returns the users who liked a tweet (Favoriters).
 func (s *Server) getLikers(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "tweetId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "Favoriters", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "Favoriters", map[string]any{"tweetId": id}, cursor, count)
@@ -1040,24 +1040,24 @@ func (s *Server) getLikers(w http.ResponseWriter, r *http.Request) {
 // tweetHistory returns the raw TweetEditHistory result (edit versions). Served raw
 // because the edit-history shape is not the standard timeline.
 func (s *Server) tweetHistory(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, false, "TweetEditHistory", func(c *xapi.XClient) (any, string, error) {
 		return rawByVars(c, "TweetEditHistory", map[string]any{"tweetId": id}, "", 0)
 	})
 }
 
-// translationID returns the {id} of a translation route, writing a 400 when it
+// translationID returns the {tweetId} of a translation route, writing a 400 when it
 // is not numeric: the id becomes part of the upstream URL path.
 func translationID(w http.ResponseWriter, r *http.Request) (string, bool) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	if !allDigits(id) {
-		writeError(w, http.StatusBadRequest, "tweet id must be numeric")
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("tweetId must be a numeric id; %q is not one", id))
 		return "", false
 	}
 	return id, true
 }
 
-// tweetTranslation serves /v1/tweets/{id}/translation and /translation/{lang}:
+// tweetTranslation serves /v1/tweets/{tweetId}/translation and /translation/{lang}:
 // the web client's "Translate post" translation (Google), English when {lang}
 // is absent. The lang becomes part of the upstream URL path too, so one that is
 // not a language code is a 400 before any account is used.
@@ -1136,7 +1136,7 @@ func (s *Server) searchPeople(w http.ResponseWriter, r *http.Request) {
 // returns the TweetDetail page of the given id, not of the conversation root.
 // It takes no ?sort: x.com marks the chain only in the default ranking.
 func (s *Server) tweetThread(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", threadVars(id, xapi.SelfThreadRanking), "", 0)
@@ -1163,7 +1163,7 @@ func (s *Server) tweetReplies(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "sort must be relevance, recency or likes")
 		return
 	}
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", threadVars(id, mode), "", 0)
@@ -1183,7 +1183,7 @@ func threadVars(id, mode string) map[string]any {
 }
 
 func (s *Server) listTweets(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "listId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListLatestTweetsTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "ListLatestTweetsTimeline", map[string]any{"listId": id}, cursor, count)
@@ -1193,7 +1193,7 @@ func (s *Server) listTweets(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) communityTweets(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "communityId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityTweetsTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "CommunityTweetsTimeline", map[string]any{"communityId": id}, cursor, count)
@@ -1203,9 +1203,9 @@ func (s *Server) communityTweets(w http.ResponseWriter, r *http.Request) {
 }
 
 // spaceInfo returns the raw AudioSpaceById result (a Space's metadata, host,
-// listeners). The {id} is the Space's base-encoded id, not a numeric id.
+// listeners). The {spaceId} is the Space's base-encoded id, not a numeric id.
 func (s *Server) spaceInfo(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "spaceId")
 	s.serveRead(w, r, false, "AudioSpaceById", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "AudioSpaceById", map[string]any{"id": id}, "", 0)
@@ -1216,9 +1216,9 @@ func (s *Server) spaceInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 // spaceStream returns a Space's live stream status (playback source, share url),
-// resolved from the Space's media key. The {id} is the Space's base-encoded id.
+// resolved from the Space's media key. The {spaceId} is the Space's base-encoded id.
 func (s *Server) spaceStream(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "spaceId")
 	s.serveRead(w, r, false, "LiveVideoStreamStatus", func(c *xapi.XClient) (any, string, error) {
 		st, err := c.SpaceStreamStatus(id)
 		return st, "", err
@@ -1229,7 +1229,7 @@ func (s *Server) spaceStream(w http.ResponseWriter, r *http.Request) {
 // proposals x.com has not displayed. A tweet's own community_note field carries
 // only the displayed one.
 func (s *Server) tweetNotes(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "tweetId")
 	s.serveRead(w, r, false, "BirdwatchFetchNotes", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchNotes", map[string]any{"tweet_id": id}, "", 0)
@@ -1240,9 +1240,9 @@ func (s *Server) tweetNotes(w http.ResponseWriter, r *http.Request) {
 }
 
 // broadcastInfo returns a live video Broadcast's metadata. Broadcasts are a
-// separate surface from audio Spaces, so the {id} is a Broadcast id.
+// separate surface from audio Spaces, so the {broadcastId} is a Broadcast id.
 func (s *Server) broadcastInfo(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "broadcastId")
 	s.serveRead(w, r, false, "BroadcastQuery", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "BroadcastQuery", map[string]any{"id": id}, "", 0)
@@ -1255,7 +1255,7 @@ func (s *Server) broadcastInfo(w http.ResponseWriter, r *http.Request) {
 // broadcastStream returns a Broadcast's live stream status (playback source,
 // share url), resolved from the Broadcast's media key.
 func (s *Server) broadcastStream(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "broadcastId")
 	s.serveRead(w, r, false, "LiveVideoStreamStatus", func(c *xapi.XClient) (any, string, error) {
 		st, err := c.BroadcastStreamStatus(id)
 		return st, "", err
@@ -1264,7 +1264,7 @@ func (s *Server) broadcastStream(w http.ResponseWriter, r *http.Request) {
 
 // communityMedia returns a community's media-only timeline.
 func (s *Server) communityMedia(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "communityId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityMediaTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "CommunityMediaTimeline", map[string]any{"communityId": id}, cursor, count)
@@ -1276,7 +1276,7 @@ func (s *Server) communityMedia(w http.ResponseWriter, r *http.Request) {
 // communityHashtag returns a community's timeline filtered to one hashtag. The
 // {tag} is sent without a leading '#'.
 func (s *Server) communityHashtag(w http.ResponseWriter, r *http.Request) {
-	id, tag := chi.URLParam(r, "id"), strings.TrimPrefix(chi.URLParam(r, "tag"), "#")
+	id, tag := chi.URLParam(r, "communityId"), strings.TrimPrefix(chi.URLParam(r, "tag"), "#")
 	count, cursor := countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityHashtagsTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
@@ -1298,7 +1298,7 @@ func (s *Server) bookmarkFolders(w http.ResponseWriter, r *http.Request) {
 
 // bookmarkFolderTweets returns the tweets in one bookmark folder. Account-scoped.
 func (s *Server) bookmarkFolderTweets(w http.ResponseWriter, r *http.Request) {
-	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
+	id, count, cursor := chi.URLParam(r, "folderId"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, true, "BookmarkFolderTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "BookmarkFolderTimeline", map[string]any{"bookmark_collection_id": id}, cursor, count)
@@ -1388,7 +1388,7 @@ func (s *Server) dmInbox(w http.ResponseWriter, r *http.Request) {
 
 // dmConversation serves one DM conversation's messages (account-scoped).
 func (s *Server) dmConversation(w http.ResponseWriter, r *http.Request) {
-	id, cursor := chi.URLParam(r, "id"), cursorParam(r)
+	id, cursor := chi.URLParam(r, "conversationId"), cursorParam(r)
 	s.serveRead(w, r, true, "DMConversation", func(c *xapi.XClient) (any, string, error) {
 		conv, err := c.Conversation(id, cursor)
 		return conv, "", err
@@ -1409,7 +1409,7 @@ func (s *Server) jobSearch(w http.ResponseWriter, r *http.Request) {
 
 // jobDetails returns one job by id.
 func (s *Server) jobDetails(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
+	id := chi.URLParam(r, "jobId")
 	s.serveRead(w, r, false, "JobScreenQuery", func(c *xapi.XClient) (any, string, error) {
 		j, err := c.JobDetails(id)
 		return j, "", err

@@ -19,11 +19,11 @@ const listBody = `{"data":{"list":{"id":"TGlzdDo0MA==","id_str":"40","name":"Exa
 // errors, a list that only echoes the id and has no name.
 const unknownListBody = `{"data":{"list":{"facepile_urls":[],"id":"TGlzdDox","id_str":"1"}}}`
 
-// serveListInfo sends url to the /v1/lists/{id} GET handlers taken from
+// serveListInfo sends url to the /v1/lists/{listId} GET handlers taken from
 // v1Routes: the list itself and its tweets, members and subscribers.
 func serveListInfo(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
 	t.Helper()
-	return serveIDReads(t, rec, "/v1/lists/{id}", url)
+	return serveIDReads(t, rec, "/v1/lists/{listId}", url)
 }
 
 // serveIDReads sends url to every GET handler of v1Routes whose path starts
@@ -69,7 +69,7 @@ func TestListInfoUnknownID(t *testing.T) {
 	if w := serveListInfo(t, rec, "/v1/lists/1"); w.Code != http.StatusNotFound {
 		t.Errorf("parsed: status %d body %s; want 404", w.Code, w.Body.String())
 	}
-	if w := serveIDReads(t, rec, "/v1/lists/{id}", "/v1/lists/1", "Accept", mediaRaw); w.Code != http.StatusOK {
+	if w := serveIDReads(t, rec, "/v1/lists/{listId}", "/v1/lists/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -85,7 +85,7 @@ func TestListInfoRefusesBadID(t *testing.T) {
 			for _, accept := range []string{mediaJSON, mediaRaw} {
 				rec := &opRecorder{t: t, body: listBody}
 				url := "/v1/lists/" + id + sub
-				if w := serveIDReads(t, rec, "/v1/lists/{id}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+				if w := serveIDReads(t, rec, "/v1/lists/{listId}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
 					t.Errorf("%s (%s): status %d ops %v; want 400 and no x.com call", url, accept, w.Code, rec.ops)
 				}
 			}

@@ -33,12 +33,19 @@ type opRecorder struct {
 	byOp map[string]string // reply per op name; an op not in it gets body
 	ops  []string
 	vars []map[string]any
+	// anyRequest takes requests that carry no GraphQL variables (REST,
+	// syndication, page loads) and records them with nil variables.
+	anyRequest bool
 }
 
 func (o *opRecorder) Do(req *fhttp.Request) (*fhttp.Response, error) {
-	vars, err := requestVars(req)
-	if err != nil {
-		o.t.Fatalf("variables of %s: %v", req.URL, err)
+	var vars map[string]any
+	if !o.anyRequest {
+		v, err := requestVars(req)
+		if err != nil {
+			o.t.Fatalf("variables of %s: %v", req.URL, err)
+		}
+		vars = v
 	}
 	op := path.Base(req.URL.Path)
 	o.ops = append(o.ops, op)
@@ -102,9 +109,9 @@ var rawReadCases = []struct {
 		map[string]any{"userId": "12", "lifecycle": "Published"}},
 	{"/v1/users/{handle}/mentions", "/v1/users/12/mentions", "SearchTimeline",
 		map[string]any{"rawQuery": "@alice", "querySource": "typed_query", "product": "Latest"}},
-	{"/v1/tweets/{id}/quotes", "/v1/tweets/30/quotes", "SearchTimeline",
+	{"/v1/tweets/{tweetId}/quotes", "/v1/tweets/30/quotes", "SearchTimeline",
 		map[string]any{"rawQuery": "quoted_tweet_id:30", "querySource": "typed_query", "product": "Latest"}},
-	{"/v1/tweets/{id}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline",
+	{"/v1/tweets/{tweetId}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline",
 		map[string]any{"rootTweetId": "30"}},
 	{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "UserArticlesTweets",
 		map[string]any{"userId": "12", "includePromotedContent": true}},
@@ -112,15 +119,15 @@ var rawReadCases = []struct {
 		map[string]any{"userId": "12", "includePromotedContent": true, "withQuickPromoteEligibilityTweetFields": true}},
 	{"/v1/users/{handle}/posts-only/popular", "/v1/users/12/posts-only/popular", "UserOriginalsTimeline",
 		map[string]any{"userId": "12", "sortByMostLiked": true}},
-	{"/v1/tweets/{id}/replies/{sort}", "/v1/tweets/30/replies/likes", "TweetDetail",
+	{"/v1/tweets/{tweetId}/replies/{sort}", "/v1/tweets/30/replies/likes", "TweetDetail",
 		map[string]any{"focalTweetId": "30", "rankingMode": "Likes"}},
 	{"/v1/home/following", "/v1/home/following", "HomeLatestTimeline",
 		map[string]any{}},
-	{"/v1/topics/{id}", "/v1/topics/12", "TopicByRestId",
+	{"/v1/topics/{topicId}", "/v1/topics/12", "TopicByRestId",
 		map[string]any{"topicId": "12"}},
-	{"/v1/communities/{id}", "/v1/communities/12", "CommunityByRestId",
+	{"/v1/communities/{communityId}", "/v1/communities/12", "CommunityByRestId",
 		map[string]any{"communityId": "12"}},
-	{"/v1/community-notes/{id}", "/v1/community-notes/40", "BirdwatchFetchOneNote",
+	{"/v1/community-notes/{noteId}", "/v1/community-notes/40", "BirdwatchFetchOneNote",
 		map[string]any{"note_id": "40"}},
 	{"/v1/community-notes/contributors/{alias}", "/v1/community-notes/contributors/calm-blue-heron", "BirdwatchFetchBirdwatchProfile",
 		map[string]any{"alias": "calm-blue-heron"}},
@@ -130,7 +137,7 @@ var rawReadCases = []struct {
 		map[string]any{}},
 	{"/v1/community-notes/public-data", "/v1/community-notes/public-data", "BirdwatchFetchPublicData",
 		map[string]any{}},
-	{"/v1/trends/ai/{id}", "/v1/trends/ai/12", "AiTrendByRestId",
+	{"/v1/trends/ai/{trendId}", "/v1/trends/ai/12", "AiTrendByRestId",
 		map[string]any{"trendId": "12"}},
 	{"/v1/trends/stories", "/v1/trends/stories", "useStoryTopicQuery",
 		map[string]any{"rest_id": "Top Stories", "limit": float64(1)}},

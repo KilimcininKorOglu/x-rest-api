@@ -10,15 +10,15 @@ import (
 // producing an empty or panicking tag.
 func TestPathTag(t *testing.T) {
 	cases := map[string]string{
-		"/v1/users/{handle}/tweets":          "Users",
-		"/v1/tweets/{id}":                    "Tweets",
-		"/v1/jobs/search":                    "Jobs",
-		"/v1/dm/inbox":                       "Direct messages",
-		"/v1/dm/conversations/{id}/messages": "Direct messages",
-		"":                                   "General",
-		"/":                                  "General",
-		"/v1":                                "General",
-		"/v1/":                               "General",
+		"/v1/users/{handle}/tweets":                      "Users",
+		"/v1/tweets/{tweetId}":                           "Tweets",
+		"/v1/jobs/search":                                "Jobs",
+		"/v1/dm/inbox":                                   "Direct messages",
+		"/v1/dm/conversations/{conversationId}/messages": "Direct messages",
+		"":     "General",
+		"/":    "General",
+		"/v1":  "General",
+		"/v1/": "General",
 	}
 	for in, want := range cases {
 		if got := pathTag(in); got != want {
@@ -36,11 +36,11 @@ func TestSpecTagsByResource(t *testing.T) {
 		t.Fatalf("buildSpec: %v", err)
 	}
 	want := map[string]string{
-		"get /v1/tweets/{id}":       "Tweets",
-		"post /v1/tweets/{id}/like": "Tweets",
-		"get /v1/dm/inbox":          "Direct messages",
-		"post /v1/lists":            "Lists",
-		"get /v1/spaces/{id}":       "Spaces",
+		"get /v1/tweets/{tweetId}":       "Tweets",
+		"post /v1/tweets/{tweetId}/like": "Tweets",
+		"get /v1/dm/inbox":               "Direct messages",
+		"post /v1/lists":                 "Lists",
+		"get /v1/spaces/{spaceId}":       "Spaces",
 	}
 	got := map[string]string{}
 	collectTags(t, s.spec, got)

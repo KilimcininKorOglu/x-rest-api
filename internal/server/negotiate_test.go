@@ -90,8 +90,8 @@ func TestRouteRefusesUnofferedMedia(t *testing.T) {
 	cases := []struct{ pattern, url, accept string }{
 		{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "application/xml"},
 		{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "application/json;q=0"},
-		{"/v1/topics/{id}", "/v1/topics/12", mediaCSV},
-		{"/v1/topics/{id}", "/v1/topics/12", mediaRSS},
+		{"/v1/topics/{topicId}", "/v1/topics/12", mediaCSV},
+		{"/v1/topics/{topicId}", "/v1/topics/12", mediaRSS},
 		{"/v1/users/{handle}/xchat", "/v1/users/12/xchat", mediaRaw},
 	}
 	for _, tc := range cases {

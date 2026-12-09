@@ -39,7 +39,7 @@ func permReply(can bool, code int) string {
 
 const dmSent = `{"event":{"message":{"conversation_id":"40-50","message_data":{"id":"60","sender_id":"40","recipient_id":"50","text":"hi","time":"1700000000000"}}}}`
 
-// TestSendDMToUserRoute checks POST /v1/dm/users/{id}/messages asks x.com
+// TestSendDMToUserRoute checks POST /v1/dm/users/{userId}/messages asks x.com
 // first and sends once when the user takes the account's messages.
 func TestSendDMToUserRoute(t *testing.T) {
 	d := &dmPermFake{perm: permReply(true, 0), send: dmSent, sendStatus: http.StatusOK}

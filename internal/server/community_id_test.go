@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// communityReads are the /v1/communities/{id} GET paths under test.
+// communityReads are the /v1/communities/{communityId} GET paths under test.
 var communityReads = []string{"", "/tweets", "/media", "/hashtag/x", "/members", "/moderators"}
 
 // TestCommunityReadsRefuseBadID checks an id x.com cannot read (not a digit
@@ -19,7 +19,7 @@ func TestCommunityReadsRefuseBadID(t *testing.T) {
 			for _, accept := range []string{mediaJSON, mediaRaw} {
 				rec := &opRecorder{t: t, body: `{"data":{}}`}
 				url := "/v1/communities/" + id + sub
-				if w := serveIDReads(t, rec, "/v1/communities/{id}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+				if w := serveIDReads(t, rec, "/v1/communities/{communityId}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
 					t.Errorf("%s (%s): status %d ops %v; want 400 and no x.com call", url, accept, w.Code, rec.ops)
 				}
 			}
@@ -32,7 +32,7 @@ func TestCommunityReadsRefuseBadID(t *testing.T) {
 func TestCommunityReadsAcceptNumericID(t *testing.T) {
 	for _, sub := range communityReads {
 		rec := &opRecorder{t: t, body: `{"data":{}}`}
-		serveIDReads(t, rec, "/v1/communities/{id}", "/v1/communities/12"+sub)
+		serveIDReads(t, rec, "/v1/communities/{communityId}", "/v1/communities/12"+sub)
 		if len(rec.ops) != 1 {
 			t.Errorf("/v1/communities/12%s: ops %v; want one x.com call", sub, rec.ops)
 		}
