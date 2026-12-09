@@ -23,13 +23,14 @@ import (
 const rawUpstreamBody = `{"data":{"user":{"result":{"__typename":"User","rest_id":"12",` +
 	`"core":{"screen_name":"alice","name":"Alice"},"legacy":{"screen_name":"alice","name":"Alice"}}}}}`
 
-// opRecorder stands in for x.com: it answers body (rawUpstreamBody when empty)
-// with HTTP 200 and records each op name with its GraphQL variables, read from
+// opRecorder stands in for x.com: it answers the op's byOp entry, else body
+// (rawUpstreamBody when empty), with HTTP 200 and records each op name with its GraphQL variables, read from
 // the query or the JSON body.
 type opRecorder struct {
 	tls_client.HttpClient
 	t    *testing.T
 	body string
+	byOp map[string]string // reply per op name; an op not in it gets body
 	ops  []string
 	vars []map[string]any
 }
@@ -39,9 +40,13 @@ func (o *opRecorder) Do(req *fhttp.Request) (*fhttp.Response, error) {
 	if err != nil {
 		o.t.Fatalf("variables of %s: %v", req.URL, err)
 	}
-	o.ops = append(o.ops, path.Base(req.URL.Path))
+	op := path.Base(req.URL.Path)
+	o.ops = append(o.ops, op)
 	o.vars = append(o.vars, vars)
-	body := o.body
+	body := o.byOp[op]
+	if body == "" {
+		body = o.body
+	}
 	if body == "" {
 		body = rawUpstreamBody
 	}
@@ -130,6 +135,10 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{}},
 		{"/v1/community-notes/public-data", "/v1/community-notes/public-data", "BirdwatchFetchPublicData", (*Server).notesPublicData,
 			map[string]any{}},
+		{"/v1/trends/ai/{id}", "/v1/trends/ai/12", "AiTrendByRestId", (*Server).aiTrend,
+			map[string]any{"trendId": "12"}},
+		{"/v1/trends/stories", "/v1/trends/stories?topic=News", "useStoryTopicQuery", (*Server).aiStories,
+			map[string]any{"rest_id": "News", "limit": float64(1)}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}

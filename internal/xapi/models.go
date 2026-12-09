@@ -540,6 +540,31 @@ type Trend struct {
 	AdvertiserScreenName string `json:"advertiser_screen_name,omitempty"` // promoter handle
 }
 
+// AITrend is one AI "Today's News" story (AiTrendByRestId): x.com's
+// AI-written summary of the posts about one event. The timeline ids name the
+// story's Top and Latest post timelines (GenericTimelineById).
+type AITrend struct {
+	ID               string   `json:"id"`
+	Title            string   `json:"title"`
+	Summary          string   `json:"summary"`
+	Topics           []string `json:"topics,omitempty"`
+	LastUpdatedAt    string   `json:"last_updated_at,omitempty"` // RFC3339
+	Disclaimer       string   `json:"disclaimer,omitempty"`
+	TopTimelineID    string   `json:"top_timeline_id,omitempty"`
+	LatestTimelineID string   `json:"latest_timeline_id,omitempty"`
+}
+
+// AIStory is one story of a "Today's News" topic (useStoryTopicQuery). Its
+// trend_id opens the story at /v1/trends/ai/{id}.
+type AIStory struct {
+	TrendID   string `json:"trend_id"`
+	Name      string `json:"name"`
+	Hook      string `json:"hook,omitempty"`     // one-sentence teaser
+	Category  string `json:"category,omitempty"` // e.g. News, Sports, Entertainment, Other
+	CreatedAt string `json:"created_at,omitempty"`
+	PostCount int64  `json:"post_count"`
+}
+
 // AccountAnalytics is the authenticated account's analytics overview (the
 // /i/account_analytics daily overview). It is account-scoped: every number
 // belongs to the account whose cookies make the call. Engagement counts are

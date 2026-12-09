@@ -151,6 +151,9 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/trends?category=trending`               | trends (raw GQL); `trending\|news\|sport\|entertainment`                          |
 | `/v1/trends/sidebar`                         | personalized "What's happening" trends (ExploreSidebar)                           |
 | `/v1/explore`                                | Explore "For You" trends, incl. AI news stories (ExplorePage) with `trend_id`     |
+| `/v1/trends/ai/{id}`                         | AI news story by `trend_id`: title, summary, topics, timeline ids; 404 if unknown |
+| `/v1/trends/ai/{id}/posts?tab=top`           | posts of an AI news story; `top\|latest`                                          |
+| `/v1/trends/stories?topic=Top Stories`       | "Today's News" stories of a topic (`Top Stories`, `For You`, `News`, `Sports`)    |
 | `/v1/topics/{id}`                            | a topic's name, description and icon by numeric id (TopicByRestId)                |
 | `/v1/bookmarks`                              | bookmarks (account-scoped)                                                        |
 | `/v1/home`                                   | home feed; `?chronological=true` for the Following (latest) feed (account-scoped) |

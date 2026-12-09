@@ -1,6 +1,61 @@
 {
   "components": {
     "schemas": {
+      "AIStory": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "hook": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "post_count": {
+            "type": "integer"
+          },
+          "trend_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AITrend": {
+        "properties": {
+          "disclaimer": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_updated_at": {
+            "type": "string"
+          },
+          "latest_timeline_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "top_timeline_id": {
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AccountAbout": {
         "properties": {
           "affiliate_label": {
@@ -8264,6 +8319,181 @@
         ]
       }
     },
+    "/v1/trends/ai/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AITrend"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "AI \"Today's News\" story: x.com's AI-written title and summary, topics, last update and its Top and Latest post timeline ids; {id} is a trend_id from /v1/explore or /v1/trends/stories. 404 for an id x.com has no story for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/ai/{id}/posts": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "top | latest (default top).",
+            "in": "query",
+            "name": "tab",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read (default 40, max 200). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than count (up to about 100 at a lower count); next_cursor continues after the last item returned.",
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor; when set, returns the next page that holds items. The response carries next_cursor, which is empty once the list ends.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model. The reply has no next_cursor; the next cursor is in x.com's reply: the Bottom cursor entry on timelines, slice_info.next_cursor on slice lists (community members, articles). A reply in which x.com reports an error and returns no data is answered with 403 (permission error) or 502.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header).",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Posts of an AI \"Today's News\" story, from its Top or Latest timeline; 404 for an id x.com has no story for",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
     "/v1/trends/sidebar": {
       "get": {
         "parameters": [
@@ -8322,6 +8552,96 @@
           }
         ],
         "summary": "Personalized \"What's happening\" trends (ExploreSidebar)",
+        "tags": [
+          "Trends"
+        ]
+      }
+    },
+    "/v1/trends/stories": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Topic name, case-sensitive (default \"Top Stories\", the topic of x.com's \"Today's News\" sidebar; \"For You\", \"News\" and \"Sports\" also return stories). x.com answers a name it does not know with an empty list.",
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Stories to return, 1 to 250 (default 40); any other value is a 400. There is no cursor: 250 is all x.com returns.",
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Return the unparsed GraphQL response instead of the flat model.",
+            "in": "query",
+            "name": "raw",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "csv to return CSV instead of JSON.",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/AIStory"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stories of a \"Today's News\" topic (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{id}",
         "tags": [
           "Trends"
         ]

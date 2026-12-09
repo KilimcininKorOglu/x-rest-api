@@ -59,7 +59,7 @@ var families = []family{
 	{key: "compose", name: "Compose", prefix: []string{"dm"}, contains: []string{"grok", "draft", "scheduled"}},
 	{key: "groups", name: "Lists & communities", contains: []string{"list", "communit", "moderat", "membersslice"}},
 	{key: "users", name: "Users", contains: []string{"user", "follower", "following", "viewer", "favoriters", "retweeters", "account"}},
-	{key: "timeline", name: "Timelines", contains: []string{"timeline", "home", "explore", "notification", "likes", "bookmarks", "bookmarkfolder"}},
+	{key: "timeline", name: "Timelines", contains: []string{"timeline", "home", "explore", "trend", "storytopic", "notification", "likes", "bookmarks", "bookmarkfolder"}},
 	{key: "tweets", name: "Tweets", contains: []string{"tweet", "favorite", "bookmark"}},
 }
 

@@ -134,6 +134,25 @@ var exploreParams = []openapi.Param{
 	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON."},
 }
 
+// aiTrendPostsParams documents GET /v1/trends/ai/{id}/posts: the tab picks
+// the story's timeline, the rest pages as on other tweet lists.
+var aiTrendPostsParams = []openapi.Param{
+	{Name: "tab", In: "query", Type: "string", Desc: "top | latest (default top)."},
+	countDoc,
+	cursorDoc,
+	rawListDoc,
+	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON (next cursor in X-Next-Cursor header)."},
+}
+
+// storyParams documents GET /v1/trends/stories. x.com returns the topic's
+// stories in one reply, with no cursor.
+var storyParams = []openapi.Param{
+	{Name: "topic", In: "query", Type: "string", Desc: "Topic name, case-sensitive (default \"Top Stories\", the topic of x.com's \"Today's News\" sidebar; \"For You\", \"News\" and \"Sports\" also return stories). x.com answers a name it does not know with an empty list."},
+	{Name: "count", In: "query", Type: "integer", Desc: "Stories to return, 1 to 250 (default 40); any other value is a 400. There is no cursor: 250 is all x.com returns."},
+	rawOnlyParams[0],
+	{Name: "format", In: "query", Type: "string", Desc: "csv to return CSV instead of JSON."},
+}
+
 // sortParams documents the ?sort= reply ranking plus ?raw= on replies.
 var sortParams = []openapi.Param{
 	{Name: "sort", In: "query", Type: "string", Desc: "Reply ranking: relevance | recency | likes (default relevance)."},
@@ -338,6 +357,9 @@ func (s *Server) v1Routes() []apiRoute {
 		}), s.trends),
 		with(route("GET", "/v1/trends/sidebar", "Personalized \"What's happening\" trends (ExploreSidebar)", []xapi.Trend{}, rawOnlyParams), s.sidebarTrends),
 		with(route("GET", "/v1/explore", "Explore \"For You\" trends, incl. AI news stories (ExplorePage); an AI story carries trend_id", []xapi.Trend{}, exploreParams), s.explore),
+		with(route("GET", "/v1/trends/ai/{id}", "AI \"Today's News\" story: x.com's AI-written title and summary, topics, last update and its Top and Latest post timeline ids; {id} is a trend_id from /v1/explore or /v1/trends/stories. 404 for an id x.com has no story for", xapi.AITrend{}, rawOnlyParams), numericID("trend", s.aiTrend)),
+		with(route("GET", "/v1/trends/ai/{id}/posts", "Posts of an AI \"Today's News\" story, from its Top or Latest timeline; 404 for an id x.com has no story for", tweets, aiTrendPostsParams), numericID("trend", s.aiTrendPosts)),
+		with(route("GET", "/v1/trends/stories", "Stories of a \"Today's News\" topic (useStoryTopicQuery); each trend_id opens the story at /v1/trends/ai/{id}", []xapi.AIStory{}, storyParams), s.aiStories),
 		with(route("GET", "/v1/topics/{id}", "Topic name, description and icon by numeric id; following and not_interested are the answering account's state (pin it with X-Account)", xapi.Topic{}, rawOnlyParams), s.topicInfo),
 		with(route("GET", "/v1/analytics/overview", "Your account analytics overview (account-scoped)", xapi.AccountAnalytics{}, analyticsParams), s.accountAnalytics),
 		with(route("GET", "/v1/notifications", "Notifications timeline (raw, account-scoped)", map[string]any{}, []openapi.Param{
