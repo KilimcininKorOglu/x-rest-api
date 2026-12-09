@@ -198,6 +198,30 @@ func sendReadOnlyMethod(s *Server, method, url, body string) *httptest.ResponseR
 	return w
 }
 
+// TestFolderTweetsReadChecksID checks GET /v1/bookmarks/folders/{id} answers
+// 400 without a call to x.com for an id x.com cannot parse, on both branches,
+// and lets a numeric id through. x.com answers such an id with a ParseInt error
+// and no data (measured live), which the typed read gave as an empty 200.
+func TestFolderTweetsReadChecksID(t *testing.T) {
+	bad := []string{"abc", "12a", "-5", "%2B12", "9223372036854775808", "99999999999999999999"}
+	for _, suffix := range []string{"", "?raw=true"} {
+		for _, id := range bad {
+			url := "/v1/bookmarks/folders/" + id + suffix
+			rec := &opRecorder{t: t, body: `{"data":{}}`}
+			s := writeIDServer(t, rec)
+			if w := sendReadOnlyMethod(s, http.MethodGet, url, ""); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+				t.Errorf("%s: status %d ops %v; want 400 and no x.com call", url, w.Code, rec.ops)
+			}
+			assertAccountUntouched(t, s)
+		}
+		rec := &opRecorder{t: t, body: `{"data":{}}`}
+		sendReadOnlyMethod(writeIDServer(t, rec), http.MethodGet, "/v1/bookmarks/folders/40"+suffix, "")
+		if len(rec.ops) != 1 || rec.ops[0] != "BookmarkFolderTimeline" {
+			t.Errorf("/v1/bookmarks/folders/40%s: ops %v; want one BookmarkFolderTimeline call", suffix, rec.ops)
+		}
+	}
+}
+
 // TestFolderWritesFailWithoutResult checks a reply without the result the web
 // client checks for is a 502, never a success.
 func TestFolderWritesFailWithoutResult(t *testing.T) {

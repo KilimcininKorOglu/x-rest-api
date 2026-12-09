@@ -399,7 +399,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/bookmarks/folders", "Bookmark folders (raw, account-scoped)", map[string]any{}, []openapi.Param{
 			rawCursorDoc,
 		}), s.bookmarkFolders),
-		list("/v1/bookmarks/folders/{id}", "Tweets in a bookmark folder (account-scoped)", s.bookmarkFolderTweets),
+		list("/v1/bookmarks/folders/{id}", "Tweets in a bookmark folder (account-scoped)", numericID("bookmark folder", s.bookmarkFolderTweets)),
 		writeRoute(route("POST", "/v1/bookmarks/folders", "Create a bookmark folder (X Premium; 403 for an account without folders). name is trimmed, at most 25 UTF-16 code units and not blank", xapi.BookmarkFolder{}, nil), folderNameBody{}, 201, s.createBookmarkFolder),
 		writeRoute(route("PATCH", "/v1/bookmarks/folders/{id}", "Rename a bookmark folder; name follows the rules of POST /v1/bookmarks/folders", xapi.BookmarkFolder{}, nil), folderNameBody{}, 200, numericID("bookmark folder", s.editBookmarkFolder)),
 		writeRoute(route("DELETE", "/v1/bookmarks/folders/{id}", "Delete a bookmark folder; its tweets stay bookmarked", writeOK, nil), nil, 200, numericID("bookmark folder", s.deleteBookmarkFolder)),
