@@ -80,10 +80,35 @@ func replyError(op string, status int, body []byte, payload map[string]any) erro
 	if msg, busy := transientReplyError(payload); busy {
 		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Code: -1, Msg: msg}
 	}
+	if msg, invalid := searchInvalid(payload); invalid {
+		return fmt.Errorf("%w: x.com rejected the search query: %s", ErrBadInput, msg)
+	}
 	if msg, refused := searchRefused(payload); refused {
 		return &UpstreamError{Op: op, Status: status, Body: truncate(body, 300), Msg: msg, Refused: true}
 	}
 	return nil
+}
+
+// searchInvalid reports a search x.com rejected as the caller's mistake: a 2xx
+// reply with no data and a Validation error pointing into search_by_raw_query, as
+// in {"data":{"search_by_raw_query":{"communities_posts_search_page":{}}},
+// "errors":[{"code":214,"kind":"Validation","message":"BadRequest:
+// SearchQueryParsingException(ERROR_EMPTY_QUERY)","path":["search_by_raw_query",
+// ...]}]}. x.com sends it for a query with no search term (blank, "OR" or "-" on
+// the Community post search), whatever the account, so it must not cool the
+// account as a refusal does. It returns the error message.
+func searchInvalid(payload map[string]any) (string, bool) {
+	if HasData(payload["data"]) {
+		return "", false
+	}
+	for _, e := range asSlice(payload["errors"]) {
+		m := asMap(e)
+		path := asSlice(m["path"])
+		if len(path) > 0 && asString(path[0]) == "search_by_raw_query" && asString(m["kind"]) == "Validation" {
+			return asString(m["message"]), true
+		}
+	}
+	return "", false
 }
 
 // searchRefused reports x.com's refusal of an account's search: a 2xx reply whose
