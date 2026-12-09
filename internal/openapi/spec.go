@@ -31,10 +31,13 @@ type Route struct {
 	Tag         string
 	Params      []Param
 	RequestBody any // nil when the operation has no body
-	Response    any // success payload placed under "data"; nil for an empty object
-	Status      int // success status, default 200
-	Secured     bool
-	Accountless bool // the route reads with no x.com account, so X-Account is not documented
+	// OptionalBody marks a RequestBody whose fields are all optional, so the
+	// operation also takes no body.
+	OptionalBody bool
+	Response     any // success payload placed under "data"; nil for an empty object
+	Status       int // success status, default 200
+	Secured      bool
+	Accountless  bool // the route reads with no x.com account, so X-Account is not documented
 	// Produces lists the media types the success response comes in, the first
 	// being the default; empty means application/json only.
 	Produces []string
@@ -91,7 +94,7 @@ func operation(reg *registry, rt Route) map[string]any {
 	}
 	if rt.RequestBody != nil {
 		op["requestBody"] = map[string]any{
-			"required": true,
+			"required": !rt.OptionalBody,
 			"content":  jsonContent(reg.schemaFor(reflect.TypeOf(rt.RequestBody))),
 		}
 	}

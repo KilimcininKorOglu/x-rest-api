@@ -1942,9 +1942,56 @@
         },
         "type": "object"
       },
+      "analyticsBody": {
+        "properties": {
+          "from_time": {
+            "description": "Window start (ISO or epoch).",
+            "type": "string"
+          },
+          "granularity": {
+            "description": "Daily or Weekly (default Daily).",
+            "type": "string"
+          },
+          "metrics": {
+            "description": "Metric names: Engagements, Impressions, ProfileVisits, Follows, Replies, Likes, Retweets, Bookmark, Share, UrlClicks, CreateTweet, CreateQuote, CreateReply, Unfollows (default all).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "to_time": {
+            "description": "Window end (ISO or epoch).",
+            "type": "string"
+          },
+          "verified_followers": {
+            "description": "Include the verified-follower breakdown.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "bannerBody": {
         "properties": {
           "banner_base64": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callCancelBody": {
+        "properties": {
+          "notify_by_email": {
+            "description": "Whether x.com emails the guests; left out, x.com chooses.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "occurrence_start": {
+            "description": "The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL.",
+            "nullable": true,
+            "type": "integer"
+          },
+          "scope": {
+            "description": "THIS, THIS_AND_FOLLOWING or ALL (required).",
             "type": "string"
           }
         },
@@ -2008,6 +2055,15 @@
             "type": "integer"
           },
           "scope": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callPeopleBody": {
+        "properties": {
+          "q": {
+            "description": "Text to search names and handles for (required).",
             "type": "string"
           }
         },
@@ -2096,6 +2152,34 @@
             "type": "string"
           },
           "tz": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "callWindowBody": {
+        "properties": {
+          "from": {
+            "description": "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute).",
+            "nullable": true,
+            "type": "integer"
+          },
+          "to": {
+            "description": "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days).",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "communityPostSearchBody": {
+        "properties": {
+          "product": {
+            "description": "Top or Latest (default Latest).",
+            "type": "string"
+          },
+          "q": {
+            "description": "Query (required), kept verbatim; x.com's search operators apply. A query with no search term (such as OR or -) is a 400.",
             "type": "string"
           }
         },
@@ -2227,9 +2311,134 @@
         },
         "type": "object"
       },
+      "jobLocationsBody": {
+        "properties": {
+          "query": {
+            "description": "Location query.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "jobSearchBody": {
+        "properties": {
+          "company": {
+            "description": "Company name.",
+            "type": "string"
+          },
+          "employment_type": {
+            "description": "For example FULL_TIME.",
+            "type": "string"
+          },
+          "industry": {
+            "description": "Industry.",
+            "type": "string"
+          },
+          "keyword": {
+            "description": "Search keyword.",
+            "type": "string"
+          },
+          "location": {
+            "description": "Location name.",
+            "type": "string"
+          },
+          "location_id": {
+            "description": "Location id from POST /v1/jobs/locations/search.",
+            "type": "string"
+          },
+          "location_type": {
+            "description": "For example REMOTE.",
+            "type": "string"
+          },
+          "seniority": {
+            "description": "Seniority level.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "keywordBody": {
+        "properties": {
+          "q": {
+            "description": "Keyword (required).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "listMemberBody": {
         "properties": {
           "user_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "lookupBody": {
+        "properties": {
+          "handles": {
+            "description": "Handles (an @ is optional), at most 100.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ids": {
+            "description": "Numeric user ids as strings, at most 100.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "oembedBody": {
+        "properties": {
+          "align": {
+            "description": "left, right, center or none.",
+            "type": "string"
+          },
+          "dnt": {
+            "description": "true sets data-dnt=\"true\": the widget does not personalize content or ads.",
+            "type": "boolean"
+          },
+          "hide_media": {
+            "description": "true sets data-cards=\"hidden\": the widget shows no photo, video or link card.",
+            "type": "boolean"
+          },
+          "hide_thread": {
+            "description": "true sets data-conversation=\"none\": the widget does not show the parent tweet of a reply.",
+            "type": "boolean"
+          },
+          "lang": {
+            "description": "Language code of the widget, such as en, tr or zh-cn. x.com shows the date in English for a code it does not know.",
+            "type": "string"
+          },
+          "maxwidth": {
+            "description": "Width in pixels, 220 to 550 (default 550).",
+            "nullable": true,
+            "type": "integer"
+          },
+          "omit_script": {
+            "description": "true leaves the widgets.js script tag out of html.",
+            "type": "boolean"
+          },
+          "theme": {
+            "description": "light or dark.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "overviewBody": {
+        "properties": {
+          "from": {
+            "description": "Start of the current window, RFC3339 or unix milliseconds (default 28 days before to).",
+            "type": "string"
+          },
+          "to": {
+            "description": "End of the current window, RFC3339 or unix milliseconds (default now).",
             "type": "string"
           }
         },
@@ -2287,9 +2496,353 @@
         },
         "type": "object"
       },
+      "searchFilterBody": {
+        "properties": {
+          "all_words": {
+            "description": "Words that must all appear (AND).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "any_words": {
+            "description": "Words of which any may appear (OR).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "blue_verified": {
+            "description": "filter:blue_verified.",
+            "type": "boolean"
+          },
+          "exact_phrases": {
+            "description": "Exact phrases (quoted).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exclude_hashtags": {
+            "description": "Hashtags to exclude.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exclude_words": {
+            "description": "Words to exclude (-term).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "Authors (from:).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "geocode": {
+            "description": "geocode: lat,long,radius.",
+            "type": "string"
+          },
+          "has_hashtags": {
+            "description": "filter:hashtags.",
+            "type": "boolean"
+          },
+          "has_images": {
+            "description": "filter:images.",
+            "type": "boolean"
+          },
+          "has_links": {
+            "description": "filter:links.",
+            "type": "boolean"
+          },
+          "has_mentions": {
+            "description": "filter:mentions.",
+            "type": "boolean"
+          },
+          "has_videos": {
+            "description": "filter:videos.",
+            "type": "boolean"
+          },
+          "hashtags": {
+            "description": "Hashtags (OR); # optional.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lang": {
+            "description": "Language code (lang:).",
+            "type": "string"
+          },
+          "list": {
+            "description": "list: id (restrict to a list's members).",
+            "type": "string"
+          },
+          "max_id": {
+            "description": "max_id: (tweets up to this tweet id).",
+            "type": "string"
+          },
+          "mention": {
+            "description": "Mentioned users (@).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "min_faves": {
+            "description": "min_faves:, at least 0.",
+            "type": "integer"
+          },
+          "min_likes": {
+            "description": "Alias of min_faves; it wins when both are set.",
+            "type": "integer"
+          },
+          "min_replies": {
+            "description": "min_replies:, at least 0.",
+            "type": "integer"
+          },
+          "min_retweets": {
+            "description": "min_retweets:, at least 0.",
+            "type": "integer"
+          },
+          "near": {
+            "description": "near: location (with within).",
+            "type": "string"
+          },
+          "place": {
+            "description": "place: id.",
+            "type": "string"
+          },
+          "q": {
+            "description": "Raw query, kept verbatim; combined with the filters below. q or any one filter is required.",
+            "type": "string"
+          },
+          "quoted_tweet_id": {
+            "description": "quoted_tweet_id: (tweets quoting this tweet).",
+            "type": "string"
+          },
+          "since": {
+            "description": "since:YYYY-MM-DD.",
+            "type": "string"
+          },
+          "since_id": {
+            "description": "since_id: (tweets after this tweet id).",
+            "type": "string"
+          },
+          "to": {
+            "description": "Reply targets (to:).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tweet_type": {
+            "description": "all, originals_only, replies_only, retweets_only, exclude_replies or exclude_retweets.",
+            "type": "string"
+          },
+          "until": {
+            "description": "until:YYYY-MM-DD.",
+            "type": "string"
+          },
+          "verified": {
+            "description": "filter:verified.",
+            "type": "boolean"
+          },
+          "within": {
+            "description": "within: radius.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "sendDMBody": {
         "properties": {
           "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "tweetLookupBody": {
+        "properties": {
+          "ids": {
+            "description": "Numeric tweet ids as strings (required), at most 100.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "tweetSearchBody": {
+        "properties": {
+          "all_words": {
+            "description": "Words that must all appear (AND).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "any_words": {
+            "description": "Words of which any may appear (OR).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "blue_verified": {
+            "description": "filter:blue_verified.",
+            "type": "boolean"
+          },
+          "exact_phrases": {
+            "description": "Exact phrases (quoted).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exclude_hashtags": {
+            "description": "Hashtags to exclude.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exclude_words": {
+            "description": "Words to exclude (-term).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "description": "Authors (from:).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "geocode": {
+            "description": "geocode: lat,long,radius.",
+            "type": "string"
+          },
+          "has_hashtags": {
+            "description": "filter:hashtags.",
+            "type": "boolean"
+          },
+          "has_images": {
+            "description": "filter:images.",
+            "type": "boolean"
+          },
+          "has_links": {
+            "description": "filter:links.",
+            "type": "boolean"
+          },
+          "has_mentions": {
+            "description": "filter:mentions.",
+            "type": "boolean"
+          },
+          "has_videos": {
+            "description": "filter:videos.",
+            "type": "boolean"
+          },
+          "hashtags": {
+            "description": "Hashtags (OR); # optional.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lang": {
+            "description": "Language code (lang:).",
+            "type": "string"
+          },
+          "list": {
+            "description": "list: id (restrict to a list's members).",
+            "type": "string"
+          },
+          "max_id": {
+            "description": "max_id: (tweets up to this tweet id).",
+            "type": "string"
+          },
+          "mention": {
+            "description": "Mentioned users (@).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "min_faves": {
+            "description": "min_faves:, at least 0.",
+            "type": "integer"
+          },
+          "min_likes": {
+            "description": "Alias of min_faves; it wins when both are set.",
+            "type": "integer"
+          },
+          "min_replies": {
+            "description": "min_replies:, at least 0.",
+            "type": "integer"
+          },
+          "min_retweets": {
+            "description": "min_retweets:, at least 0.",
+            "type": "integer"
+          },
+          "near": {
+            "description": "near: location (with within).",
+            "type": "string"
+          },
+          "place": {
+            "description": "place: id.",
+            "type": "string"
+          },
+          "product": {
+            "description": "Latest, Top, Media or Lists (default Latest).",
+            "type": "string"
+          },
+          "q": {
+            "description": "Raw query, kept verbatim; combined with the filters below. q or any one filter is required.",
+            "type": "string"
+          },
+          "quoted_tweet_id": {
+            "description": "quoted_tweet_id: (tweets quoting this tweet).",
+            "type": "string"
+          },
+          "since": {
+            "description": "since:YYYY-MM-DD.",
+            "type": "string"
+          },
+          "since_id": {
+            "description": "since_id: (tweets after this tweet id).",
+            "type": "string"
+          },
+          "to": {
+            "description": "Reply targets (to:).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tweet_type": {
+            "description": "all, originals_only, replies_only, retweets_only, exclude_replies or exclude_retweets.",
+            "type": "string"
+          },
+          "until": {
+            "description": "until:YYYY-MM-DD.",
+            "type": "string"
+          },
+          "verified": {
+            "description": "filter:verified.",
+            "type": "boolean"
+          },
+          "within": {
+            "description": "within: radius.",
             "type": "string"
           }
         },
@@ -2735,194 +3288,6 @@
         "summary": "Change your @username",
         "tags": [
           "Account"
-        ]
-      }
-    },
-    "/v1/analytics": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Window start (ISO or epoch).",
-            "in": "query",
-            "name": "from_time",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Window end (ISO or epoch).",
-            "in": "query",
-            "name": "to_time",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Daily | Weekly (default Daily).",
-            "in": "query",
-            "name": "granularity",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated metric names: Engagements, Impressions, ProfileVisits, Follows, Replies, Likes, Retweets, Bookmark, Share, UrlClicks, CreateTweet, CreateQuote, CreateReply, Unfollows (default all).",
-            "in": "query",
-            "name": "metrics",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Include verified-follower breakdown.",
-            "in": "query",
-            "name": "verified_followers",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "additionalProperties": {},
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Account analytics overview (account-scoped)",
-        "tags": [
-          "Analytics"
-        ]
-      }
-    },
-    "/v1/analytics/overview": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Start of the current window, RFC3339 or unix-ms (default 28 days before to).",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "End of the current window, RFC3339 or unix-ms (default now).",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/AccountAnalytics"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your account analytics overview (account-scoped)",
-        "tags": [
-          "Analytics"
         ]
       }
     },
@@ -3755,92 +4120,6 @@
       }
     },
     "/v1/calls": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute).",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days).",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/CalendarEvent"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent",
-        "tags": [
-          "Calls"
-        ]
-      },
       "post": {
         "parameters": [
           {
@@ -4151,23 +4430,14 @@
         ]
       }
     },
-    "/v1/calls/people": {
-      "get": {
+    "/v1/calls/people/search": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
             "in": "header",
             "name": "X-Account",
             "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Text to search names and handles for.",
-            "in": "query",
-            "name": "q",
-            "required": true,
             "schema": {
               "type": "string"
             }
@@ -4182,6 +4452,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callPeopleBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -4239,17 +4519,9 @@
         ]
       }
     },
-    "/v1/calls/{id}": {
-      "delete": {
+    "/v1/calls/search": {
+      "post": {
         "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "description": "Pin the request to a specific account label instead of rotating.",
             "in": "header",
@@ -4258,35 +4530,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "THIS, THIS_AND_FOLLOWING or ALL.",
-            "in": "query",
-            "name": "scope",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL.",
-            "in": "query",
-            "name": "occurrence_start",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "true or false: whether x.com emails the guests; absent leaves the choice to x.com.",
-            "in": "query",
-            "name": "notify_by_email",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callWindowBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -4294,13 +4549,29 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "additionalProperties": {
-                        "type": "string"
+                      "items": {
+                        "$ref": "#/components/schemas/CalendarEvent"
                       },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
                       "type": "object"
                     }
                   },
                   "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             },
@@ -4322,11 +4593,13 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Cancel X Calls event occurrences named by scope and occurrence_start",
+        "summary": "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent. The body is optional",
         "tags": [
           "Calls"
         ]
-      },
+      }
+    },
+    "/v1/calls/{id}": {
       "patch": {
         "parameters": [
           {
@@ -4393,6 +4666,78 @@
           }
         ],
         "summary": "Change an X Calls event: scope (THIS, THIS_AND_FOLLOWING or ALL) is required and occurrence_start (from a calendar read) too unless scope is ALL; fields left out stay, tz goes only with start, rrule \"\" stops a repeat, attendee_user_ids [] leaves only the account invited, as the X Calls app does",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/cancellations": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callCancelBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel X Calls event occurrences named by scope and occurrence_start",
         "tags": [
           "Calls"
         ]
@@ -4615,21 +4960,12 @@
       }
     },
     "/v1/communities/search": {
-      "get": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
             "in": "header",
             "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Keyword (required).",
-            "in": "query",
-            "name": "q",
             "required": false,
             "schema": {
               "type": "string"
@@ -4645,6 +4981,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/keywordBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -4698,6 +5044,117 @@
           }
         ],
         "summary": "Search communities by keyword (raw)",
+        "tags": [
+          "Communities"
+        ]
+      }
+    },
+    "/v1/communities/tweets/search": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/communityPostSearchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Search the posts of every Community, as the Communities tab does",
         "tags": [
           "Communities"
         ]
@@ -7157,8 +7614,8 @@
         ]
       }
     },
-    "/v1/jobs/locations": {
-      "get": {
+    "/v1/jobs/locations/search": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
@@ -7168,17 +7625,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Location query.",
-            "in": "query",
-            "name": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/jobLocationsBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -7226,84 +7684,12 @@
       }
     },
     "/v1/jobs/search": {
-      "get": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
             "in": "header",
             "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Search keyword.",
-            "in": "query",
-            "name": "keyword",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Location name.",
-            "in": "query",
-            "name": "location",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Location id (from /v1/jobs/locations).",
-            "in": "query",
-            "name": "location_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "e.g. REMOTE.",
-            "in": "query",
-            "name": "location_type",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Seniority level.",
-            "in": "query",
-            "name": "seniority",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Company name.",
-            "in": "query",
-            "name": "company",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "e.g. FULL_TIME.",
-            "in": "query",
-            "name": "employment_type",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Industry.",
-            "in": "query",
-            "name": "industry",
             "required": false,
             "schema": {
               "type": "string"
@@ -7328,6 +7714,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/jobSearchBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -8556,6 +8952,151 @@
         ]
       }
     },
+    "/v1/me/analytics": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/analyticsBody"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Account analytics by metric (account-scoped); the body is optional",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/analytics/overview": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/overviewBody"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountAnalytics"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your account analytics overview (account-scoped); the body is optional",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
     "/v1/media": {
       "post": {
         "parameters": [
@@ -9165,907 +9706,6 @@
         "summary": "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet",
         "tags": [
           "Scheduled"
-        ]
-      }
-    },
-    "/v1/search": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Raw query, kept verbatim; combined with the filters below. q or any one filter is required.",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Latest | Top | Media | Lists (default Latest).",
-            "in": "query",
-            "name": "product",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated; all must appear (AND).",
-            "in": "query",
-            "name": "all_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated; any may appear (OR).",
-            "in": "query",
-            "name": "any_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated exact phrases (quoted).",
-            "in": "query",
-            "name": "exact_phrases",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated words to exclude (-term).",
-            "in": "query",
-            "name": "exclude_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated hashtags (OR); # optional.",
-            "in": "query",
-            "name": "hashtags",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated hashtags to exclude.",
-            "in": "query",
-            "name": "exclude_hashtags",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated authors (from:).",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated reply targets (to:).",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated mentioned users (@).",
-            "in": "query",
-            "name": "mention",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Language code (lang:).",
-            "in": "query",
-            "name": "lang",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "all|originals_only|replies_only|retweets_only|exclude_replies|exclude_retweets.",
-            "in": "query",
-            "name": "tweet_type",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "filter:verified.",
-            "in": "query",
-            "name": "verified",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:blue_verified.",
-            "in": "query",
-            "name": "blue_verified",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:images.",
-            "in": "query",
-            "name": "has_images",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:videos.",
-            "in": "query",
-            "name": "has_videos",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:links.",
-            "in": "query",
-            "name": "has_links",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:mentions.",
-            "in": "query",
-            "name": "has_mentions",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:hashtags.",
-            "in": "query",
-            "name": "has_hashtags",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "min_faves: (alias min_likes).",
-            "in": "query",
-            "name": "min_faves",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "min_replies:.",
-            "in": "query",
-            "name": "min_replies",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "min_retweets:.",
-            "in": "query",
-            "name": "min_retweets",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "since:YYYY-MM-DD.",
-            "in": "query",
-            "name": "since",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "until:YYYY-MM-DD.",
-            "in": "query",
-            "name": "until",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "place: id.",
-            "in": "query",
-            "name": "place",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "geocode: lat,long,radius.",
-            "in": "query",
-            "name": "geocode",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "near: location (with within:).",
-            "in": "query",
-            "name": "near",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "within: radius.",
-            "in": "query",
-            "name": "within",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "list: id (restrict to a list's members).",
-            "in": "query",
-            "name": "list",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "quoted_tweet_id: (tweets quoting this tweet).",
-            "in": "query",
-            "name": "quoted_tweet_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "since_id: (tweets after this tweet id).",
-            "in": "query",
-            "name": "since_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "max_id: (tweets up to this tweet id).",
-            "in": "query",
-            "name": "max_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Keyword/filter search (tweets)",
-        "tags": [
-          "Search"
-        ]
-      }
-    },
-    "/v1/search/community-posts": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Query (required), kept verbatim; x.com's search operators apply. A query with no search term (such as OR or -) is a 400.",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Top | Latest (default Latest).",
-            "in": "query",
-            "name": "product",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Tweet"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/rss+xml": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Search the posts of every Community, as the Communities tab does",
-        "tags": [
-          "Search"
-        ]
-      }
-    },
-    "/v1/search/people": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Raw query, kept verbatim; combined with the filters below. q or any one filter is required.",
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated; all must appear (AND).",
-            "in": "query",
-            "name": "all_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated; any may appear (OR).",
-            "in": "query",
-            "name": "any_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated exact phrases (quoted).",
-            "in": "query",
-            "name": "exact_phrases",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated words to exclude (-term).",
-            "in": "query",
-            "name": "exclude_words",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated hashtags (OR); # optional.",
-            "in": "query",
-            "name": "hashtags",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated hashtags to exclude.",
-            "in": "query",
-            "name": "exclude_hashtags",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated authors (from:).",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated reply targets (to:).",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated mentioned users (@).",
-            "in": "query",
-            "name": "mention",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Language code (lang:).",
-            "in": "query",
-            "name": "lang",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "all|originals_only|replies_only|retweets_only|exclude_replies|exclude_retweets.",
-            "in": "query",
-            "name": "tweet_type",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "filter:verified.",
-            "in": "query",
-            "name": "verified",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:blue_verified.",
-            "in": "query",
-            "name": "blue_verified",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:images.",
-            "in": "query",
-            "name": "has_images",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:videos.",
-            "in": "query",
-            "name": "has_videos",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:links.",
-            "in": "query",
-            "name": "has_links",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:mentions.",
-            "in": "query",
-            "name": "has_mentions",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "filter:hashtags.",
-            "in": "query",
-            "name": "has_hashtags",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "min_faves: (alias min_likes).",
-            "in": "query",
-            "name": "min_faves",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "min_replies:.",
-            "in": "query",
-            "name": "min_replies",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "min_retweets:.",
-            "in": "query",
-            "name": "min_retweets",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "since:YYYY-MM-DD.",
-            "in": "query",
-            "name": "since",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "until:YYYY-MM-DD.",
-            "in": "query",
-            "name": "until",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "place: id.",
-            "in": "query",
-            "name": "place",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "geocode: lat,long,radius.",
-            "in": "query",
-            "name": "geocode",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "near: location (with within:).",
-            "in": "query",
-            "name": "near",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "within: radius.",
-            "in": "query",
-            "name": "within",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "list: id (restrict to a list's members).",
-            "in": "query",
-            "name": "list",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "quoted_tweet_id: (tweets quoting this tweet).",
-            "in": "query",
-            "name": "quoted_tweet_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "since_id: (tweets after this tweet id).",
-            "in": "query",
-            "name": "since_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "max_id: (tweets up to this tweet id).",
-            "in": "query",
-            "name": "max_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/XUser"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Keyword/filter search (users)",
-        "tags": [
-          "Search"
         ]
       }
     },
@@ -11130,8 +10770,8 @@
         ]
       }
     },
-    "/v1/tweets/by": {
-      "get": {
+    "/v1/tweets/lookup": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
@@ -11141,17 +10781,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Comma-separated numeric ids (max 100).",
-            "in": "query",
-            "name": "ids",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/tweetLookupBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -11209,6 +10850,117 @@
           }
         ],
         "summary": "Look up many tweets by numeric id",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/search": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/tweetSearchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Keyword and filter search for tweets; q or one filter is required",
         "tags": [
           "Tweets"
         ]
@@ -12064,7 +11816,7 @@
       }
     },
     "/v1/tweets/{id}/oembed": {
-      "get": {
+      "post": {
         "parameters": [
           {
             "in": "path",
@@ -12073,80 +11825,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "light or dark.",
-            "in": "query",
-            "name": "theme",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Language code of the widget, such as en, tr or zh-cn. x.com shows the date in English for a code it does not know.",
-            "in": "query",
-            "name": "lang",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "left, right, center or none.",
-            "in": "query",
-            "name": "align",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Width in pixels, 220 to 550 (default 550).",
-            "in": "query",
-            "name": "maxwidth",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "true or 1 sets data-dnt=\"true\": the widget does not personalize content or ads.",
-            "in": "query",
-            "name": "dnt",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "true or 1 sets data-cards=\"hidden\": the widget shows no photo, video or link card.",
-            "in": "query",
-            "name": "hide_media",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "true or 1 sets data-conversation=\"none\": the widget does not show the parent tweet of a reply.",
-            "in": "query",
-            "name": "hide_thread",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "true or 1 leaves the widgets.js script tag out of html.",
-            "in": "query",
-            "name": "omit_script",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/oembedBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -12179,7 +11869,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.",
+        "summary": "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id. Every body field is optional; an empty body takes x.com's defaults.",
         "tags": [
           "Tweets"
         ]
@@ -13167,8 +12857,8 @@
         ]
       }
     },
-    "/v1/users/by": {
-      "get": {
+    "/v1/users/identities": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
@@ -13178,26 +12868,161 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Comma-separated numeric ids (max 100).",
-            "in": "query",
-            "name": "ids",
-            "required": false,
-            "schema": {
-              "type": "string"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/lookupBody"
+              }
             }
           },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/UserIdentity"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
           {
-            "description": "Comma-separated @handles (max 100).",
-            "in": "query",
-            "name": "handles",
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bulk resolve ids to usernames or handles to ids ({id, username}); send ids or handles, not both",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/latest-tweets": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
             "required": false,
             "schema": {
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/lookupBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Tweet"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Most recent tweet of each user, by ids and handles together (at most 100 users; one read per user)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/v1/users/lookup": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/lookupBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -13249,14 +13074,14 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Look up many profiles by numeric id or handle; the raw reply is given for ids only",
+        "summary": "Look up many profiles by numeric ids or by handles, not both; the raw reply is given for ids only",
         "tags": [
           "Users"
         ]
       }
     },
-    "/v1/users/latest": {
-      "get": {
+    "/v1/users/search": {
+      "post": {
         "parameters": [
           {
             "description": "Pin the request to a specific account label instead of rotating.",
@@ -13268,24 +13093,34 @@
             }
           },
           {
-            "description": "Comma-separated numeric ids (max 100).",
-            "in": "query",
-            "name": "ids",
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "integer"
             }
           },
           {
-            "description": "Comma-separated @handles (max 100).",
-            "in": "query",
-            "name": "handles",
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
             "required": false,
             "schema": {
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/searchFilterBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -13294,7 +13129,7 @@
                   "properties": {
                     "data": {
                       "items": {
-                        "$ref": "#/components/schemas/Tweet"
+                        "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
                     }
@@ -13302,9 +13137,15 @@
                   "type": "object"
                 }
               },
-              "application/rss+xml": {
+              "application/vnd.x-rest-api.raw+json": {
                 "schema": {
-                  "type": "string"
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text/csv": {
@@ -13313,7 +13154,15 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -13331,84 +13180,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Most recent tweet of each user (by ids or handles)",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
-    "/v1/users/resolve": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated numeric ids (max 100).",
-            "in": "query",
-            "name": "ids",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Comma-separated @handles (max 100).",
-            "in": "query",
-            "name": "handles",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/UserIdentity"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Bulk resolve ids to usernames or handles to ids ({id, username})",
+        "summary": "Keyword and filter search for users; q or one filter is required",
         "tags": [
           "Users"
         ]
@@ -14002,8 +13774,8 @@
         ]
       }
     },
-    "/v1/users/{handle}/calls": {
-      "get": {
+    "/v1/users/{handle}/calls/search": {
+      "post": {
         "parameters": [
           {
             "in": "path",
@@ -14021,26 +13793,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute).",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days).",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/callWindowBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -14092,7 +13856,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles",
+        "summary": "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles. The body is optional",
         "tags": [
           "Users"
         ]

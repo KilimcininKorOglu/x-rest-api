@@ -63,8 +63,20 @@ func (reg *registry) namedStruct(t reflect.Type) map[string]any {
 // structSchema builds an object schema from a struct's exported JSON fields.
 func (reg *registry) structSchema(t reflect.Type) map[string]any {
 	props := map[string]any{}
+	reg.addFields(props, t)
+	return map[string]any{"type": "object", "properties": props}
+}
+
+// addFields adds t's exported JSON fields to props. The fields of an untagged
+// embedded struct are added as t's own, because encoding/json promotes them.
+// A doc tag becomes the field's description.
+func (reg *registry) addFields(props map[string]any, t reflect.Type) {
 	for f := range t.Fields() {
-		if !f.IsExported() {
+		if promoted(f) {
+			reg.addFields(props, deref(f.Type))
+			continue
+		}
+		if !jsonVisible(f) {
 			continue
 		}
 		name, ok := jsonFieldName(f.Tag.Get("json"), f.Name)
@@ -75,9 +87,30 @@ func (reg *registry) structSchema(t reflect.Type) map[string]any {
 		if writesNull(f) {
 			markNullable(node)
 		}
+		describe(node, f.Tag.Get("doc"))
 		props[name] = node
 	}
-	return map[string]any{"type": "object", "properties": props}
+}
+
+// jsonVisible reports whether encoding/json reads and writes f: an exported
+// field, or an embedded struct even when its type is unexported.
+func jsonVisible(f reflect.StructField) bool {
+	return f.IsExported() || f.Anonymous && deref(f.Type).Kind() == reflect.Struct
+}
+
+// promoted reports whether encoding/json promotes f's fields into its parent:
+// an embedded struct with no json name.
+func promoted(f reflect.StructField) bool {
+	name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+	return f.Anonymous && name == "" && deref(f.Type).Kind() == reflect.Struct
+}
+
+// describe sets a description on a node that names its own type; like
+// nullable, a field beside a $ref is ignored, so a $ref node is left as it is.
+func describe(node map[string]any, doc string) {
+	if _, typed := node["type"]; typed && doc != "" {
+		node["description"] = doc
+	}
 }
 
 // writesNull reports whether encoding/json writes null for the field's zero

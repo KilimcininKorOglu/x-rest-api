@@ -12,7 +12,7 @@ func TestPathTag(t *testing.T) {
 	cases := map[string]string{
 		"/v1/users/{handle}/tweets":          "Users",
 		"/v1/tweets/{id}":                    "Tweets",
-		"/v1/search":                         "Search",
+		"/v1/jobs/search":                    "Jobs",
 		"/v1/dm/inbox":                       "Direct messages",
 		"/v1/dm/conversations/{id}/messages": "Direct messages",
 		"":                                   "General",

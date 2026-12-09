@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -180,12 +179,20 @@ func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// accountAnalytics serves GET /v1/analytics/overview: the authenticated
+// accountAnalytics serves POST /v1/me/analytics/overview: the authenticated
 // account's analytics overview (account-scoped, accountOverviewDailyQuery).
-// ?from and ?to bound the current window (RFC3339 or unix-ms; default the last
-// 28 days). The raw media type returns the upstream payload with its full daily series.
+// The body's from and to bound the current window (RFC3339 or unix-ms; default
+// the last 28 days). The raw media type returns the upstream payload with its
+// full daily series.
 func (s *Server) accountAnalytics(w http.ResponseWriter, r *http.Request) {
-	from, to := analyticsRange(r)
+	var b overviewBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	from, to, err := b.window(time.Now())
+	if refuse(w, err) {
+		return
+	}
 	s.serveRead(w, r, true, "accountOverviewDailyQuery", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "accountOverviewDailyQuery", xapi.AnalyticsVars(from, to), "", 0)
@@ -193,27 +200,6 @@ func (s *Server) accountAnalytics(w http.ResponseWriter, r *http.Request) {
 		a, err := c.AccountAnalytics(from, to)
 		return a, "", err
 	})
-}
-
-// analyticsRange resolves the ?from/?to window, defaulting to the last 28 days.
-func analyticsRange(r *http.Request) (time.Time, time.Time) {
-	to := parseTimeParam(r.URL.Query().Get("to"), time.Now().UTC())
-	from := parseTimeParam(r.URL.Query().Get("from"), to.AddDate(0, 0, -28))
-	return from, to
-}
-
-// parseTimeParam reads a time query value as unix-ms or RFC3339, else def.
-func parseTimeParam(s string, def time.Time) time.Time {
-	if s == "" {
-		return def
-	}
-	if ms, err := strconv.ParseInt(s, 10, 64); err == nil {
-		return time.UnixMilli(ms).UTC()
-	}
-	if t, err := time.Parse(time.RFC3339, s); err == nil {
-		return t.UTC()
-	}
-	return def
 }
 
 // hiddenReplies serves GET /v1/tweets/{id}/hidden: the hidden replies under the
@@ -808,12 +794,11 @@ func (s *Server) communityInfo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// searchCommunities serves the raw community search for ?q. An empty keyword is
-// refused here instead of spending an upstream call.
+// searchCommunities serves the raw community search for the body's q. An empty
+// keyword is refused here instead of spending an upstream call.
 func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	if q == "" {
-		writeError(w, http.StatusBadRequest, "q is required")
+	q, ok := keyword(w, r)
+	if !ok {
 		return
 	}
 	cursor := cursorParam(r)
@@ -825,12 +810,16 @@ func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
 // searchCommunityPosts searches the posts of every Community. A blank q and a
 // product other than Top or Latest are refused before any account is picked.
 func (s *Server) searchCommunityPosts(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	var b communityPostSearchBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	q := strings.TrimSpace(b.Q)
 	if q == "" {
 		writeError(w, http.StatusBadRequest, "q is required")
 		return
 	}
-	product := r.URL.Query().Get("product")
+	product := b.Product
 	op, ok := xapi.CommunityPostSearchOp(product)
 	if !ok {
 		writeError(w, http.StatusBadRequest, "product must be Top or Latest")
@@ -934,33 +923,6 @@ func (s *Server) getRetweeters(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// idsParam reads a comma-separated ?ids= list into a trimmed, non-empty slice.
-// csvParam splits a comma-separated query parameter, trimming blanks.
-func csvParam(r *http.Request, key string) []string {
-	var out []string
-	for p := range strings.SplitSeq(r.URL.Query().Get(key), ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-func idsParam(r *http.Request) []string { return csvParam(r, "ids") }
-
-// badIDsParam answers 400 and reports true when an ?ids= value is not a numeric
-// id. x.com fails a whole UsersByRestIds or TweetResultsByRestIds batch on one
-// value that does not parse as int64, so the valid ids would come back empty.
-func badIDsParam(w http.ResponseWriter, ids []string) bool {
-	for _, id := range ids {
-		if !validID(id) {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("ids must be comma-separated numeric ids; %q is not one", id))
-			return true
-		}
-	}
-	return false
-}
-
 // validID reports whether s is a decimal id x.com can parse: digits only, in
 // the int64 range.
 func validID(s string) bool {
@@ -999,16 +961,12 @@ func (s *Server) userID(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// usersResolve maps many users to {id, username}. ?ids= resolves numeric ids to
-// usernames (one UsersByRestIds call); ?handles= resolves @handles to ids (one
+// usersResolve maps many users to {id, username}. ids resolves numeric ids to
+// usernames (one UsersByRestIds call); handles resolves @handles to ids (one
 // UsersByScreenNames call).
 func (s *Server) usersResolve(w http.ResponseWriter, r *http.Request) {
-	ids, handles := idsParam(r), csvParam(r, "handles")
-	if len(ids) == 0 && len(handles) == 0 {
-		writeError(w, http.StatusBadRequest, "provide ids or handles (comma-separated)")
-		return
-	}
-	if badIDsParam(w, ids) {
+	ids, handles, ok := eitherUsers(w, r)
+	if !ok {
 		return
 	}
 	if len(ids) > 0 {
@@ -1024,15 +982,11 @@ func (s *Server) usersResolve(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// usersByIDs looks up many profiles in one call. ?ids= uses UsersByRestIds;
-// ?handles= uses UsersByScreenNames.
+// usersByIDs looks up many profiles in one call. ids uses UsersByRestIds;
+// handles uses UsersByScreenNames.
 func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
-	ids, handles := idsParam(r), csvParam(r, "handles")
-	if len(ids) == 0 && len(handles) == 0 {
-		writeError(w, http.StatusBadRequest, "provide ids or handles (comma-separated)")
-		return
-	}
-	if badIDsParam(w, ids) {
+	ids, handles, ok := eitherUsers(w, r)
+	if !ok {
 		return
 	}
 	if len(ids) == 0 {
@@ -1051,12 +1005,21 @@ func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// usersLatest returns the most recent tweet of each user. ?ids= and ?handles= are
-// both accepted (UserTweets resolves either); one lookup per user.
+// usersLatest returns the most recent tweet of each user. ids and handles are
+// both accepted, together at most 100 (UserTweets resolves either); one lookup
+// per user.
 func (s *Server) usersLatest(w http.ResponseWriter, r *http.Request) {
-	users := append(idsParam(r), csvParam(r, "handles")...)
-	if len(users) == 0 {
-		writeError(w, http.StatusBadRequest, "provide ids or handles (comma-separated)")
+	var b lookupBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	users := append(trimmed(b.IDs), trimmed(b.Handles)...)
+	switch {
+	case len(users) == 0:
+		writeError(w, http.StatusBadRequest, "provide ids or handles")
+		return
+	case len(users) > maxLookup:
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("ids and handles take at most %d users together", maxLookup))
 		return
 	}
 	s.serveRead(w, r, false, "UserTweets", func(c *xapi.XClient) (any, string, error) {
@@ -1067,12 +1030,16 @@ func (s *Server) usersLatest(w http.ResponseWriter, r *http.Request) {
 
 // tweetsByIDs looks up many tweets in one call (TweetResultsByRestIds).
 func (s *Server) tweetsByIDs(w http.ResponseWriter, r *http.Request) {
-	ids := idsParam(r)
-	if len(ids) == 0 {
-		writeError(w, http.StatusBadRequest, "missing required query parameter ids (comma-separated numeric ids)")
+	var b tweetLookupBody
+	if !readQuery(w, r, &b) {
 		return
 	}
-	if badIDsParam(w, ids) {
+	ids := trimmed(b.IDs)
+	if len(ids) == 0 {
+		writeError(w, http.StatusBadRequest, "ids is required")
+		return
+	}
+	if refuse(w, checkIDs(ids)) {
 		return
 	}
 	s.serveRead(w, r, false, "TweetResultsByRestIds", func(c *xapi.XClient) (any, string, error) {
@@ -1146,92 +1113,17 @@ func translationErr(err error) error {
 	return err
 }
 
-// commaVals reads a comma-separated query param into a trimmed, non-empty slice.
-func commaVals(r *http.Request, name string) []string {
-	var out []string
-	for p := range strings.SplitSeq(r.URL.Query().Get(name), ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-// boolVal reads a truthy query param (true/1/yes/on).
-func boolVal(r *http.Request, name string) bool {
-	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get(name))) {
-	case "true", "1", "yes", "on":
-		return true
-	}
-	return false
-}
-
-// intVal reads a non-negative integer query param, 0 when absent/invalid.
-func intVal(r *http.Request, name string) int {
-	n, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get(name)))
-	if err != nil || n < 0 {
-		return 0
-	}
-	return n
-}
-
-// buildSearchQuery assembles the rawQuery string from q plus the structured filter
-// params. It returns an error when no criterion is present, so a search always has
-// at least one operator. min_faves accepts both min_likes and min_faves aliases.
-func buildSearchQuery(r *http.Request) (string, error) {
-	q := r.URL.Query()
-	minLikes := intVal(r, "min_likes")
-	if minLikes == 0 {
-		minLikes = intVal(r, "min_faves")
-	}
-	f := xapi.SearchFilters{
-		Query:            q.Get("q"),
-		AllWords:         commaVals(r, "all_words"),
-		AnyWords:         commaVals(r, "any_words"),
-		ExactPhrases:     commaVals(r, "exact_phrases"),
-		ExcludeWords:     commaVals(r, "exclude_words"),
-		HashtagsAny:      commaVals(r, "hashtags"),
-		HashtagsExclude:  commaVals(r, "exclude_hashtags"),
-		FromUsers:        commaVals(r, "from"),
-		ToUsers:          commaVals(r, "to"),
-		MentioningUsers:  commaVals(r, "mention"),
-		Lang:             q.Get("lang"),
-		TweetType:        q.Get("tweet_type"),
-		VerifiedOnly:     boolVal(r, "verified"),
-		BlueVerifiedOnly: boolVal(r, "blue_verified"),
-		HasImages:        boolVal(r, "has_images"),
-		HasVideos:        boolVal(r, "has_videos"),
-		HasLinks:         boolVal(r, "has_links"),
-		HasMentions:      boolVal(r, "has_mentions"),
-		HasHashtags:      boolVal(r, "has_hashtags"),
-		MinLikes:         minLikes,
-		MinReplies:       intVal(r, "min_replies"),
-		MinRetweets:      intVal(r, "min_retweets"),
-		Since:            q.Get("since"),
-		Until:            q.Get("until"),
-		Place:            q.Get("place"),
-		Geocode:          q.Get("geocode"),
-		Near:             q.Get("near"),
-		Within:           q.Get("within"),
-		List:             q.Get("list"),
-		QuotedTweetID:    q.Get("quoted_tweet_id"),
-		SinceID:          q.Get("since_id"),
-		MaxID:            q.Get("max_id"),
-	}
-	built := xapi.BuildSearchQuery(f)
-	if built == "" {
-		return "", errNotFound
-	}
-	return built, nil
-}
-
+// search runs a tweet search from the filters of a tweetSearchBody.
 func (s *Server) search(w http.ResponseWriter, r *http.Request) {
-	built, err := buildSearchQuery(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "provide q or at least one search filter (from, since, min_faves, ...)")
+	var b tweetSearchBody
+	if !readQuery(w, r, &b) {
 		return
 	}
-	product, count, cursor := r.URL.Query().Get("product"), countParam(r), cursorParam(r)
+	built, err := b.query()
+	if refuse(w, err) {
+		return
+	}
+	product, count, cursor := b.Product, countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars(built, product), cursor, count)
@@ -1250,9 +1142,12 @@ func searchRawVars(q, product string) map[string]any {
 
 // searchPeople runs SearchTimeline with product=People, returning users.
 func (s *Server) searchPeople(w http.ResponseWriter, r *http.Request) {
-	built, err := buildSearchQuery(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "provide q or at least one search filter")
+	var b searchFilterBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	built, err := b.query()
+	if refuse(w, err) {
 		return
 	}
 	count, cursor := countParam(r), cursorParam(r)
@@ -1488,31 +1383,18 @@ func (s *Server) userListMemberships(w http.ResponseWriter, r *http.Request) {
 }
 
 // analytics serves the account's analytics overview (account-scoped). The time
-// window, granularity and metric set come from query params; the response shape
+// window, granularity and metric set come from the body; the response shape
 // varies per metric set, so it is returned raw.
 func (s *Server) analytics(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	granularity, metrics := analyticsQuery(q)
+	var b analyticsBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	granularity, metrics := b.params()
 	s.serveRead(w, r, true, "AccountOverviewQuery", func(c *xapi.XClient) (any, string, error) {
-		out, err := c.Analytics(q.Get("from_time"), q.Get("to_time"), granularity, metrics, q.Get("verified_followers") == "true")
+		out, err := c.Analytics(b.FromTime, b.ToTime, granularity, metrics, b.VerifiedFollowers)
 		return out, "", err
 	})
-}
-
-// analyticsQuery reads ?granularity and ?metrics. x.com accepts the granularity
-// values Daily and Weekly, so an empty one defaults to Daily; empty names in a
-// comma list (metrics=a,,b) are dropped instead of sent as metric "".
-func analyticsQuery(q url.Values) (granularity string, metrics []string) {
-	granularity = q.Get("granularity")
-	if granularity == "" {
-		granularity = "Daily"
-	}
-	for m := range strings.SplitSeq(q.Get("metrics"), ",") {
-		if m = strings.TrimSpace(m); m != "" {
-			metrics = append(metrics, m)
-		}
-	}
-	return granularity, metrics
 }
 
 // dmInbox serves the account's DM inbox (account-scoped). A cursor pages forward.
@@ -1533,20 +1415,13 @@ func (s *Server) dmConversation(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// jobSearch searches X Jobs from structured query params.
+// jobSearch searches X Jobs from the filters of a jobSearchBody.
 func (s *Server) jobSearch(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	f := xapi.JobSearchFilter{
-		Keyword:        q.Get("keyword"),
-		LocationID:     q.Get("location_id"),
-		Location:       q.Get("location"),
-		LocationType:   q.Get("location_type"),
-		SeniorityLevel: q.Get("seniority"),
-		CompanyName:    q.Get("company"),
-		EmploymentType: q.Get("employment_type"),
-		Industry:       q.Get("industry"),
+	var b jobSearchBody
+	if !readQuery(w, r, &b) {
+		return
 	}
-	count, cursor := countParam(r), cursorParam(r)
+	f, count, cursor := b.filter(), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "JobSearchQueryScreenJobsQuery", func(c *xapi.XClient) (any, string, error) {
 		return asRead(c.JobSearch(f, count, cursor))
 	})
@@ -1561,9 +1436,13 @@ func (s *Server) jobDetails(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// jobLocations returns location suggestions for a query.
+// jobLocations returns location suggestions for the body's query.
 func (s *Server) jobLocations(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query().Get("query")
+	var b jobLocationsBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	query := b.Query
 	s.serveRead(w, r, false, "LocationSelectorQuery", func(c *xapi.XClient) (any, string, error) {
 		locs, err := c.JobLocations(query)
 		return locs, "", err

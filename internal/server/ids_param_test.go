@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -36,24 +37,56 @@ func TestValidID(t *testing.T) {
 	}
 }
 
-// TestIDRoutesRefuseBadIDs checks every route whose ?ids= goes to x.com as one
-// batch answers 400 before any account or upstream call: the zero Server has
-// no pool, so reaching the upstream path would not return 400. Measured: one
-// bad value in the batch made x.com return no item for the valid ids.
+// lookupRoutes are the batch lookups whose ids go to x.com as one batch.
+var lookupRoutes = map[string]func(*Server, http.ResponseWriter, *http.Request){
+	"/v1/users/lookup":     (*Server).usersByIDs,
+	"/v1/users/identities": (*Server).usersResolve,
+	"/v1/tweets/lookup":    (*Server).tweetsByIDs,
+}
+
+// sendLookup sends body to h on the zero Server, which has no pool, so a
+// request that reached the upstream path would not return 400.
+func sendLookup(h func(*Server, http.ResponseWriter, *http.Request), path, body string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	h(&Server{}, w, bodyReq(http.MethodPost, path, body))
+	return w
+}
+
+// TestIDRoutesRefuseBadIDs checks every batch lookup answers 400 naming
+// numeric ids before any account or upstream call. Measured: one bad value in
+// the batch made x.com return no item for the valid ids.
 func TestIDRoutesRefuseBadIDs(t *testing.T) {
-	routes := map[string]func(*Server, http.ResponseWriter, *http.Request){
-		"/v1/users/by":      (*Server).usersByIDs,
-		"/v1/users/resolve": (*Server).usersResolve,
-		"/v1/tweets/by":     (*Server).tweetsByIDs,
-	}
-	for path, h := range routes {
-		for _, ids := range []string{"abc", "12,abc", "12,-5", "12," + tooBigID, "12,1.5"} {
-			s := &Server{}
-			w := httptest.NewRecorder()
-			h(s, w, httptest.NewRequest(http.MethodGet, path+"?ids="+ids, nil))
+	for path, h := range lookupRoutes {
+		for _, ids := range []string{`["abc"]`, `["12","abc"]`, `["12","-5"]`, `["12","` + tooBigID + `"]`, `["12","1.5"]`, `["12","1 3"]`} {
+			w := sendLookup(h, path, `{"ids":`+ids+`}`)
 			if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "numeric ids") {
-				t.Errorf("%s?ids=%s: status %d body %s, want 400 numeric ids", path, ids, w.Code, w.Body.String())
+				t.Errorf("%s ids %s: status %d body %s, want 400 numeric ids", path, ids, w.Code, w.Body.String())
 			}
+		}
+	}
+}
+
+// TestLookupRoutesRefuseBadBodies checks a batch lookup refuses, before any
+// upstream call, a body x.com would cut or misread: more than 100 ids (x.com
+// takes 100 per batch, and the rest were dropped without a word), no ids,
+// handles given beside ids, and a body that is not the documented JSON.
+func TestLookupRoutesRefuseBadBodies(t *testing.T) {
+	ids := make([]string, maxLookup+1)
+	for i := range ids {
+		ids[i] = `"` + strconv.Itoa(i+1) + `"`
+	}
+	tooMany := `{"ids":[` + strings.Join(ids, ",") + `]}`
+	bodies := []string{tooMany, ``, `{}`, `{"ids":[]}`, `{"ids":"12"}`, `{"ids":[12]}`, `{"id":["12"]}`, `not json`}
+	for path, h := range lookupRoutes {
+		for _, body := range bodies {
+			if w := sendLookup(h, path, body); w.Code != http.StatusBadRequest {
+				t.Errorf("%s %.30s: status %d body %s, want 400", path, body, w.Code, w.Body.String())
+			}
+		}
+	}
+	for _, path := range []string{"/v1/users/lookup", "/v1/users/identities"} {
+		if w := sendLookup(lookupRoutes[path], path, `{"ids":["12"],"handles":["alice"]}`); w.Code != http.StatusBadRequest {
+			t.Errorf("%s with ids and handles: status %d, want 400", path, w.Code)
 		}
 	}
 }

@@ -114,8 +114,6 @@ var rawReadCases = []struct {
 		map[string]any{"topicId": "12"}},
 	{"/v1/communities/{id}", "/v1/communities/12", "CommunityByRestId",
 		map[string]any{"communityId": "12"}},
-	{"/v1/search/community-posts", "/v1/search/community-posts?q=golang&product=Top", "GlobalCommunitiesPostSearchTimeline",
-		map[string]any{"rawQuery": "golang"}},
 	{"/v1/community-notes/{id}", "/v1/community-notes/40", "BirdwatchFetchOneNote",
 		map[string]any{"note_id": "40"}},
 	{"/v1/community-notes/contributors/{alias}", "/v1/community-notes/contributors/calm-blue-heron", "BirdwatchFetchBirdwatchProfile",
@@ -130,14 +128,42 @@ var rawReadCases = []struct {
 		map[string]any{"trendId": "12"}},
 	{"/v1/trends/stories", "/v1/trends/stories?topic=News", "useStoryTopicQuery",
 		map[string]any{"rest_id": "News", "limit": float64(1)}},
-	{"/v1/calls", "/v1/calls?from=1796940000&to=1796943600", "scheduledCallsApiList",
-		map[string]any{"fromMin": "29949000", "toMin": "29949060"}},
-	{"/v1/users/{handle}/calls", "/v1/users/12/calls?from=1796940000&to=1796943600", "scheduledCallsApiListUser",
-		map[string]any{"restId": "12", "fromMin": "29949000", "toMin": "29949060"}},
-	{"/v1/calls/people", "/v1/calls/people?q=al", "scheduledCallsApiSearchPeople",
-		map[string]any{"query": "al", "count": float64(1)}},
 	{"/v1/calls/calendars", "/v1/calls/calendars", "externalCalendarLinksList",
 		map[string]any{}},
+}
+
+// rawFilteredCases are POST reads that offer the raw media type, each with the
+// body it sends and the op and variables its parsed read sends.
+var rawFilteredCases = []struct {
+	pattern, url, body, op string
+	vars                   map[string]any
+}{
+	{"/v1/tweets/search", "/v1/tweets/search", `{"q":"golang","product":"Top"}`, "SearchTimeline",
+		map[string]any{"rawQuery": "golang", "querySource": "typed_query", "product": "Top"}},
+	{"/v1/users/search", "/v1/users/search", `{"q":"golang"}`, "SearchTimeline",
+		map[string]any{"rawQuery": "golang", "product": "People"}},
+	{"/v1/communities/tweets/search", "/v1/communities/tweets/search", `{"q":"golang","product":"Top"}`, "GlobalCommunitiesPostSearchTimeline",
+		map[string]any{"rawQuery": "golang"}},
+	{"/v1/users/lookup", "/v1/users/lookup", `{"ids":["12","13"]}`, "UsersByRestIds",
+		map[string]any{"userIds": []any{"12", "13"}}},
+	{"/v1/tweets/lookup", "/v1/tweets/lookup", `{"ids":["30"]}`, "TweetResultsByRestIds",
+		map[string]any{"tweetIds": []any{"30"}}},
+	{"/v1/calls/search", "/v1/calls/search", `{"from":1796940000,"to":1796943600}`, "scheduledCallsApiList",
+		map[string]any{"fromMin": "29949000", "toMin": "29949060"}},
+	{"/v1/users/{handle}/calls/search", "/v1/users/12/calls/search", `{"from":1796940000,"to":1796943600}`, "scheduledCallsApiListUser",
+		map[string]any{"restId": "12", "fromMin": "29949000", "toMin": "29949060"}},
+	{"/v1/calls/people/search", "/v1/calls/people/search", `{"q":"al"}`, "scheduledCallsApiSearchPeople",
+		map[string]any{"query": "al", "count": float64(1)}},
+}
+
+// TestFilteredReadsHonorRaw checks each POST read in rawFilteredCases answers
+// the raw media type with x.com's unparsed reply, built from the body.
+func TestFilteredReadsHonorRaw(t *testing.T) {
+	for _, tc := range rawFilteredCases {
+		rec := &opRecorder{t: t}
+		w, _ := serveRead(t, rec, []string{tc.pattern}, tc.url, tc.body, "Accept", mediaRaw, "X-Count", "1", "X-Account", "alice")
+		checkRawReply(t, tc.url, w, rec, tc.op, tc.vars)
+	}
 }
 
 // TestListReadsHonorRaw checks each route in rawReadCases answers the raw media

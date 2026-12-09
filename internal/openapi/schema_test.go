@@ -53,6 +53,61 @@ func TestNullableLeavesComponentAlone(t *testing.T) {
 	}
 }
 
+// embedBase is embedded without a json name, so encoding/json promotes its
+// fields; embedNamed is embedded with one, so it stays a nested object.
+type embedBase struct {
+	Q string `json:"q" doc:"The query."`
+}
+
+type embedNamed struct {
+	Kind string `json:"kind"`
+}
+
+type embedSample struct {
+	embedBase
+	embedNamed `json:"named"`
+	Product    string     `json:"product" doc:"Latest or Top."`
+	Child      *nullChild `json:"child" doc:"Not shown beside a $ref."`
+}
+
+// TestSchemaFollowsEncodingJSON checks the body schema names exactly the keys
+// encoding/json reads and writes, promoted embedded fields included, and that
+// a doc tag becomes the description of a typed node only: OpenAPI 3.0.3
+// ignores every field beside a $ref.
+func TestSchemaFollowsEncodingJSON(t *testing.T) {
+	b, err := json.Marshal(embedSample{})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	var written map[string]any
+	if err := json.Unmarshal(b, &written); err != nil {
+		t.Fatalf("unmarshal %s: %v", b, err)
+	}
+	reg := newRegistry()
+	reg.schemaFor(reflect.TypeFor[embedSample]())
+	props, ok := reg.schemas["embedSample"]["properties"].(map[string]any)
+	if !ok {
+		t.Fatalf("embedSample has no properties: %v", reg.schemas["embedSample"])
+	}
+	for k := range written {
+		if !hasKey(props, k) {
+			t.Errorf("schema lacks %q, which encoding/json writes", k)
+		}
+	}
+	if len(props) != len(written) {
+		t.Errorf("schema keys %v; want the keys encoding/json writes %v", props, written)
+	}
+	if got := props["q"].(map[string]any)["description"]; got != "The query." {
+		t.Errorf("q description %v; want the doc tag", got)
+	}
+	if got := props["product"].(map[string]any)["description"]; got != "Latest or Top." {
+		t.Errorf("product description %v; want the doc tag", got)
+	}
+	if want := map[string]any{"$ref": "#/components/schemas/nullChild"}; !reflect.DeepEqual(props["child"], want) {
+		t.Errorf("child: node %v, want only %v", props["child"], want)
+	}
+}
+
 func zeroJSON(t *testing.T) map[string]any {
 	t.Helper()
 	b, err := json.Marshal(nullSample{})

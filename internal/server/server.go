@@ -120,6 +120,14 @@ func (r apiRoute) counted(c *countRange) apiRoute { r.Count = c; return r }
 // cursored gives a read X-Cursor described by desc and no X-Count.
 func (r apiRoute) cursored(desc string) apiRoute { r.Cursor = desc; return r }
 
+// filtered gives a read the JSON body whose type body has. The route is POST,
+// but it stays a read: it takes no write gate, rotates accounts and keeps the
+// reply forms of its payload.
+func (r apiRoute) filtered(body any) apiRoute { r.RequestBody = body; return r }
+
+// optional marks a filtered read whose body fields are all optional.
+func (r apiRoute) optional() apiRoute { r.OptionalBody = true; return r }
+
 // finish derives each row's media types and header docs from its paging and
 // payload, and wraps its handler in the negotiation, so the route table states
 // a row's format once and the document and the handler both follow it.
@@ -137,64 +145,6 @@ func finish(rs []apiRoute) []apiRoute {
 		rt.Handler = rt.negotiated()
 	}
 	return rs
-}
-
-// idsParams documents the ?ids= query on batch-lookup endpoints.
-var idsParams = []openapi.Param{
-	{Name: "ids", In: "query", Type: "string", Required: true, Desc: "Comma-separated numeric ids (max 100)."},
-}
-
-// resolveParams documents the ?ids= / ?handles= query on the id<->username
-// resolver, the batch profile lookup and the latest-tweet lookup.
-var resolveParams = []openapi.Param{
-	{Name: "ids", In: "query", Type: "string", Desc: "Comma-separated numeric ids (max 100)."},
-	{Name: "handles", In: "query", Type: "string", Desc: "Comma-separated @handles (max 100)."},
-}
-
-// searchFilters documents the structured-filter search query. q or any filter
-// is enough; the filters render into x.com's rawQuery operator string.
-// withProduct adds the tweets-only product selector.
-func searchFilters(withProduct bool) []openapi.Param {
-	p := []openapi.Param{
-		{Name: "q", In: "query", Type: "string", Desc: "Raw query, kept verbatim; combined with the filters below. q or any one filter is required."},
-	}
-	if withProduct {
-		p = append(p, openapi.Param{Name: "product", In: "query", Type: "string", Desc: "Latest | Top | Media | Lists (default Latest)."})
-	}
-	p = append(p,
-		openapi.Param{Name: "all_words", In: "query", Type: "string", Desc: "Comma-separated; all must appear (AND)."},
-		openapi.Param{Name: "any_words", In: "query", Type: "string", Desc: "Comma-separated; any may appear (OR)."},
-		openapi.Param{Name: "exact_phrases", In: "query", Type: "string", Desc: "Comma-separated exact phrases (quoted)."},
-		openapi.Param{Name: "exclude_words", In: "query", Type: "string", Desc: "Comma-separated words to exclude (-term)."},
-		openapi.Param{Name: "hashtags", In: "query", Type: "string", Desc: "Comma-separated hashtags (OR); # optional."},
-		openapi.Param{Name: "exclude_hashtags", In: "query", Type: "string", Desc: "Comma-separated hashtags to exclude."},
-		openapi.Param{Name: "from", In: "query", Type: "string", Desc: "Comma-separated authors (from:)."},
-		openapi.Param{Name: "to", In: "query", Type: "string", Desc: "Comma-separated reply targets (to:)."},
-		openapi.Param{Name: "mention", In: "query", Type: "string", Desc: "Comma-separated mentioned users (@)."},
-		openapi.Param{Name: "lang", In: "query", Type: "string", Desc: "Language code (lang:)."},
-		openapi.Param{Name: "tweet_type", In: "query", Type: "string", Desc: "all|originals_only|replies_only|retweets_only|exclude_replies|exclude_retweets."},
-		openapi.Param{Name: "verified", In: "query", Type: "boolean", Desc: "filter:verified."},
-		openapi.Param{Name: "blue_verified", In: "query", Type: "boolean", Desc: "filter:blue_verified."},
-		openapi.Param{Name: "has_images", In: "query", Type: "boolean", Desc: "filter:images."},
-		openapi.Param{Name: "has_videos", In: "query", Type: "boolean", Desc: "filter:videos."},
-		openapi.Param{Name: "has_links", In: "query", Type: "boolean", Desc: "filter:links."},
-		openapi.Param{Name: "has_mentions", In: "query", Type: "boolean", Desc: "filter:mentions."},
-		openapi.Param{Name: "has_hashtags", In: "query", Type: "boolean", Desc: "filter:hashtags."},
-		openapi.Param{Name: "min_faves", In: "query", Type: "integer", Desc: "min_faves: (alias min_likes)."},
-		openapi.Param{Name: "min_replies", In: "query", Type: "integer", Desc: "min_replies:."},
-		openapi.Param{Name: "min_retweets", In: "query", Type: "integer", Desc: "min_retweets:."},
-		openapi.Param{Name: "since", In: "query", Type: "string", Desc: "since:YYYY-MM-DD."},
-		openapi.Param{Name: "until", In: "query", Type: "string", Desc: "until:YYYY-MM-DD."},
-		openapi.Param{Name: "place", In: "query", Type: "string", Desc: "place: id."},
-		openapi.Param{Name: "geocode", In: "query", Type: "string", Desc: "geocode: lat,long,radius."},
-		openapi.Param{Name: "near", In: "query", Type: "string", Desc: "near: location (with within:)."},
-		openapi.Param{Name: "within", In: "query", Type: "string", Desc: "within: radius."},
-		openapi.Param{Name: "list", In: "query", Type: "string", Desc: "list: id (restrict to a list's members)."},
-		openapi.Param{Name: "quoted_tweet_id", In: "query", Type: "string", Desc: "quoted_tweet_id: (tweets quoting this tweet)."},
-		openapi.Param{Name: "since_id", In: "query", Type: "string", Desc: "since_id: (tweets after this tweet id)."},
-		openapi.Param{Name: "max_id", In: "query", Type: "string", Desc: "max_id: (tweets up to this tweet id)."},
-	)
-	return p
 }
 
 // v1Routes is the single source of truth for the /v1 surface.
@@ -245,9 +195,9 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "lang", In: "query", Type: "string", Desc: "Target language (default: English): one of the 47 x.com web languages (de, ja, zh-cn, msa, fil, en-gb, ...); any other code is a 400."},
 		}), s.userTranslation),
 
-		with(route("GET", "/v1/users/by", "Look up many profiles by numeric id or handle; the raw reply is given for ids only", []xapi.XUser{}, resolveParams).raw(), s.usersByIDs),
-		with(route("GET", "/v1/users/resolve", "Bulk resolve ids to usernames or handles to ids ({id, username})", []xapi.UserIdentity{}, resolveParams), s.usersResolve),
-		with(route("GET", "/v1/users/latest", "Most recent tweet of each user (by ids or handles)", tweets, resolveParams), s.usersLatest),
+		with(route("POST", "/v1/users/lookup", "Look up many profiles by numeric ids or by handles, not both; the raw reply is given for ids only", []xapi.XUser{}, nil).filtered(lookupBody{}).raw(), s.usersByIDs),
+		with(route("POST", "/v1/users/identities", "Bulk resolve ids to usernames or handles to ids ({id, username}); send ids or handles, not both", []xapi.UserIdentity{}, nil).filtered(lookupBody{}), s.usersResolve),
+		with(route("POST", "/v1/users/latest-tweets", "Most recent tweet of each user, by ids and handles together (at most 100 users; one read per user)", tweets, nil).filtered(lookupBody{}), s.usersLatest),
 
 		with(route("GET", "/v1/tweets/{id}", "Focal tweet with its reply thread; 404 when x.com withholds the tweet (the message is x.com's sentence, which follows the serving account's access)", xapi.TweetThread{}, nil).raw(), s.getTweet),
 		with(route("GET", "/v1/tweets/{id}/result", "A single tweet without its thread", xapi.Tweet{}, nil).raw(), s.getTweetResult),
@@ -258,7 +208,7 @@ func (s *Server) v1Routes() []apiRoute {
 		list("/v1/tweets/{id}/quotes", "Tweets quoting a tweet", s.tweetQuotes),
 		list("/v1/tweets/{id}/hidden", "Hidden replies under a tweet", s.hiddenReplies),
 		with(route("GET", "/v1/tweets/{id}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, nil).raw(), s.tweetNotes),
-		with(accountless(route("GET", "/v1/tweets/{id}/oembed", "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.", xapi.OEmbed{}, oembedParams)), numericID("tweet", s.tweetOEmbed)),
+		with(accountless(route("POST", "/v1/tweets/{id}/oembed", "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id. Every body field is optional; an empty body takes x.com's defaults.", xapi.OEmbed{}, nil)).filtered(oembedBody{}).optional(), numericID("tweet", s.tweetOEmbed)),
 		with(route("GET", "/v1/community-notes/timeline", "Tweets on the Community Notes home page: recent tweets with a note rated helpful", []xapi.Tweet{}, nil).raw(), s.notesTimeline),
 		with(route("GET", "/v1/community-notes/public-data", "Download links of the latest Community Notes public data files (notes, ratings, status history, enrollment)", xapi.NotesPublicData{}, nil).raw(), s.notesPublicData),
 		with(route("GET", "/v1/community-notes/contributors/{alias}", "A Community Notes contributor's profile and counts by alias (case-sensitive); 404 for an alias x.com has no contributor under", xapi.NoteContributor{}, nil).raw(), s.noteContributor),
@@ -272,14 +222,11 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/tweets/{id}/note-translation", "Grok's English translation of the community note the tweet shows; 404 when the tweet shows none", xapi.GrokTranslation{}, nil), s.tweetNoteTranslation),
 		usersList("/v1/tweets/{id}/retweeters", "Users who reposted a tweet", s.getRetweeters),
 		usersList("/v1/tweets/{id}/likers", "Users who liked a tweet", s.getLikers),
-		with(route("GET", "/v1/tweets/by", "Look up many tweets by numeric id", tweets, idsParams).raw(), s.tweetsByIDs),
+		with(route("POST", "/v1/tweets/lookup", "Look up many tweets by numeric id", tweets, nil).filtered(tweetLookupBody{}).raw(), s.tweetsByIDs),
 
-		with(route("GET", "/v1/search", "Keyword/filter search (tweets)", tweets, searchFilters(true)).raw().paged(listCount), s.search),
-		with(route("GET", "/v1/search/people", "Keyword/filter search (users)", []xapi.XUser{}, searchFilters(false)).raw().paged(listCount), s.searchPeople),
-		with(route("GET", "/v1/search/community-posts", "Search the posts of every Community, as the Communities tab does", tweets, []openapi.Param{
-			{Name: "q", In: "query", Type: "string", Desc: "Query (required), kept verbatim; x.com's search operators apply. A query with no search term (such as OR or -) is a 400."},
-			{Name: "product", In: "query", Type: "string", Desc: "Top | Latest (default Latest)."},
-		}).raw().paged(listCount), s.searchCommunityPosts),
+		with(route("POST", "/v1/tweets/search", "Keyword and filter search for tweets; q or one filter is required", tweets, nil).filtered(tweetSearchBody{}).raw().paged(listCount), s.search),
+		with(route("POST", "/v1/users/search", "Keyword and filter search for users; q or one filter is required", []xapi.XUser{}, nil).filtered(searchFilterBody{}).raw().paged(listCount), s.searchPeople),
+		with(route("POST", "/v1/communities/tweets/search", "Search the posts of every Community, as the Communities tab does", tweets, nil).filtered(communityPostSearchBody{}).raw().paged(listCount), s.searchCommunityPosts),
 		with(route("GET", "/v1/lists/by-slug", "List metadata by owner handle + slug", xapi.List{}, []openapi.Param{
 			{Name: "owner", In: "query", Type: "string", Desc: "List owner's @handle."},
 			{Name: "slug", In: "query", Type: "string", Desc: "List slug."},
@@ -301,9 +248,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("DELETE", "/v1/communities/{id}/join", "Leave a community", writeOK, nil), nil, 200, numericID("community", s.leaveCommunity)),
 		writeRoute(route("POST", "/v1/lists/{id}/subscribe", "Subscribe to a list", writeOK, nil), nil, 200, numericID("list", s.subscribeList)),
 		writeRoute(route("DELETE", "/v1/lists/{id}/subscribe", "Unsubscribe from a list", writeOK, nil), nil, 200, numericID("list", s.unsubscribeList)),
-		with(route("GET", "/v1/communities/search", "Search communities by keyword (raw)", map[string]any{}, []openapi.Param{
-			{Name: "q", In: "query", Type: "string", Desc: "Keyword (required)."},
-		}).raw().cursored(rawCursorDoc), s.searchCommunities),
+		with(route("POST", "/v1/communities/search", "Search communities by keyword (raw)", map[string]any{}, nil).filtered(keywordBody{}).raw().cursored(rawCursorDoc), s.searchCommunities),
 		list("/v1/communities/{id}/tweets", "Community timeline", numericID("community", s.communityTweets)),
 		list("/v1/communities/{id}/media", "Community media-only timeline", numericID("community", s.communityMedia)),
 		list("/v1/communities/{id}/hashtag/{tag}", "Community timeline filtered to one hashtag", numericID("community", s.communityHashtag)),
@@ -326,10 +271,7 @@ func (s *Server) v1Routes() []apiRoute {
 			{Name: "topic", In: "query", Type: "string", Desc: "Topic name, case-sensitive (default \"Top Stories\", the topic of x.com's \"Today's News\" sidebar; \"For You\", \"News\" and \"Sports\" also return stories). x.com answers a name it does not know with an empty list."},
 		}).raw().counted(storiesCount), s.aiStories),
 		with(route("GET", "/v1/topics/{id}", "Topic name, description and icon by numeric id; following and not_interested are the answering account's state (pin it with X-Account)", xapi.Topic{}, nil).raw(), s.topicInfo),
-		with(route("GET", "/v1/analytics/overview", "Your account analytics overview (account-scoped)", xapi.AccountAnalytics{}, []openapi.Param{
-			{Name: "from", In: "query", Type: "string", Desc: "Start of the current window, RFC3339 or unix-ms (default 28 days before to)."},
-			{Name: "to", In: "query", Type: "string", Desc: "End of the current window, RFC3339 or unix-ms (default now)."},
-		}).raw(), s.accountAnalytics),
+		with(route("POST", "/v1/me/analytics/overview", "Your account analytics overview (account-scoped); the body is optional", xapi.AccountAnalytics{}, nil).filtered(overviewBody{}).optional().raw(), s.accountAnalytics),
 		with(route("GET", "/v1/notifications", "Notifications timeline (raw, account-scoped)", map[string]any{}, nil).raw().counted(rawPageCount).cursored(rawCursorDoc), s.notifications),
 		with(route("GET", "/v1/spaces/live", "Live Spaces from your network (account-scoped)", []xapi.LiveSpace{}, nil), s.liveSpaces),
 		with(route("GET", "/v1/spaces/{id}", "Space info by id", xapi.Space{}, nil).raw(), s.spaceInfo),
@@ -337,19 +279,8 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/broadcasts/{id}", "Live video Broadcast by id", xapi.Broadcast{}, nil).raw(), s.broadcastInfo),
 		with(route("GET", "/v1/broadcasts/{id}/stream", "A Broadcast's live stream status", xapi.LiveStreamStatus{}, nil), s.broadcastStream),
 		with(route("GET", "/v1/hashflags", "Active hashflag emojis (hashmojis)", []xapi.Hashflag{}, nil), s.hashflags),
-		with(route("GET", "/v1/jobs/search", "Search X Jobs", []xapi.Job{}, []openapi.Param{
-			{Name: "keyword", In: "query", Type: "string", Desc: "Search keyword."},
-			{Name: "location", In: "query", Type: "string", Desc: "Location name."},
-			{Name: "location_id", In: "query", Type: "string", Desc: "Location id (from /v1/jobs/locations)."},
-			{Name: "location_type", In: "query", Type: "string", Desc: "e.g. REMOTE."},
-			{Name: "seniority", In: "query", Type: "string", Desc: "Seniority level."},
-			{Name: "company", In: "query", Type: "string", Desc: "Company name."},
-			{Name: "employment_type", In: "query", Type: "string", Desc: "e.g. FULL_TIME."},
-			{Name: "industry", In: "query", Type: "string", Desc: "Industry."},
-		}).paged(&countRange{defaultCount, maxCount, "Jobs to ask x.com for, 1 to 200 (default 40)."}), s.jobSearch),
-		with(route("GET", "/v1/jobs/locations", "Job location suggestions", []xapi.JobLocation{}, []openapi.Param{
-			{Name: "query", In: "query", Type: "string", Desc: "Location query."},
-		}), s.jobLocations),
+		with(route("POST", "/v1/jobs/search", "Search X Jobs", []xapi.Job{}, nil).filtered(jobSearchBody{}).optional().paged(&countRange{defaultCount, maxCount, "Jobs to ask x.com for, 1 to 200 (default 40)."}), s.jobSearch),
+		with(route("POST", "/v1/jobs/locations/search", "Job location suggestions", []xapi.JobLocation{}, nil).filtered(jobLocationsBody{}).optional(), s.jobLocations),
 		with(route("GET", "/v1/jobs/{id}", "Job details by id", xapi.Job{}, nil), s.jobDetails),
 		with(route("GET", "/v1/dm/inbox", "Direct message inbox (account-scoped)", xapi.Inbox{}, nil).cursored("Inbox pagination cursor (min_entry_id from a previous page)."), s.dmInbox),
 		with(route("GET", "/v1/dm/conversations/{id}", "A DM conversation (account-scoped)", xapi.Conversation{}, nil).cursored("Load older history (oldest message id from a previous page)."), s.dmConversation),
@@ -377,13 +308,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/follow-requests/outgoing", "Protected users the account asked to follow and that have not answered (account-scoped). One page of up to 100 users per call", []xapi.XUser{}, nil).cursored(followRequestCursorDoc), s.followRequests(xapi.FollowRequestsOutgoing)),
 		with(route("GET", "/v1/account/me", "Your own profile (account-scoped)", xapi.XUser{}, nil).raw(), s.accountMe),
 		with(route("GET", "/v1/lists", "Your own lists (account-scoped)", []xapi.List{}, nil).paged(listCount), s.ownLists),
-		with(route("GET", "/v1/analytics", "Account analytics overview (account-scoped)", map[string]any{}, []openapi.Param{
-			{Name: "from_time", In: "query", Type: "string", Desc: "Window start (ISO or epoch)."},
-			{Name: "to_time", In: "query", Type: "string", Desc: "Window end (ISO or epoch)."},
-			{Name: "granularity", In: "query", Type: "string", Desc: "Daily | Weekly (default Daily)."},
-			{Name: "metrics", In: "query", Type: "string", Desc: "Comma-separated metric names: Engagements, Impressions, ProfileVisits, Follows, Replies, Likes, Retweets, Bookmark, Share, UrlClicks, CreateTweet, CreateQuote, CreateReply, Unfollows (default all)."},
-			{Name: "verified_followers", In: "query", Type: "boolean", Desc: "Include verified-follower breakdown."},
-		}).raw(), s.analytics),
+		with(route("POST", "/v1/me/analytics", "Account analytics by metric (account-scoped); the body is optional", map[string]any{}, nil).filtered(analyticsBody{}).optional().raw(), s.analytics),
 
 		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{id}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia),
 		writeRoute(route("POST", "/v1/media/{id}/alt-text", "Set the alt text of media the account uploaded, before a tweet attaches it: after that x.com answers 200 but the tweet keeps its alt text. text is at most 1000 UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2) and must not be blank", map[string]any{}, nil), altTextBody{}, 200, numericID("media", s.setAltText)),
@@ -430,13 +355,13 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("PATCH", "/v1/scheduled/{id}", "Replace the text and send time of a scheduled tweet; text and a future execute_at (unix seconds) are both required, because x.com replaces the whole scheduled tweet", writeOK, nil), scheduleTweetBody{}, 200, numericID("scheduled tweet", s.editScheduled)),
 		writeRoute(route("DELETE", "/v1/scheduled/{id}", "Cancel a scheduled tweet", writeOK, nil), nil, 200, numericID("scheduled tweet", s.deleteScheduled)),
 		writeRoute(route("POST", "/v1/grok/chat", "Chat with Grok (account-scoped)", xapi.GrokChatResponse{}, nil), grokChatBody{}, 200, s.grokChat),
-		with(route("GET", "/v1/calls", "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent", []xapi.CalendarEvent{}, callWindowParams).raw(), s.getCalls),
-		with(route("GET", "/v1/users/{handle}/calls", "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles", []xapi.CalendarEvent{}, callWindowParams).raw(), s.userCalls),
-		with(route("GET", "/v1/calls/people", "Search the accounts the X Calls app offers to invite (account-scoped)", []xapi.CallUser{}, callPeopleParams).raw().counted(callPeopleCount), s.callPeople),
+		with(route("POST", "/v1/calls/search", "The account's X Calls calendar between from and to (account-scoped): events with one occurrence per repeat; times are unix seconds. x.com adds its holiday calendar as a HolidayEvent. The body is optional", []xapi.CalendarEvent{}, nil).filtered(callWindowBody{}).optional().raw(), s.getCalls),
+		with(route("POST", "/v1/users/{handle}/calls/search", "The busy times a user's X Calls calendar shows the account (account-scoped): only times, all_day, status and kind, no titles. The body is optional", []xapi.CalendarEvent{}, nil).filtered(callWindowBody{}).optional().raw(), s.userCalls),
+		with(route("POST", "/v1/calls/people/search", "Search the accounts the X Calls app offers to invite (account-scoped)", []xapi.CallUser{}, nil).filtered(callPeopleBody{}).raw().counted(callPeopleCount), s.callPeople),
 		with(route("GET", "/v1/calls/calendars", "Google and Outlook calendars linked to the account's X Calls calendar (account-scoped)", []xapi.CalendarLink{}, nil).raw(), s.calendarLinks),
 		writeRoute(route("POST", "/v1/calls", "Schedule an X Calls event: start (unix seconds, a multiple of 60) and tz are required, duration_minutes defaults to 60, rrule repeats it; returns the event id and meeting link", xapi.ScheduledCall{}, nil), callCreateBody{}, 201, s.createCall),
 		writeRoute(route("PATCH", "/v1/calls/{id}", "Change an X Calls event: scope (THIS, THIS_AND_FOLLOWING or ALL) is required and occurrence_start (from a calendar read) too unless scope is ALL; fields left out stay, tz goes only with start, rrule \"\" stops a repeat, attendee_user_ids [] leaves only the account invited, as the X Calls app does", writeOK, nil), callUpdateBody{}, 200, numericID("call", s.updateCall)),
-		writeRoute(route("DELETE", "/v1/calls/{id}", "Cancel X Calls event occurrences named by scope and occurrence_start", writeOK, callCancelParams), nil, 200, numericID("call", s.cancelCall)),
+		writeRoute(route("POST", "/v1/calls/{id}/cancellations", "Cancel X Calls event occurrences named by scope and occurrence_start", writeOK, nil), callCancelBody{}, 200, numericID("call", s.cancelCall)),
 		writeRoute(route("POST", "/v1/calls/{id}/rsvp", "Answer an X Calls invitation with ACCEPTED, DECLINED or TENTATIVE", writeOK, nil), callRSVPBody{}, 200, numericID("call", s.rsvpCall)),
 		writeRoute(route("PUT", "/v1/calls/{id}/reminder", "Set the account's reminder on X Calls event occurrences, 0 to 10080 minutes before the start", writeOK, nil), callReminderBody{}, 200, numericID("call", s.setCallReminder)),
 		writeRoute(route("PUT", "/v1/calls/{id}/metadata", "Replace the account's own color and hidden flag on X Calls event occurrences; an empty color and hidden false clear both", writeOK, nil), callMetadataBody{}, 200, numericID("call", s.setCallMetadata)),

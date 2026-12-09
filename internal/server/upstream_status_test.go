@@ -52,7 +52,7 @@ func TestFailAnswersAMissingUserAsNotFound(t *testing.T) {
 func TestFailAnswersARefusedSearchAsRateLimited(t *testing.T) {
 	refused := &xapi.UpstreamError{Op: "SearchTimeline", Status: http.StatusOK, Msg: "Internal server error", Refused: true}
 	rec := httptest.NewRecorder()
-	fail(rec, httptest.NewRequest(http.MethodGet, "/v1/search?q=example", nil), refused)
+	fail(rec, httptest.NewRequest(http.MethodGet, "/v1/tweets/search", nil), refused)
 	if rec.Code != http.StatusTooManyRequests {
 		t.Errorf("fail wrote %d, want 429", rec.Code)
 	}

@@ -3,17 +3,15 @@ package server
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
-	"x-rest-api/internal/openapi"
 	"x-rest-api/internal/xapi"
 )
 
-// defaultCallWindow is the span of a calendar read without ?to=.
+// defaultCallWindow is the span of a calendar read without to.
 const defaultCallWindow = 30 * 24 * time.Hour
 
 // Limits of X-Count on the people search: the X Calls app asks for 8, and
@@ -23,46 +21,41 @@ const (
 	maxCallPeople     = 50
 )
 
-// callWindowParams documents ?from= and ?to= on the calendar reads.
-var callWindowParams = []openapi.Param{
-	{Name: "from", In: "query", Type: "integer", Desc: "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute)."},
-	{Name: "to", In: "query", Type: "integer", Desc: "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days)."},
+// callWindowBody is the JSON body of the calendar searches; both fields are
+// optional.
+type callWindowBody struct {
+	From *int64 `json:"from" doc:"Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute)."`
+	To   *int64 `json:"to" doc:"End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days)."`
 }
 
-// callPeopleParams documents the people search.
-var callPeopleParams = []openapi.Param{
-	{Name: "q", In: "query", Type: "string", Required: true, Desc: "Text to search names and handles for."},
+// callPeopleBody is the JSON body of POST /v1/calls/people/search.
+type callPeopleBody struct {
+	Q string `json:"q" doc:"Text to search names and handles for (required)."`
 }
 
-// unixMinute reads a query value that must be unix seconds on a whole minute,
+// checkMinute refuses a time that is not unix seconds on a whole minute,
 // because x.com keeps calendar times in minutes.
-func unixMinute(name, raw string) (int64, error) {
-	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < 0 || n%60 != 0 {
-		return 0, errors.New(name + " must be unix seconds, a non-negative multiple of 60")
+func checkMinute(name string, n int64) error {
+	if n < 0 || n%60 != 0 {
+		return errors.New(name + " must be unix seconds, a non-negative multiple of 60")
 	}
-	return n, nil
+	return nil
 }
 
-// callWindow reads ?from= and ?to=. x.com answers a window whose end is not
-// after its start with an empty list and no error (measured), so that is a 400.
-func callWindow(r *http.Request, now time.Time) (int64, int64, error) {
-	q := r.URL.Query()
+// window resolves the calendar window. x.com answers a window whose end is not
+// after its start with an empty list and no error (measured), so that is an
+// error here.
+func (b callWindowBody) window(now time.Time) (int64, int64, error) {
 	from := now.Unix() / 60 * 60
-	if raw := q.Get("from"); raw != "" {
-		v, err := unixMinute("from", raw)
-		if err != nil {
-			return 0, 0, err
-		}
-		from = v
+	if b.From != nil {
+		from = *b.From
 	}
 	to := from + int64(defaultCallWindow/time.Second)
-	if raw := q.Get("to"); raw != "" {
-		v, err := unixMinute("to", raw)
-		if err != nil {
-			return 0, 0, err
-		}
-		to = v
+	if b.To != nil {
+		to = *b.To
+	}
+	if err := errors.Join(checkMinute("from", from), checkMinute("to", to)); err != nil {
+		return 0, 0, err
 	}
 	if to <= from {
 		return 0, 0, errors.New("to must be after from")
@@ -70,14 +63,17 @@ func callWindow(r *http.Request, now time.Time) (int64, int64, error) {
 	return from, to, nil
 }
 
-// callPeopleQuery reads ?q= and X-Count (checked by the route's negotiation
-// against callPeopleCount) for the people search.
-func callPeopleQuery(r *http.Request) (string, int, error) {
-	text := strings.TrimSpace(r.URL.Query().Get("q"))
-	if text == "" {
-		return "", 0, errors.New("missing required parameter q")
+// readCallWindow reads a callWindowBody and answers 400 for a bad window.
+func readCallWindow(w http.ResponseWriter, r *http.Request) (int64, int64, bool) {
+	var b callWindowBody
+	if !readQuery(w, r, &b) {
+		return 0, 0, false
 	}
-	return text, countParam(r), nil
+	from, to, err := b.window(time.Now())
+	if refuse(w, err) {
+		return 0, 0, false
+	}
+	return from, to, true
 }
 
 // asList adapts a typed list result with no cursor into the readFn shape.
@@ -87,9 +83,8 @@ func asList[T any](items []T, err error) (any, string, error) {
 
 // getCalls serves the account's X Calls calendar.
 func (s *Server) getCalls(w http.ResponseWriter, r *http.Request) {
-	from, to, err := callWindow(r, time.Now())
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	from, to, ok := readCallWindow(w, r)
+	if !ok {
 		return
 	}
 	s.serveRead(w, r, true, "scheduledCallsApiList", func(c *xapi.XClient) (any, string, error) {
@@ -102,9 +97,8 @@ func (s *Server) getCalls(w http.ResponseWriter, r *http.Request) {
 
 // userCalls serves the busy times another account's calendar shows the account.
 func (s *Server) userCalls(w http.ResponseWriter, r *http.Request) {
-	from, to, err := callWindow(r, time.Now())
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	from, to, ok := readCallWindow(w, r)
+	if !ok {
 		return
 	}
 	handle := chi.URLParam(r, "handle")
@@ -125,11 +119,16 @@ func (s *Server) userCalls(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// callPeople serves the X Calls invite search.
+// callPeople serves the X Calls invite search. X-Count is checked by the
+// route's negotiation against callPeopleCount.
 func (s *Server) callPeople(w http.ResponseWriter, r *http.Request) {
-	text, count, err := callPeopleQuery(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	var b callPeopleBody
+	if !readQuery(w, r, &b) {
+		return
+	}
+	text, count := strings.TrimSpace(b.Q), countParam(r)
+	if text == "" {
+		writeError(w, http.StatusBadRequest, "q is required")
 		return
 	}
 	const op = "scheduledCallsApiSearchPeople"

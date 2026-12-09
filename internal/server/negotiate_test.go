@@ -127,7 +127,7 @@ func TestRouteRefusesBadCount(t *testing.T) {
 // for it.
 func TestCSVReadSendsNextCursor(t *testing.T) {
 	rec := &opRecorder{t: t, body: communityPostsBody("communities_latest_posts_search_page")}
-	w, _ := serveV1(t, rec, http.MethodGet, "/v1/search/community-posts", "/v1/search/community-posts?q=golang",
+	w, _ := serveRead(t, rec, []string{communityPostSearch}, communityPostSearch, `{"q":"golang"}`,
 		"Accept", mediaCSV, "X-Count", "1")
 	if w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get("Content-Type"), mediaCSV) {
 		t.Fatalf("status %d content-type %q body %s; want 200 text/csv", w.Code, w.Header().Get("Content-Type"), w.Body.String())

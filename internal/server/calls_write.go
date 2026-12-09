@@ -9,7 +9,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"x-rest-api/internal/openapi"
 	"x-rest-api/internal/xapi"
 )
 
@@ -18,11 +17,11 @@ const (
 	maxCallBodyBytes   = 64 << 10 // bounds an X Calls write body
 )
 
-// callCancelParams documents the query of DELETE /v1/calls/{id}.
-var callCancelParams = []openapi.Param{
-	{Name: "scope", In: "query", Type: "string", Required: true, Desc: "THIS, THIS_AND_FOLLOWING or ALL."},
-	{Name: "occurrence_start", In: "query", Type: "integer", Desc: "The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL."},
-	{Name: "notify_by_email", In: "query", Type: "boolean", Desc: "true or false: whether x.com emails the guests; absent leaves the choice to x.com."},
+// callCancelBody is the JSON body of POST /v1/calls/{id}/cancellations.
+type callCancelBody struct {
+	Scope           string `json:"scope" doc:"THIS, THIS_AND_FOLLOWING or ALL (required)."`
+	OccurrenceStart *int64 `json:"occurrence_start" doc:"The occurrence's occurrence_start from a calendar read (unix seconds); required unless scope is ALL."`
+	NotifyByEmail   *bool  `json:"notify_by_email" doc:"Whether x.com emails the guests; left out, x.com chooses."`
 }
 
 // callCreateBody is the JSON body of POST /v1/calls. Times are unix seconds on
@@ -252,40 +251,19 @@ func (s *Server) updateCall(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// cancelCall cancels an event's occurrences; the target comes from the query.
+// cancelCall cancels the event occurrences the body names.
 func (s *Server) cancelCall(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	var occ *int64
-	if raw := q.Get("occurrence_start"); raw != "" {
-		v, err := unixMinute("occurrence_start", raw)
-		if refuse(w, err) {
-			return
-		}
-		occ = &v
-	}
-	t, err := callTarget(chi.URLParam(r, "id"), q.Get("scope"), occ)
-	if refuse(w, err) {
+	var b callCancelBody
+	if !readCallBody(w, r, &b) {
 		return
 	}
-	notify, err := optBoolParam(q.Get("notify_by_email"))
+	t, err := callTarget(chi.URLParam(r, "id"), b.Scope, b.OccurrenceStart)
 	if refuse(w, err) {
 		return
 	}
 	s.callWrite(w, r, "scheduledCallsApiCancel", http.StatusOK, func(c *xapi.XClient) (any, error) {
-		return done("cancelled"), c.CancelCall(t, notify)
+		return done("cancelled"), c.CancelCall(t, b.NotifyByEmail)
 	})
-}
-
-// optBoolParam reads true or false; an empty value is nil.
-func optBoolParam(raw string) (*bool, error) {
-	switch raw {
-	case "":
-		return nil, nil
-	case "true", "false":
-		v := raw == "true"
-		return &v, nil
-	}
-	return nil, errors.New("notify_by_email must be true or false")
 }
 
 // rsvpCall answers an invitation.
