@@ -2122,6 +2122,49 @@
 		},
 		"features": {}
 	},
+	"createBookmarkFolder": {
+		"queryId": "6Xxqpq8TM_CREYiuof_h5w",
+		"method": "POST",
+		"variables": {
+			"name": ""
+		},
+		"features": {}
+	},
+	"EditBookmarkFolder": {
+		"queryId": "a6kPp1cS1Dgbsjhapz1PNw",
+		"method": "POST",
+		"variables": {
+			"bookmark_collection_id": "",
+			"name": ""
+		},
+		"features": {}
+	},
+	"DeleteBookmarkFolder": {
+		"queryId": "2UTTsO-6zs93XqlEUZPsSg",
+		"method": "POST",
+		"variables": {
+			"bookmark_collection_id": ""
+		},
+		"features": {}
+	},
+	"bookmarkTweetToFolder": {
+		"queryId": "4KHZvvNbHNf07bsgnL9gWA",
+		"method": "POST",
+		"variables": {
+			"bookmark_collection_id": "",
+			"tweet_id": ""
+		},
+		"features": {}
+	},
+	"RemoveTweetFromBookmarkFolder": {
+		"queryId": "2Qbj9XZvtUvyJB4gFwWfaA",
+		"method": "POST",
+		"variables": {
+			"bookmark_collection_id": "",
+			"tweet_id": ""
+		},
+		"features": {}
+	},
 	"PinTweet": {
 		"queryId": "VIHsNu89pK-kW35JpHq7Xw",
 		"method": "POST",

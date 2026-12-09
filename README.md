@@ -254,6 +254,11 @@ specific account):
 | `DELETE /v1/tweets/{id}/retweet`          | none                                                                             | remove a repost                                                   |
 | `POST /v1/tweets/{id}/bookmark`           | none                                                                             | bookmark a tweet                                                  |
 | `DELETE /v1/tweets/{id}/bookmark`         | none                                                                             | remove a bookmark                                                 |
+| `POST /v1/bookmarks/folders`              | `{"name": "..."}`                                                                | create a bookmark folder (X Premium; 403 for an account without folders); `name` is trimmed, at most 25 UTF-16 code units and not blank |
+| `PATCH /v1/bookmarks/folders/{id}`        | `{"name": "..."}`                                                                | rename a bookmark folder; `name` follows the rules above          |
+| `DELETE /v1/bookmarks/folders/{id}`       | none                                                                             | delete a bookmark folder; its tweets stay bookmarked              |
+| `POST /v1/bookmarks/folders/{id}/tweets/{tweetId}` | none                                                                    | put a tweet in a bookmark folder                                  |
+| `DELETE /v1/bookmarks/folders/{id}/tweets/{tweetId}` | none                                                                  | take a tweet out of a bookmark folder                             |
 | `POST /v1/tweets/{id}/pin`                | none                                                                             | pin one of your tweets to your profile                            |
 | `DELETE /v1/tweets/{id}/pin`              | none                                                                             | unpin a tweet from your profile                                   |
 | `POST /v1/tweets/{id}/hide`               | none                                                                             | hide a reply (you must be the conversation author)               |

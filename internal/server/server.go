@@ -400,6 +400,11 @@ func (s *Server) v1Routes() []apiRoute {
 			rawCursorDoc,
 		}), s.bookmarkFolders),
 		list("/v1/bookmarks/folders/{id}", "Tweets in a bookmark folder (account-scoped)", s.bookmarkFolderTweets),
+		writeRoute(route("POST", "/v1/bookmarks/folders", "Create a bookmark folder (X Premium; 403 for an account without folders). name is trimmed, at most 25 UTF-16 code units and not blank", xapi.BookmarkFolder{}, nil), folderNameBody{}, 201, s.createBookmarkFolder),
+		writeRoute(route("PATCH", "/v1/bookmarks/folders/{id}", "Rename a bookmark folder; name follows the rules of POST /v1/bookmarks/folders", xapi.BookmarkFolder{}, nil), folderNameBody{}, 200, numericID("bookmark folder", s.editBookmarkFolder)),
+		writeRoute(route("DELETE", "/v1/bookmarks/folders/{id}", "Delete a bookmark folder; its tweets stay bookmarked", writeOK, nil), nil, 200, numericID("bookmark folder", s.deleteBookmarkFolder)),
+		writeRoute(route("POST", "/v1/bookmarks/folders/{id}/tweets/{tweetId}", "Put a tweet in a bookmark folder", writeOK, nil), nil, 200, numericID("bookmark folder", s.addTweetToBookmarkFolder)),
+		writeRoute(route("DELETE", "/v1/bookmarks/folders/{id}/tweets/{tweetId}", "Take a tweet out of a bookmark folder", writeOK, nil), nil, 200, numericID("bookmark folder", s.removeTweetFromBookmarkFolder)),
 		list("/v1/bookmarks", "Bookmarks (account-scoped)", s.bookmarks),
 		with(route("GET", "/v1/home", "Home feed (account-scoped)", tweets, []openapi.Param{
 			countDoc,

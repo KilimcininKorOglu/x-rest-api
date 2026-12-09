@@ -295,6 +295,101 @@ func (s *Server) deleteBookmark(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "DeleteBookmark", "unbookmarked", (*xapi.XClient).DeleteBookmark)
 }
 
+// folderNameBody is the JSON body for POST /v1/bookmarks/folders and
+// PATCH /v1/bookmarks/folders/{id}.
+type folderNameBody struct {
+	Name string `json:"name"` // trimmed; at most 25 UTF-16 code units, not blank
+}
+
+// readFolderName decodes the body and checks the folder name before any
+// account is used. It writes the 400 itself and reports whether to go on.
+func readFolderName(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var body folderNameBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return "", false
+	}
+	name, err := xapi.FolderName(body.Name)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return "", false
+	}
+	return name, true
+}
+
+func (s *Server) createBookmarkFolder(w http.ResponseWriter, r *http.Request) {
+	name, ok := readFolderName(w, r)
+	if !ok {
+		return
+	}
+	s.folderWrite(w, r, "createBookmarkFolder", http.StatusCreated, func(c *xapi.XClient) (*xapi.BookmarkFolder, error) {
+		return c.CreateBookmarkFolder(name)
+	})
+}
+
+func (s *Server) editBookmarkFolder(w http.ResponseWriter, r *http.Request) {
+	name, ok := readFolderName(w, r)
+	if !ok {
+		return
+	}
+	id := chi.URLParam(r, "id")
+	s.folderWrite(w, r, "EditBookmarkFolder", http.StatusOK, func(c *xapi.XClient) (*xapi.BookmarkFolder, error) {
+		return c.EditBookmarkFolder(id, name)
+	})
+}
+
+// folderWrite runs a folder write that returns the folder, with the write gate,
+// per-op observe and upstream-error handling of every write.
+func (s *Server) folderWrite(w http.ResponseWriter, r *http.Request, op string, status int, act func(*xapi.XClient) (*xapi.BookmarkFolder, error)) {
+	acct, ok := s.writeGuard(w, r, op)
+	if !ok {
+		return
+	}
+	cli := s.clientFor(acct)
+	f, err := act(cli)
+	s.pool.Observe(acct.ID, op, cli.RateLimit())
+	if err != nil {
+		s.failWrite(w, r, acct.ID, op, err)
+		return
+	}
+	writeJSON(w, status, map[string]any{"data": f})
+}
+
+func (s *Server) deleteBookmarkFolder(w http.ResponseWriter, r *http.Request) {
+	s.actWrite(w, r, "DeleteBookmarkFolder", "deleted", (*xapi.XClient).DeleteBookmarkFolder)
+}
+
+func (s *Server) addTweetToBookmarkFolder(w http.ResponseWriter, r *http.Request) {
+	s.folderTweetWrite(w, r, "bookmarkTweetToFolder", "added", (*xapi.XClient).AddTweetToBookmarkFolder)
+}
+
+func (s *Server) removeTweetFromBookmarkFolder(w http.ResponseWriter, r *http.Request) {
+	s.folderTweetWrite(w, r, "RemoveTweetFromBookmarkFolder", "removed", (*xapi.XClient).RemoveTweetFromBookmarkFolder)
+}
+
+// folderTweetWrite moves the {tweetId} tweet into or out of the {id} folder.
+// numericID checks the folder id; the tweet id is checked here, both before
+// any account is used.
+func (s *Server) folderTweetWrite(w http.ResponseWriter, r *http.Request, op, status string, act func(*xapi.XClient, string, string) error) {
+	tid := chi.URLParam(r, "tweetId")
+	if !validID(tid) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("tweet id must be a numeric id; %q is not one", tid))
+		return
+	}
+	acct, ok := s.writeGuard(w, r, op)
+	if !ok {
+		return
+	}
+	cli := s.clientFor(acct)
+	err := act(cli, chi.URLParam(r, "id"), tid)
+	s.pool.Observe(acct.ID, op, cli.RateLimit())
+	if err != nil {
+		s.failWrite(w, r, acct.ID, op, err)
+		return
+	}
+	writeData(w, map[string]string{"status": status})
+}
+
 func (s *Server) pinTweet(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "PinTweet", "pinned", (*xapi.XClient).PinTweet)
 }
