@@ -1108,6 +1108,7 @@
             "type": "string"
           },
           "height": {
+            "nullable": true,
             "type": "integer"
           },
           "html": {
@@ -1129,6 +1130,7 @@
             "type": "string"
           },
           "width": {
+            "nullable": true,
             "type": "integer"
           }
         },
@@ -1758,9 +1760,11 @@
             "type": "array"
           },
           "return_citations": {
+            "nullable": true,
             "type": "boolean"
           },
           "return_search_results": {
+            "nullable": true,
             "type": "boolean"
           }
         },
@@ -1845,12 +1849,15 @@
       "updateListBody": {
         "properties": {
           "description": {
+            "nullable": true,
             "type": "string"
           },
           "is_private": {
+            "nullable": true,
             "type": "boolean"
           },
           "name": {
+            "nullable": true,
             "type": "string"
           }
         },
@@ -1859,15 +1866,19 @@
       "updateProfileBody": {
         "properties": {
           "description": {
+            "nullable": true,
             "type": "string"
           },
           "location": {
+            "nullable": true,
             "type": "string"
           },
           "name": {
+            "nullable": true,
             "type": "string"
           },
           "url": {
+            "nullable": true,
             "type": "string"
           }
         },

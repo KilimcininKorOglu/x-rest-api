@@ -71,9 +71,37 @@ func (reg *registry) structSchema(t reflect.Type) map[string]any {
 		if !ok {
 			continue // json:"-"
 		}
-		props[name] = reg.schemaFor(f.Type)
+		node := reg.schemaFor(f.Type)
+		if writesNull(f) {
+			markNullable(node)
+		}
+		props[name] = node
 	}
 	return map[string]any{"type": "object", "properties": props}
+}
+
+// writesNull reports whether encoding/json writes null for the field's zero
+// value: a pointer field with neither omitempty nor omitzero in its tag.
+func writesNull(f reflect.StructField) bool {
+	if f.Type.Kind() != reflect.Pointer {
+		return false
+	}
+	_, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+	for opt := range strings.SplitSeq(opts, ",") {
+		if opt == "omitempty" || opt == "omitzero" {
+			return false
+		}
+	}
+	return true
+}
+
+// markNullable sets nullable on a node that names its own type. OpenAPI 3.0.3
+// applies nullable only next to type in the same Schema Object, and ignores any
+// field beside a $ref, so a $ref node is left as it is.
+func markNullable(node map[string]any) {
+	if _, typed := node["type"]; typed {
+		node["nullable"] = true
+	}
 }
 
 // scalarSchema maps a primitive kind to its OpenAPI type.
