@@ -1,0 +1,114 @@
+package server
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	fhttp "github.com/bogdanfinn/fhttp"
+	tls_client "github.com/bogdanfinn/tls-client"
+
+	"x-rest-api/internal/store"
+)
+
+// viewerReply is a Viewer reply that names the synthetic account alice.
+const viewerReply = `{"data":{"viewer":{"user_results":{"result":{"__typename":"User","rest_id":"1","core":{"screen_name":"alice","name":"Alice"}}}}}}`
+
+// probeFake answers the Viewer GraphQL read with viewerReply and the
+// verify_credentials read with status and creds.
+type probeFake struct {
+	tls_client.HttpClient
+	status int
+	creds  string
+}
+
+func (f *probeFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
+	status, body := http.StatusOK, viewerReply
+	if strings.HasSuffix(req.URL.Path, "/account/verify_credentials.json") {
+		status, body = f.status, f.creds
+	}
+	return &fhttp.Response{StatusCode: status, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+
+// probeResultOf is what one ProbeAccount call answered and left in the store.
+type probeResultOf struct {
+	handle   string
+	disabled bool
+	err      error
+	acct     store.Account
+}
+
+// probeAccount runs ProbeAccount for the only account of a server whose x.com
+// is fake, and returns its answer and the account afterwards.
+func probeAccount(t *testing.T, fake *probeFake) probeResultOf {
+	t.Helper()
+	s := statusServer(t, fake)
+	var r probeResultOf
+	r.handle, r.disabled, r.err = s.ProbeAccount(1)
+	accts, err := s.store.ListAccounts()
+	if err != nil {
+		t.Fatalf("list accounts: %v", err)
+	}
+	if len(accts) != 1 {
+		t.Fatalf("accounts = %d, want 1", len(accts))
+	}
+	r.acct = accts[0]
+	return r
+}
+
+// TestProbeDisablesSuspendedAccount checks the account test reads x.com's
+// suspended flag: cookies that sign in but belong to a suspended account turn
+// the account off with a reason naming the suspension.
+func TestProbeDisablesSuspendedAccount(t *testing.T) {
+	r := probeAccount(t, &probeFake{status: http.StatusOK, creds: `{"screen_name":"alice","suspended":true}`})
+	if !errors.Is(r.err, errSuspended) || !r.disabled || r.handle != "" {
+		t.Errorf("ProbeAccount = %q, %v, %v; want \"\", true, errSuspended", r.handle, r.disabled, r.err)
+	}
+	if r.acct.Enabled || !strings.HasPrefix(r.acct.ErrorMsg, "suspended by x.com") {
+		t.Errorf("account %+v; want disabled with a reason starting \"suspended by x.com\"", r.acct)
+	}
+}
+
+// TestProbeKeepsActiveAccount checks an account x.com does not mark suspended
+// passes the test and stays enabled.
+func TestProbeKeepsActiveAccount(t *testing.T) {
+	r := probeAccount(t, &probeFake{status: http.StatusOK, creds: `{"screen_name":"alice","suspended":false}`})
+	if r.err != nil || r.disabled || r.handle != "alice" {
+		t.Errorf("ProbeAccount = %q, %v, %v; want \"alice\", false, nil", r.handle, r.disabled, r.err)
+	}
+	if !r.acct.Enabled || r.acct.ErrorMsg != "" {
+		t.Errorf("account %+v; want enabled with no reason", r.acct)
+	}
+}
+
+// TestProbeSuspensionCodeDisables checks a suspension check x.com refuses with
+// code 64 disables the account through the ban rule.
+func TestProbeSuspensionCodeDisables(t *testing.T) {
+	r := probeAccount(t, &probeFake{status: http.StatusForbidden, creds: suspendedReply})
+	if r.err == nil || !r.disabled {
+		t.Errorf("ProbeAccount disabled=%v err=%v; want disabled with the upstream error", r.disabled, r.err)
+	}
+	if r.acct.Enabled || !strings.HasPrefix(r.acct.ErrorMsg, "suspended by x.com") {
+		t.Errorf("account %+v; want disabled with a reason starting \"suspended by x.com\"", r.acct)
+	}
+}
+
+// TestProbeLeavesAccountOnUnreadableCheck checks a suspension check that fails
+// for another reason (a reply without the flag, a server error) fails the test
+// but leaves the account as it was.
+func TestProbeLeavesAccountOnUnreadableCheck(t *testing.T) {
+	for _, f := range []*probeFake{
+		{status: http.StatusOK, creds: `{"screen_name":"alice"}`},
+		{status: http.StatusInternalServerError, creds: `{"errors":[{"code":131,"message":"Internal error"}]}`},
+	} {
+		r := probeAccount(t, f)
+		if r.err == nil || r.disabled {
+			t.Errorf("status %d %s: disabled=%v err=%v; want an error and no disable", f.status, f.creds, r.disabled, r.err)
+		}
+		if !r.acct.Enabled || r.acct.ErrorMsg != "" {
+			t.Errorf("status %d %s: account %+v; want it left enabled with no reason", f.status, f.creds, r.acct)
+		}
+	}
+}

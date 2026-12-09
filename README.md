@@ -57,7 +57,9 @@ Then open `http://localhost:8430/admin`:
   (error code 32/326, or 88 with budget left, or 403 "OK"), the account is turned
   off (`enabled=0`) with the reason shown in `/admin`; re-enable it after fixing
   the cookies. A suspended account (error code 64) is turned off the same way,
-  with a reason that starts with "suspended by x.com". A stale-features error
+  with a reason that starts with "suspended by x.com". The account test in
+  `/admin` also reads x.com's suspended flag (`account/verify_credentials.json`),
+  so a suspended account is caught before a request fails. A stale-features error
   (code 336) triggers a queryId refresh.
 - **Daily cap.** A per-account request cap (`daily_request_limit` in Settings,
   0 = unlimited) benches an account for the rest of the UTC day once it serves

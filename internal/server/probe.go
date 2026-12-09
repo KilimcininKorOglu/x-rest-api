@@ -6,6 +6,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 
 	"x-rest-api/internal/xapi"
 )
@@ -15,14 +16,22 @@ import (
 // read works.
 const probeOp = "Viewer"
 
+// suspensionOp is the op name the probe's suspension read is observed under.
+const suspensionOp = "VerifyCredentials"
+
 // errNoHandle reports cookies that authenticate but name no handle. The label
 // is the handle, so an account cannot be stored without one.
 var errNoHandle = errors.New("the cookies authenticate but report no handle")
 
+// errSuspended reports cookies that authenticate for an account x.com suspended.
+var errSuspended = errors.New("x.com reports the account suspended")
+
 // ProbeAccount checks whether one account's cookies still authenticate. It
 // returns the handle the cookies identify, and whether the probe disabled the
 // account. A real auth failure disables it through the same path a failed live
-// read uses; a transient error or a rate limit leaves it enabled.
+// read uses; a transient error or a rate limit leaves it enabled. Cookies that
+// sign in still fail the test when verify_credentials reports the account
+// suspended, and that also disables it.
 func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	acct, err := s.store.GetAccount(id)
 	if err != nil {
@@ -30,17 +39,37 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	}
 	cli := xapi.NewClientFor(s.sess, toXAPI(acct))
 	u, err := cli.Me()
+	if disabled, err := s.probeResult(acct.ID, probeOp, cli, err); err != nil {
+		return "", disabled, err
+	}
+	suspended, err := cli.Suspended()
+	if disabled, err := s.probeResult(acct.ID, suspensionOp, cli, err); err != nil {
+		return "", disabled, err
+	}
+	if suspended {
+		if err := s.store.DisableAccount(acct.ID, suspendedPrefix+"verify_credentials reports the account suspended"); err != nil {
+			return "", false, fmt.Errorf("disable suspended account: %w", err)
+		}
+		return "", true, errSuspended
+	}
+	s.markAccountUsed(acct.ID)
+	return u.ScreenName, false, nil
+}
+
+// probeResult records the rate limit of one probe call and turns its error into
+// the probe's answer: a real auth failure or a suspension code disables the
+// account through the same rule a failed live read uses.
+func (s *Server) probeResult(id int64, op string, cli *xapi.XClient, err error) (bool, error) {
 	rl := cli.RateLimit()
-	s.pool.Observe(acct.ID, probeOp, rl)
+	s.pool.Observe(id, op, rl)
 	if err == nil {
-		s.markAccountUsed(acct.ID)
-		return u.ScreenName, false, nil
+		return false, nil
 	}
 	if up := asUpstream(err); up != nil && isBanned(up, rl) {
-		s.disableBanned(acct.ID, up)
-		return "", true, err
+		s.disableBanned(id, up)
+		return true, err
 	}
-	return "", false, err
+	return false, err
 }
 
 // VerifyCookies resolves the handle a cookie pair belongs to, without touching
