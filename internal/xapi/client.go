@@ -1034,7 +1034,7 @@ func (c *XClient) ResolveUID(handleOrID string) (string, error) {
 }
 
 // CallRaw runs one op with the given variables (plus count) and returns the raw
-// decoded GQL response, for the ?raw=true passthrough path. A non-empty cursor
+// decoded GQL response, for the raw media type passthrough path. A non-empty cursor
 // pages forward. It does not parse or paginate.
 func (c *XClient) CallRaw(op string, vars map[string]any, cursor string, count int) (map[string]any, error) {
 	v := map[string]any{}

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -39,7 +40,7 @@ const storyRouteBody = `{"data":{"story_topic":{"id":"U3Rvcnk=","stories":{"item
 // serveAITrends sends url to the trend route rows of v1Routes and returns the
 // reply and the server. It sends no X-Account: the read rotates, and only a
 // rotating read locks an account on an upstream 404.
-func serveAITrends(t *testing.T, rec *opRecorder, target string) (*httptest.ResponseRecorder, *Server) {
+func serveAITrends(t *testing.T, rec *opRecorder, target string, hdr ...string) (*httptest.ResponseRecorder, *Server) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -50,7 +51,7 @@ func serveAITrends(t *testing.T, rec *opRecorder, target string) (*httptest.Resp
 		}
 	}
 	w := httptest.NewRecorder()
-	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, target, nil))
+	router.ServeHTTP(w, apiReq(http.MethodGet, target, hdr...))
 	return w, s
 }
 
@@ -86,7 +87,7 @@ func TestAITrendRouteUnknownID(t *testing.T) {
 	}
 	assertAccountUntouched(t, s)
 	assertNoLocks(t, s, "/v1/trends/ai/7")
-	if w, _ := serveAITrends(t, rec, "/v1/trends/ai/7?raw=true"); w.Code != http.StatusOK {
+	if w, _ := serveAITrends(t, rec, "/v1/trends/ai/7", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -173,12 +174,12 @@ func TestAITrendPostsUnknownID(t *testing.T) {
 	}
 }
 
-// TestAITrendPostsRaw checks raw=true answers with x.com's timeline reply for
-// the tab's timeline id.
+// TestAITrendPostsRaw checks the raw media type answers with x.com's timeline
+// reply for the tab's timeline id.
 func TestAITrendPostsRaw(t *testing.T) {
 	rec := &opRecorder{t: t, byOp: map[string]string{"AiTrendByRestId": aiTrendBody, "GenericTimelineById": postsOnlyBody}}
-	target := "/v1/trends/ai/12/posts?tab=latest&raw=true"
-	w, _ := serveAITrends(t, rec, target)
+	target := "/v1/trends/ai/12/posts?tab=latest"
+	w, _ := serveAITrends(t, rec, target, "Accept", mediaRaw)
 	checkRawReply(t, target, w, rec, "GenericTimelineById", map[string]any{"timelineId": "TGF0ZXN0"})
 }
 
@@ -187,17 +188,17 @@ func TestAITrendPostsRaw(t *testing.T) {
 // The topic is sent as given, so a name with quotes or & stays one value.
 func TestStoriesRoute(t *testing.T) {
 	cases := []struct {
-		query, topic string
-		limit        float64
+		query, count, topic string
+		limit               float64
 	}{
-		{"", "Top Stories", 40},
-		{"?topic=News&count=250", "News", 250},
-		{"?topic=" + url.QueryEscape(`a"b&c`) + "&count=1", `a"b&c`, 1},
+		{"", "", "Top Stories", 40},
+		{"?topic=News", "250", "News", 250},
+		{"?topic=" + url.QueryEscape(`a"b&c`), "1", `a"b&c`, 1},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: storyRouteBody}
 		target := "/v1/trends/stories" + tc.query
-		w, _ := serveAITrends(t, rec, target)
+		w, _ := serveAITrends(t, rec, target, "X-Count", tc.count)
 		if len(rec.ops) != 1 || rec.ops[0] != "useStoryTopicQuery" || rec.vars[0]["rest_id"] != tc.topic || rec.vars[0]["limit"] != tc.limit {
 			t.Errorf("%s: ops %v vars %v; want useStoryTopicQuery with rest_id %q and limit %v", target, rec.ops, rec.vars, tc.topic, tc.limit)
 		}
@@ -210,15 +211,15 @@ func TestStoriesRoute(t *testing.T) {
 	}
 }
 
-// TestStoriesRefuseBadCount checks a count outside 1 to 250, or not a whole
-// number, is a 400 with no upstream call.
+// TestStoriesRefuseBadCount checks an X-Count outside 1 to 250, or not a whole
+// number, is a 400 that names the maximum, with no upstream call.
 func TestStoriesRefuseBadCount(t *testing.T) {
-	for _, count := range []string{"0", "-1", "251", "1000000000000", "abc", "1.5", "%201"} {
+	for _, count := range []string{"0", "-1", "251", "1000000000000", "abc", "1.5", "1 2"} {
 		rec := &opRecorder{t: t, body: storyRouteBody}
-		target := "/v1/trends/stories?count=" + count
-		w, s := serveAITrends(t, rec, target)
-		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-			t.Errorf("%s: status %d ops %v; want 400 and no upstream call", target, w.Code, rec.ops)
+		target := "/v1/trends/stories"
+		w, s := serveAITrends(t, rec, target, "X-Count", count)
+		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 || !strings.Contains(w.Body.String(), "250") {
+			t.Errorf("X-Count %q: status %d body %s ops %v; want 400 naming 250 and no upstream call", count, w.Code, w.Body.String(), rec.ops)
 		}
 		assertNoLocks(t, s, target)
 	}

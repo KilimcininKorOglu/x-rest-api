@@ -16,11 +16,11 @@ func TestCommunityReadsRefuseBadID(t *testing.T) {
 	bad := []string{"abc", "12a", "-5", "%2B12", "%00", "9223372036854775808"}
 	for _, sub := range communityReads {
 		for _, id := range bad {
-			for _, suffix := range []string{"", "?raw=true"} {
+			for _, accept := range []string{mediaJSON, mediaRaw} {
 				rec := &opRecorder{t: t, body: `{"data":{}}`}
-				url := "/v1/communities/" + id + sub + suffix
-				if w := serveIDReads(t, rec, "/v1/communities/{id}", url); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-					t.Errorf("%s: status %d ops %v; want 400 and no x.com call", url, w.Code, rec.ops)
+				url := "/v1/communities/" + id + sub
+				if w := serveIDReads(t, rec, "/v1/communities/{id}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+					t.Errorf("%s (%s): status %d ops %v; want 400 and no x.com call", url, accept, w.Code, rec.ops)
 				}
 			}
 		}

@@ -21,7 +21,7 @@ const unknownTopicBody = `{"data":{"topic":{"following":false,"id":"VG9waWM6MQ==
 	`"not_interested":false,"topic_id":""}}}`
 
 // serveTopic sends url to the /v1/topics/{id} handler taken from v1Routes.
-func serveTopic(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
+func serveTopic(t *testing.T, rec *opRecorder, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -30,7 +30,7 @@ func serveTopic(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRec
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -67,7 +67,7 @@ func TestTopicRouteUnknownID(t *testing.T) {
 	if w := serveTopic(t, rec, "/v1/topics/1"); w.Code != http.StatusNotFound {
 		t.Errorf("parsed: status %d body %s; want 404", w.Code, w.Body.String())
 	}
-	if w := serveTopic(t, rec, "/v1/topics/1?raw=true"); w.Code != http.StatusOK {
+	if w := serveTopic(t, rec, "/v1/topics/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -77,19 +77,20 @@ func TestTopicRouteUnknownID(t *testing.T) {
 func TestTopicRouteRefusesBadID(t *testing.T) {
 	bad := []string{"abc", "12a", "-12", "%2B12", "%00", "9223372036854775808", "99999999999999999999"}
 	for _, id := range bad {
-		for _, q := range []string{"", "?raw=true"} {
+		for _, accept := range []string{mediaJSON, mediaRaw} {
 			rec := &opRecorder{t: t, body: topicBody}
-			w := serveTopic(t, rec, "/v1/topics/"+id+q)
+			w := serveTopic(t, rec, "/v1/topics/"+id, "Accept", accept)
 			if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-				t.Errorf("id %q%s: status %d ops %v; want 400 and no upstream call", id, q, w.Code, rec.ops)
+				t.Errorf("id %q (%s): status %d ops %v; want 400 and no upstream call", id, accept, w.Code, rec.ops)
 			}
 		}
 	}
 }
 
-// TestTopicRouteRaw checks ?raw=true returns x.com's reply for the same op and id.
+// TestTopicRouteRaw checks the raw media type returns x.com's reply for the
+// same op and id.
 func TestTopicRouteRaw(t *testing.T) {
 	rec := &opRecorder{t: t, body: topicBody}
-	w := serveTopic(t, rec, "/v1/topics/12?raw=true")
+	w := serveTopic(t, rec, "/v1/topics/12", "Accept", mediaRaw)
 	checkRawReply(t, "/v1/topics/12", w, rec, "TopicByRestId", map[string]any{"topicId": "12"})
 }

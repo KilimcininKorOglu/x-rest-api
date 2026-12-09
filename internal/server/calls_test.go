@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,15 +11,20 @@ import (
 )
 
 // serveCalls sends one GET with alice pinned through a router that holds the
-// X Calls read routes, with rec standing in for x.com.
-func serveCalls(t *testing.T, rec *opRecorder, url string) (*Server, *httptest.ResponseRecorder) {
+// X Calls read rows of v1Routes, with rec standing in for x.com.
+func serveCalls(t *testing.T, rec *opRecorder, url string, hdr ...string) (*Server, *httptest.ResponseRecorder) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
-	router.Get("/v1/calls", s.getCalls)
-	router.Get("/v1/calls/people", s.callPeople)
-	router.Get("/v1/users/{handle}/calls", s.userCalls)
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	for _, rt := range s.v1Routes() {
+		switch rt.Path {
+		case "/v1/calls", "/v1/calls/people", "/v1/users/{handle}/calls":
+			if rt.Method == http.MethodGet {
+				router.Get(rt.Path, rt.Handler)
+			}
+		}
+	}
+	req := apiReq(http.MethodGet, url, hdr...)
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -40,15 +46,25 @@ func TestCallReadsRefuseBadQueries(t *testing.T) {
 		"/v1/users/alice/calls?from=60.5",
 		"/v1/calls/people",
 		"/v1/calls/people?q=%20%20",
-		"/v1/calls/people?q=al&count=0",
-		"/v1/calls/people?q=al&count=51",
-		"/v1/calls/people?q=al&count=eight",
 	}
 	for _, url := range urls {
 		rec := &opRecorder{t: t}
 		s, w := serveCalls(t, rec, url)
 		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
 			t.Errorf("%s: status %d after %d upstream calls; want 400 with none", url, w.Code, len(rec.ops))
+		}
+		checkAccountUntouched(t, s)
+	}
+}
+
+// TestCallPeopleRefusesBadCount checks an X-Count outside 1 to 50 on the
+// people search is a 400 naming 50, before any request to x.com.
+func TestCallPeopleRefusesBadCount(t *testing.T) {
+	for _, count := range []string{"0", "51", "eight", "-1", "1000000000"} {
+		rec := &opRecorder{t: t}
+		s, w := serveCalls(t, rec, "/v1/calls/people?q=al", "X-Count", count)
+		if w.Code != http.StatusBadRequest || len(rec.ops) != 0 || !strings.Contains(w.Body.String(), "50") {
+			t.Errorf("X-Count %q: status %d body %s after %d upstream calls; want 400 naming 50 with none", count, w.Code, w.Body.String(), len(rec.ops))
 		}
 		checkAccountUntouched(t, s)
 	}

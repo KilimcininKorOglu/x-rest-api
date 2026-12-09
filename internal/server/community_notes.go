@@ -91,7 +91,7 @@ func (s *Server) noteWrite(w http.ResponseWriter, r *http.Request, op string, st
 func (s *Server) communityNote(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "BirdwatchFetchOneNote", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchOneNote", map[string]any{"note_id": id}, "", 0)
 		}
 		n, err := c.CommunityNote(id)
@@ -107,7 +107,7 @@ func (s *Server) communityNote(w http.ResponseWriter, r *http.Request) {
 func (s *Server) noteContributor(w http.ResponseWriter, r *http.Request) {
 	alias := chi.URLParam(r, "alias")
 	s.serveRead(w, r, false, "BirdwatchFetchBirdwatchProfile", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchBirdwatchProfile", map[string]any{"alias": alias}, "", 0)
 		}
 		p, err := c.NoteContributor(alias)
@@ -122,7 +122,7 @@ func (s *Server) noteContributor(w http.ResponseWriter, r *http.Request) {
 func (s *Server) contributorNotes(w http.ResponseWriter, r *http.Request) {
 	alias := chi.URLParam(r, "alias")
 	s.serveRead(w, r, false, "BirdwatchFetchContributorNotesSlice", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchContributorNotesSlice", map[string]any{"alias": alias}, cursorParam(r), countParam(r))
 		}
 		return asRead(c.ContributorNotes(alias, countParam(r), cursorParam(r)))
@@ -132,7 +132,7 @@ func (s *Server) contributorNotes(w http.ResponseWriter, r *http.Request) {
 // notesTimeline returns the tweets on the Community Notes home page.
 func (s *Server) notesTimeline(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, false, "BirdwatchFetchGlobalTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchGlobalTimeline", map[string]any{}, "", 0)
 		}
 		t, err := c.NotesTimeline()
@@ -143,7 +143,7 @@ func (s *Server) notesTimeline(w http.ResponseWriter, r *http.Request) {
 // notesPublicData returns the links of the latest Community Notes data files.
 func (s *Server) notesPublicData(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, false, "BirdwatchFetchPublicData", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchPublicData", map[string]any{}, "", 0)
 		}
 		d, err := c.NotesPublicData()

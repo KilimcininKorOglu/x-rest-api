@@ -23,7 +23,7 @@ const postsOnlyBody = `{"data":{"user":{"result":{"timeline":{"timeline":{"instr
 
 // servePostsOnly sends url to the /v1/users/{handle}/posts-only handler taken
 // from v1Routes, so the test covers the route's own wiring.
-func servePostsOnly(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
+func servePostsOnly(t *testing.T, rec *opRecorder, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -32,7 +32,7 @@ func servePostsOnly(t *testing.T, rec *opRecorder, url string) *httptest.Respons
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -48,12 +48,12 @@ func TestPostsOnlyRoute(t *testing.T) {
 		liked any
 	}{
 		{"", nil},
-		{"&sort=popular", true},
-		{"&sort=POPULAR", true},
+		{"?sort=popular", true},
+		{"?sort=POPULAR", true},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: postsOnlyBody}
-		w := servePostsOnly(t, rec, "/v1/users/12/posts-only?count=1"+tc.query)
+		w := servePostsOnly(t, rec, "/v1/users/12/posts-only"+tc.query, "X-Count", "1")
 		checkPostsOnlyTweets(t, w)
 		if len(rec.ops) == 0 || rec.ops[0] != "UserOriginalsTimeline" {
 			t.Fatalf("query %q: ops %v; want UserOriginalsTimeline", tc.query, rec.ops)
@@ -95,11 +95,11 @@ func TestPostsOnlyRefusesUnknownSort(t *testing.T) {
 	}
 }
 
-// TestPostsOnlyRouteRaw checks ?raw=true returns x.com's reply for the same op,
-// user and order.
+// TestPostsOnlyRouteRaw checks the raw media type returns x.com's reply for the
+// same op, user and order.
 func TestPostsOnlyRouteRaw(t *testing.T) {
 	rec := &opRecorder{t: t}
 	url := "/v1/users/12/posts-only"
-	w := servePostsOnly(t, rec, url+"?raw=true&count=1&sort=popular")
+	w := servePostsOnly(t, rec, url+"?sort=popular", "Accept", mediaRaw, "X-Count", "1")
 	checkRawReply(t, url, w, rec, "UserOriginalsTimeline", map[string]any{"userId": "12", "sortByMostLiked": true})
 }

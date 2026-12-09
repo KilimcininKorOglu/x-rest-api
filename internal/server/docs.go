@@ -68,8 +68,11 @@ func docsAssetURL(name string) string {
 const v1Description = "The native x-rest-api surface over x.com. Every operation needs " +
 	"`Authorization: Bearer <key>`, a key created in the admin panel. A success wraps the " +
 	"payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads " +
-	"accept `?cursor=` and return `next_cursor`, `?raw=true` for the unparsed GraphQL reply, " +
-	"and `?format=csv`. Send `X-Account: <handle>` to pin a read to one account; " +
+	"take `X-Cursor` and `X-Count` request headers and return the next cursor in the " +
+	"`X-Next-Cursor` header (and `next_cursor` in JSON). `Accept` picks the reply form each " +
+	"operation lists: `application/json` (the default), `text/csv` for lists, " +
+	"`application/rss+xml` for tweet lists, `application/vnd.x-rest-api.raw+json` for the " +
+	"unparsed x.com reply; any other is a 406. Send `X-Account: <handle>` to pin a read to one account; " +
 	"account-scoped reads and every write need it or a key bound to an account."
 
 // v1Spec builds the /v1 OpenAPI document from the route table, labelled with

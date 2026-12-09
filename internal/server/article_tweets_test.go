@@ -24,7 +24,7 @@ const articleTweetsBody = `{"data":{"user":{"result":{"timeline":{"timeline":{"i
 
 // serveArticleTweets sends url to the /v1/users/{handle}/article-tweets handler
 // taken from v1Routes, so the test covers the route's own wiring.
-func serveArticleTweets(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
+func serveArticleTweets(t *testing.T, rec *opRecorder, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -33,7 +33,7 @@ func serveArticleTweets(t *testing.T, rec *opRecorder, url string) *httptest.Res
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -45,7 +45,7 @@ func serveArticleTweets(t *testing.T, rec *opRecorder, url string) *httptest.Res
 // tweets with the Article each one carries.
 func TestArticleTweetsRoute(t *testing.T) {
 	rec := &opRecorder{t: t, body: articleTweetsBody}
-	w := serveArticleTweets(t, rec, "/v1/users/12/article-tweets?count=1")
+	w := serveArticleTweets(t, rec, "/v1/users/12/article-tweets", "X-Count", "1")
 	checkArticleTweet(t, w)
 	// includePromotedContent is true because the x.com client's
 	// fetchUserArticlesTweets sends it so.
@@ -83,11 +83,11 @@ func checkArticleTweet(t *testing.T, w *httptest.ResponseRecorder) {
 	}
 }
 
-// TestArticleTweetsRouteRaw checks ?raw=true returns x.com's reply for the same
-// op and user.
+// TestArticleTweetsRouteRaw checks the raw media type returns x.com's reply for
+// the same op and user.
 func TestArticleTweetsRouteRaw(t *testing.T) {
 	rec := &opRecorder{t: t}
 	url := "/v1/users/12/article-tweets"
-	w := serveArticleTweets(t, rec, url+"?raw=true&count=1")
+	w := serveArticleTweets(t, rec, url, "Accept", mediaRaw, "X-Count", "1")
 	checkRawReply(t, url, w, rec, "UserArticlesTweets", map[string]any{"userId": "12"})
 }

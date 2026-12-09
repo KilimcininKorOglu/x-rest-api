@@ -50,30 +50,46 @@ func writeDataCursor(w http.ResponseWriter, data any, cursor string) {
 	writeJSON(w, http.StatusOK, body)
 }
 
-// writeResult writes a read payload as JSON, or as CSV when ?format=csv is set and
-// the payload is a list of records. CSV requests on a non-list payload (raw/single)
-// get a 400 rather than a silent JSON fallback.
+// writeResult writes a read payload in the media type the route's negotiation
+// picked from Accept: JSON (the default), CSV, RSS or x.com's raw reply. The next
+// cursor goes in the X-Next-Cursor header in every format, and in next_cursor in
+// JSON. A payload the picked format cannot carry is a 406; the route table offers
+// CSV and RSS only for list payloads, so this answers a handler that broke that.
 func writeResult(w http.ResponseWriter, r *http.Request, data any, cursor string) {
-	if wantsRSS(r) {
-		if !writeRSS(w, r, data) {
-			writeError(w, http.StatusBadRequest, "rss is only available for tweet-list endpoints")
-		}
-		return
+	if cursor != "" {
+		w.Header().Set("X-Next-Cursor", cursor)
 	}
-	if strings.ToLower(r.URL.Query().Get("format")) != "csv" {
+	ok := true
+	switch formatOf(r).media {
+	case mediaCSV:
+		ok = writeCSV(w, data)
+	case mediaRSS:
+		title, link := rssMeta(r)
+		ok = writeRSS(w, title, link, data)
+	case mediaRaw:
+		writeRaw(w, data)
+	default:
 		writeDataCursor(w, data, cursor)
-		return
 	}
-	if !writeCSV(w, data, cursor) {
-		writeError(w, http.StatusBadRequest, "format=csv is only available for list results (drop raw=true and use a list endpoint)")
+	if !ok {
+		w.Header().Del("X-Next-Cursor")
+		writeError(w, http.StatusNotAcceptable, "this reply has no "+formatOf(r).media+" form")
+	}
+}
+
+// writeRaw wraps x.com's unparsed reply as {"data": ...} under the raw media type.
+func writeRaw(w http.ResponseWriter, data any) {
+	w.Header().Set("content-type", mediaRaw+"; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if err := json.NewEncoder(w).Encode(map[string]any{"data": listOrValue(data)}); err != nil {
+		log.Printf("respond: encode raw: %v", err)
 	}
 }
 
 // writeCSV renders a slice of flat structs as CSV, using json tags as headers and
 // JSON-encoding any nested field. It returns false (writing nothing) when data is
-// not a slice of structs, so the caller can report the error. The next cursor goes
-// in the X-Next-Cursor header, because CSV has no envelope.
-func writeCSV(w http.ResponseWriter, data any, cursor string) bool {
+// not a slice of structs, so the caller can report the error.
+func writeCSV(w http.ResponseWriter, data any) bool {
 	rv := reflect.ValueOf(data)
 	if rv.Kind() != reflect.Slice {
 		return false
@@ -84,9 +100,6 @@ func writeCSV(w http.ResponseWriter, data any, cursor string) bool {
 	}
 	cols, tags := csvColumns(elem)
 	w.Header().Set("content-type", "text/csv; charset=utf-8")
-	if cursor != "" {
-		w.Header().Set("X-Next-Cursor", cursor)
-	}
 	// The status and headers are sent with the first row, so a failed write can
 	// only be logged.
 	if err := writeCSVRows(csv.NewWriter(w), cols, rv, tags); err != nil {

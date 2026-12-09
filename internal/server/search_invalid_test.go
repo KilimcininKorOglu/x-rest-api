@@ -20,7 +20,8 @@ const invalidSearchBody = `{"data":{"search_by_raw_query":{"search_timeline":{}}
 // included. Before, it read as a refusal and cooled the account for 15 minutes.
 // The request rotates (no X-Account), because only a rotating read takes a lock.
 func TestSearchRejectedAsInvalidLocksNoAccount(t *testing.T) {
-	for _, url := range []string{"/v1/search?q=OR", "/v1/search?q=OR&raw=true"} {
+	const url = "/v1/search?q=OR"
+	for _, accept := range []string{mediaJSON, mediaRaw} {
 		s := rawServer(t, &opRecorder{t: t, body: invalidSearchBody})
 		router := chi.NewRouter()
 		for _, rt := range s.v1Routes() {
@@ -29,9 +30,9 @@ func TestSearchRejectedAsInvalidLocksNoAccount(t *testing.T) {
 			}
 		}
 		w := httptest.NewRecorder()
-		router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
+		router.ServeHTTP(w, apiReq(http.MethodGet, url, "Accept", accept))
 		if w.Code != http.StatusBadRequest {
-			t.Errorf("%s: status %d body %s; want 400", url, w.Code, w.Body.String())
+			t.Errorf("%s (%s): status %d body %s; want 400", url, accept, w.Code, w.Body.String())
 		}
 		assertAccountUntouched(t, s)
 		assertNoLocks(t, s, url)

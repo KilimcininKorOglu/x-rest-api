@@ -23,7 +23,7 @@ func TestWriteCSVLogsWriteError(t *testing.T) {
 		Text string `json:"text"`
 	}
 	buf := captureLog(t)
-	if !writeCSV(&brokenWriter{header: http.Header{}}, []row{{ID: "1", Text: "hello"}}, "") {
+	if !writeCSV(&brokenWriter{header: http.Header{}}, []row{{ID: "1", Text: "hello"}}) {
 		t.Fatal("writeCSV returned false for a slice of structs")
 	}
 	if !strings.Contains(buf.String(), "write csv") || !strings.Contains(buf.String(), "client gone") {

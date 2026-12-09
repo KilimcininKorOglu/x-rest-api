@@ -16,8 +16,8 @@ import (
 // defaultCallWindow is the span of a calendar read without ?to=.
 const defaultCallWindow = 30 * 24 * time.Hour
 
-// Limits of ?count= on the people search: the X Calls app asks for 8, and x.com
-// returned 50 people for 50 (measured).
+// Limits of X-Count on the people search: the X Calls app asks for 8, and
+// x.com returned 50 people for 50 (measured).
 const (
 	defaultCallPeople = 8
 	maxCallPeople     = 50
@@ -27,14 +27,11 @@ const (
 var callWindowParams = []openapi.Param{
 	{Name: "from", In: "query", Type: "integer", Desc: "Start of the window in unix seconds, a multiple of 60 (default: now, rounded down to the minute)."},
 	{Name: "to", In: "query", Type: "integer", Desc: "End of the window in unix seconds, a multiple of 60 and after from (default: from plus 30 days)."},
-	rawOnlyParams[0],
 }
 
 // callPeopleParams documents the people search.
 var callPeopleParams = []openapi.Param{
 	{Name: "q", In: "query", Type: "string", Required: true, Desc: "Text to search names and handles for."},
-	{Name: "count", In: "query", Type: "integer", Desc: "People to return, 1 to 50 (default 8); any other value is a 400."},
-	rawOnlyParams[0],
 }
 
 // unixMinute reads a query value that must be unix seconds on a whole minute,
@@ -73,22 +70,14 @@ func callWindow(r *http.Request, now time.Time) (int64, int64, error) {
 	return from, to, nil
 }
 
-// callPeopleQuery reads ?q= and ?count= for the people search.
+// callPeopleQuery reads ?q= and X-Count (checked by the route's negotiation
+// against callPeopleCount) for the people search.
 func callPeopleQuery(r *http.Request) (string, int, error) {
-	q := r.URL.Query()
-	text := strings.TrimSpace(q.Get("q"))
+	text := strings.TrimSpace(r.URL.Query().Get("q"))
 	if text == "" {
 		return "", 0, errors.New("missing required parameter q")
 	}
-	raw := q.Get("count")
-	if raw == "" {
-		return text, defaultCallPeople, nil
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil || n < 1 || n > maxCallPeople {
-		return "", 0, errors.New("count must be a whole number from 1 to 50")
-	}
-	return text, n, nil
+	return text, countParam(r), nil
 }
 
 // asList adapts a typed list result with no cursor into the readFn shape.
@@ -104,7 +93,7 @@ func (s *Server) getCalls(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.serveRead(w, r, true, "scheduledCallsApiList", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "scheduledCallsApiList", xapi.CallWindow(from, to), "", 0)
 		}
 		return asList(c.CalendarEvents(from, to))
@@ -121,7 +110,7 @@ func (s *Server) userCalls(w http.ResponseWriter, r *http.Request) {
 	handle := chi.URLParam(r, "handle")
 	const op = "scheduledCallsApiListUser"
 	s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawForUser(c, op, handle, func(uid string) map[string]any {
 				vars := xapi.CallWindow(from, to)
 				vars["restId"] = uid
@@ -145,7 +134,7 @@ func (s *Server) callPeople(w http.ResponseWriter, r *http.Request) {
 	}
 	const op = "scheduledCallsApiSearchPeople"
 	s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, op, map[string]any{"query": text, "count": count}, "", 0)
 		}
 		return asList(c.CallPeople(text, count))
@@ -156,7 +145,7 @@ func (s *Server) callPeople(w http.ResponseWriter, r *http.Request) {
 func (s *Server) calendarLinks(w http.ResponseWriter, r *http.Request) {
 	const op = "externalCalendarLinksList"
 	s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, op, map[string]any{}, "", 0)
 		}
 		return asList(c.CalendarLinks())

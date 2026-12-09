@@ -9,7 +9,10 @@ import (
 
 type ctxKey int
 
-const reqInfoKey ctxKey = iota
+const (
+	reqInfoKey ctxKey = iota
+	formatKey         // reqFormat a route's negotiation stored
+)
 
 // reqInfo carries per-request data that the logging middleware records after the
 // handler runs. Middleware creates it; the API-key middleware and handlers fill it.

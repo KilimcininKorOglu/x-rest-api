@@ -26,7 +26,7 @@ const unknownCommunityBody = `{"data":{"communityResults":{"result":{"__typename
 // and returns the reply and the server, so a test can read the account state.
 // It sends no X-Account: the read rotates, and only a rotating read locks an
 // account on an upstream 404.
-func serveCommunity(t *testing.T, rec *opRecorder, url string) (*httptest.ResponseRecorder, *Server) {
+func serveCommunity(t *testing.T, rec *opRecorder, url string, hdr ...string) (*httptest.ResponseRecorder, *Server) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -35,7 +35,7 @@ func serveCommunity(t *testing.T, rec *opRecorder, url string) (*httptest.Respon
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	return w, s
@@ -77,7 +77,7 @@ func TestCommunityRouteUnknownID(t *testing.T) {
 	}
 	assertAccountUntouched(t, s)
 	assertNoLocks(t, s, "/v1/communities/1")
-	if w, _ := serveCommunity(t, rec, "/v1/communities/1?raw=true"); w.Code != http.StatusOK {
+	if w, _ := serveCommunity(t, rec, "/v1/communities/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }

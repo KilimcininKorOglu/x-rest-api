@@ -4,6 +4,7 @@ import (
 	"encoding/xml"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -12,9 +13,9 @@ import (
 	"x-rest-api/internal/xapi"
 )
 
-// RSS 2.0 feed generation for tweet-list endpoints. A /rss route reuses the same
-// timeline fetch as its JSON sibling, then writeResult renders the tweets as RSS
-// instead of JSON. Namespace prefixes (dc:, atom:) are omitted on purpose: Go's
+// RSS 2.0 feed generation for tweet-list endpoints. A tweet-list read answers
+// RSS when the caller's Accept asks for application/rss+xml: writeResult renders
+// the same tweets as RSS instead of JSON. Namespace prefixes (dc:, atom:) are omitted on purpose: Go's
 // encoding/xml mangles prefixed element names, and a plain RSS 2.0 feed validates
 // on its own.
 
@@ -55,22 +56,18 @@ type rssCDATA struct {
 	Value string `xml:",cdata"`
 }
 
-// wantsRSS reports whether the request path selects an RSS feed.
-func wantsRSS(r *http.Request) bool {
-	return strings.HasSuffix(r.URL.Path, "/rss")
-}
-
-// writeRSS renders a tweet list as an RSS 2.0 feed. It returns false (writing
-// nothing) when data is not a tweet slice, so the caller can report the error.
-func writeRSS(w http.ResponseWriter, r *http.Request, data any) bool {
+// writeRSS renders a tweet list as an RSS 2.0 feed whose channel carries title
+// and link. It returns false (writing nothing) when data is not a tweet slice, so
+// the caller can report the error.
+func writeRSS(w http.ResponseWriter, title, link string, data any) bool {
 	tweets, ok := data.([]xapi.Tweet)
 	if !ok {
 		return false
 	}
 	feed := rssFeed{Version: "2.0", Channel: rssChannel{
-		Title:       rssTitle(r),
-		Link:        rssChannelLink(r),
-		Description: rssTitle(r),
+		Title:       title,
+		Link:        link,
+		Description: title,
 		Language:    "en-us",
 		TTL:         40,
 		Items:       rssItems(tweets),
@@ -158,31 +155,14 @@ func rssPubDate(createdAt string) string {
 	return ts.Format(time.RFC1123Z)
 }
 
-// rssTitle derives a channel title from the request path: a handle, a list id, or
-// the search query.
-func rssTitle(r *http.Request) string {
-	if strings.Contains(r.URL.Path, "/search/") {
-		if q := r.URL.Query().Get("q"); q != "" {
-			return "Search: " + q
-		}
-		return "Search feed"
-	}
+// rssMeta derives the channel title and the x.com page it points at from the
+// route that answered: a user's page, a list's page, else x.com itself.
+func rssMeta(r *http.Request) (title, link string) {
 	if h := chi.URLParam(r, "handle"); h != "" {
-		return "@" + h
+		return "@" + h, "https://x.com/" + url.PathEscape(h)
 	}
-	if id := chi.URLParam(r, "id"); id != "" {
-		return "List " + id
+	if id := chi.URLParam(r, "id"); id != "" && strings.HasPrefix(r.URL.Path, "/v1/lists/") {
+		return "List " + id, "https://x.com/i/lists/" + id
 	}
-	return "x feed"
-}
-
-// rssChannelLink builds the human URL the feed points at.
-func rssChannelLink(r *http.Request) string {
-	if h := chi.URLParam(r, "handle"); h != "" {
-		return "https://x.com/" + h
-	}
-	if id := chi.URLParam(r, "id"); id != "" {
-		return "https://x.com/i/lists/" + id
-	}
-	return "https://x.com/search"
+	return "x.com: " + r.URL.Path, "https://x.com/"
 }

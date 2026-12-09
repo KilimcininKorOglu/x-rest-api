@@ -71,7 +71,7 @@ const publicDataBody = `{"data":{"birdwatch_latest_public_data_file_bundle":{` +
 // serveNotes sends url to the route at pattern taken from v1Routes, with no
 // X-Account, so the read rotates: only a rotating read locks an account on an
 // upstream 404.
-func serveNotes(t *testing.T, rec *opRecorder, pattern, url string) (*httptest.ResponseRecorder, *Server) {
+func serveNotes(t *testing.T, rec *opRecorder, pattern, url string, hdr ...string) (*httptest.ResponseRecorder, *Server) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -80,7 +80,7 @@ func serveNotes(t *testing.T, rec *opRecorder, pattern, url string) (*httptest.R
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	return w, s
@@ -123,7 +123,7 @@ func TestCommunityNoteUnknownID(t *testing.T) {
 	}
 	assertAccountUntouched(t, s)
 	assertNoLocks(t, s, "/v1/community-notes/1")
-	if w, _ := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/1?raw=true"); w.Code != http.StatusOK {
+	if w, _ := serveNotes(t, rec, "/v1/community-notes/{id}", "/v1/community-notes/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -173,7 +173,7 @@ func TestNoteContributorUnknownAlias(t *testing.T) {
 	}
 	assertAccountUntouched(t, s)
 	assertNoLocks(t, s, "/v1/community-notes/contributors/no-such-alias")
-	if w, _ := serveNotes(t, rec, pattern, "/v1/community-notes/contributors/no-such-alias?raw=true"); w.Code != http.StatusOK {
+	if w, _ := serveNotes(t, rec, pattern, "/v1/community-notes/contributors/no-such-alias", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }

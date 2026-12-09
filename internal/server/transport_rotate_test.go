@@ -52,11 +52,16 @@ func deadProxyServer(t *testing.T) (*Server, *store.Store, *deadProxyFake) {
 	return NewServer(st, xapi.NewSessionWithClient(fake, "pinned")), st, fake
 }
 
-// readTopic sends GET /v1/topics/12?raw=true through topicInfo, a rotating read.
+// readTopic sends GET /v1/topics/12 for the raw media type through the topic
+// row of v1Routes, a rotating read.
 func readTopic(s *Server, account string) *httptest.ResponseRecorder {
 	r := chi.NewRouter()
-	r.Get("/v1/topics/{id}", s.topicInfo)
-	req := httptest.NewRequest(http.MethodGet, "/v1/topics/12?raw=true", nil)
+	for _, rt := range s.v1Routes() {
+		if rt.Path == "/v1/topics/{id}" {
+			r.Get(rt.Path, rt.Handler)
+		}
+	}
+	req := apiReq(http.MethodGet, "/v1/topics/12", "Accept", mediaRaw)
 	if account != "" {
 		req.Header.Set("X-Account", account)
 	}

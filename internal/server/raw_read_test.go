@@ -88,77 +88,72 @@ func rawServer(t *testing.T, rec *opRecorder) *Server {
 	return NewServer(st, xapi.NewSessionWithClient(rec, "pinned"))
 }
 
-// TestListReadsHonorRaw checks the list routes that document ?raw=true answer
-// with x.com's unparsed reply, sending the op and variables their parsed read
-// sends. Before, they ignored raw and returned the parsed list.
-// articleTweets serves /v1/users/{handle}/article-tweets with the handler its
-// v1Routes row builds.
-func articleTweets(s *Server, w http.ResponseWriter, r *http.Request) {
-	s.readTweets("handle", "UserArticlesTweets", (*xapi.XClient).UserArticleTweets)(w, r)
+// rawReadCases are list and lookup routes that offer the raw media type, each
+// with the op and variables its parsed read sends.
+var rawReadCases = []struct {
+	pattern, url, op string
+	vars             map[string]any
+}{
+	{"/v1/users/{handle}/lists", "/v1/users/12/lists", "ListOwnerships",
+		map[string]any{"userId": "12", "isListMemberTargetUserId": "12"}},
+	{"/v1/users/{handle}/lists/memberships", "/v1/users/12/lists/memberships", "ListMemberships",
+		map[string]any{"userId": "12"}},
+	{"/v1/users/{handle}/articles", "/v1/users/12/articles", "ArticleEntitiesSlice",
+		map[string]any{"userId": "12", "lifecycle": "Published"}},
+	{"/v1/users/{handle}/mentions", "/v1/users/12/mentions", "SearchTimeline",
+		map[string]any{"rawQuery": "@alice", "querySource": "typed_query", "product": "Latest"}},
+	{"/v1/tweets/{id}/quotes", "/v1/tweets/30/quotes", "SearchTimeline",
+		map[string]any{"rawQuery": "quoted_tweet_id:30", "querySource": "typed_query", "product": "Latest"}},
+	{"/v1/tweets/{id}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline",
+		map[string]any{"rootTweetId": "30"}},
+	{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "UserArticlesTweets",
+		map[string]any{"userId": "12", "includePromotedContent": true}},
+	{"/v1/users/{handle}/posts-only", "/v1/users/12/posts-only", "UserOriginalsTimeline",
+		map[string]any{"userId": "12", "includePromotedContent": true, "withQuickPromoteEligibilityTweetFields": true}},
+	{"/v1/topics/{id}", "/v1/topics/12", "TopicByRestId",
+		map[string]any{"topicId": "12"}},
+	{"/v1/communities/{id}", "/v1/communities/12", "CommunityByRestId",
+		map[string]any{"communityId": "12"}},
+	{"/v1/search/community-posts", "/v1/search/community-posts?q=golang&product=Top", "GlobalCommunitiesPostSearchTimeline",
+		map[string]any{"rawQuery": "golang"}},
+	{"/v1/community-notes/{id}", "/v1/community-notes/40", "BirdwatchFetchOneNote",
+		map[string]any{"note_id": "40"}},
+	{"/v1/community-notes/contributors/{alias}", "/v1/community-notes/contributors/calm-blue-heron", "BirdwatchFetchBirdwatchProfile",
+		map[string]any{"alias": "calm-blue-heron"}},
+	{"/v1/community-notes/contributors/{alias}/notes", "/v1/community-notes/contributors/calm-blue-heron/notes", "BirdwatchFetchContributorNotesSlice",
+		map[string]any{"alias": "calm-blue-heron"}},
+	{"/v1/community-notes/timeline", "/v1/community-notes/timeline", "BirdwatchFetchGlobalTimeline",
+		map[string]any{}},
+	{"/v1/community-notes/public-data", "/v1/community-notes/public-data", "BirdwatchFetchPublicData",
+		map[string]any{}},
+	{"/v1/trends/ai/{id}", "/v1/trends/ai/12", "AiTrendByRestId",
+		map[string]any{"trendId": "12"}},
+	{"/v1/trends/stories", "/v1/trends/stories?topic=News", "useStoryTopicQuery",
+		map[string]any{"rest_id": "News", "limit": float64(1)}},
+	{"/v1/calls", "/v1/calls?from=1796940000&to=1796943600", "scheduledCallsApiList",
+		map[string]any{"fromMin": "29949000", "toMin": "29949060"}},
+	{"/v1/users/{handle}/calls", "/v1/users/12/calls?from=1796940000&to=1796943600", "scheduledCallsApiListUser",
+		map[string]any{"restId": "12", "fromMin": "29949000", "toMin": "29949060"}},
+	{"/v1/calls/people", "/v1/calls/people?q=al", "scheduledCallsApiSearchPeople",
+		map[string]any{"query": "al", "count": float64(1)}},
+	{"/v1/calls/calendars", "/v1/calls/calendars", "externalCalendarLinksList",
+		map[string]any{}},
 }
 
+// TestListReadsHonorRaw checks each route in rawReadCases answers the raw media
+// type with x.com's unparsed reply, sending the op and variables its parsed read
+// sends, with X-Count 1 passed through where the route takes a count. Before,
+// some of them ignored raw and returned the parsed list.
 func TestListReadsHonorRaw(t *testing.T) {
-	cases := []struct {
-		pattern, url, op string
-		handler          func(*Server, http.ResponseWriter, *http.Request)
-		vars             map[string]any
-	}{
-		{"/v1/users/{handle}/lists", "/v1/users/12/lists", "ListOwnerships", (*Server).userLists,
-			map[string]any{"userId": "12", "isListMemberTargetUserId": "12"}},
-		{"/v1/users/{handle}/lists/memberships", "/v1/users/12/lists/memberships", "ListMemberships", (*Server).userListMemberships,
-			map[string]any{"userId": "12"}},
-		{"/v1/users/{handle}/articles", "/v1/users/12/articles", "ArticleEntitiesSlice", (*Server).userArticles,
-			map[string]any{"userId": "12", "lifecycle": "Published"}},
-		{"/v1/users/{handle}/mentions", "/v1/users/12/mentions", "SearchTimeline", (*Server).userMentions,
-			map[string]any{"rawQuery": "@alice", "querySource": "typed_query", "product": "Latest"}},
-		{"/v1/tweets/{id}/quotes", "/v1/tweets/30/quotes", "SearchTimeline", (*Server).tweetQuotes,
-			map[string]any{"rawQuery": "quoted_tweet_id:30", "querySource": "typed_query", "product": "Latest"}},
-		{"/v1/tweets/{id}/hidden", "/v1/tweets/30/hidden", "ModeratedTimeline", (*Server).hiddenReplies,
-			map[string]any{"rootTweetId": "30"}},
-		{"/v1/users/{handle}/article-tweets", "/v1/users/12/article-tweets", "UserArticlesTweets", articleTweets,
-			map[string]any{"userId": "12", "includePromotedContent": true}},
-		{"/v1/users/{handle}/posts-only", "/v1/users/12/posts-only", "UserOriginalsTimeline", (*Server).userOriginals,
-			map[string]any{"userId": "12", "includePromotedContent": true, "withQuickPromoteEligibilityTweetFields": true}},
-		{"/v1/topics/{id}", "/v1/topics/12", "TopicByRestId", (*Server).topicInfo,
-			map[string]any{"topicId": "12"}},
-		{"/v1/communities/{id}", "/v1/communities/12", "CommunityByRestId", (*Server).communityInfo,
-			map[string]any{"communityId": "12"}},
-		{"/v1/search/community-posts", "/v1/search/community-posts?q=golang&product=Top", "GlobalCommunitiesPostSearchTimeline",
-			(*Server).searchCommunityPosts, map[string]any{"rawQuery": "golang"}},
-		{"/v1/community-notes/{id}", "/v1/community-notes/40", "BirdwatchFetchOneNote", (*Server).communityNote,
-			map[string]any{"note_id": "40"}},
-		{"/v1/community-notes/contributors/{alias}", "/v1/community-notes/contributors/calm-blue-heron", "BirdwatchFetchBirdwatchProfile",
-			(*Server).noteContributor, map[string]any{"alias": "calm-blue-heron"}},
-		{"/v1/community-notes/contributors/{alias}/notes", "/v1/community-notes/contributors/calm-blue-heron/notes", "BirdwatchFetchContributorNotesSlice",
-			(*Server).contributorNotes, map[string]any{"alias": "calm-blue-heron"}},
-		{"/v1/community-notes/timeline", "/v1/community-notes/timeline", "BirdwatchFetchGlobalTimeline", (*Server).notesTimeline,
-			map[string]any{}},
-		{"/v1/community-notes/public-data", "/v1/community-notes/public-data", "BirdwatchFetchPublicData", (*Server).notesPublicData,
-			map[string]any{}},
-		{"/v1/trends/ai/{id}", "/v1/trends/ai/12", "AiTrendByRestId", (*Server).aiTrend,
-			map[string]any{"trendId": "12"}},
-		{"/v1/trends/stories", "/v1/trends/stories?topic=News", "useStoryTopicQuery", (*Server).aiStories,
-			map[string]any{"rest_id": "News", "limit": float64(1)}},
-		{"/v1/calls", "/v1/calls?from=1796940000&to=1796943600", "scheduledCallsApiList", (*Server).getCalls,
-			map[string]any{"fromMin": "29949000", "toMin": "29949060"}},
-		{"/v1/users/{handle}/calls", "/v1/users/12/calls?from=1796940000&to=1796943600", "scheduledCallsApiListUser", (*Server).userCalls,
-			map[string]any{"restId": "12", "fromMin": "29949000", "toMin": "29949060"}},
-		{"/v1/calls/people", "/v1/calls/people?q=al", "scheduledCallsApiSearchPeople", (*Server).callPeople,
-			map[string]any{"query": "al", "count": float64(1)}},
-		{"/v1/calls/calendars", "/v1/calls/calendars", "externalCalendarLinksList", (*Server).calendarLinks,
-			map[string]any{}},
-	}
-	for _, tc := range cases {
+	for _, tc := range rawReadCases {
 		rec := &opRecorder{t: t}
-		s := rawServer(t, rec)
 		router := chi.NewRouter()
-		router.Get(tc.pattern, func(w http.ResponseWriter, r *http.Request) { tc.handler(s, w, r) })
-		sep := "?"
-		if strings.Contains(tc.url, "?") {
-			sep = "&"
+		for _, rt := range rawServer(t, rec).v1Routes() {
+			if rt.Method == http.MethodGet && rt.Path == tc.pattern {
+				router.Get(rt.Path, rt.Handler)
+			}
 		}
-		req := httptest.NewRequest(http.MethodGet, tc.url+sep+"raw=true&count=1", nil)
-		req.Header.Set("X-Account", "alice")
+		req := apiReq(http.MethodGet, tc.url, "Accept", mediaRaw, "X-Count", "1", "X-Account", "alice")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		checkRawReply(t, tc.url, w, rec, tc.op, tc.vars)

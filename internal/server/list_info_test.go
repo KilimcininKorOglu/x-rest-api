@@ -20,7 +20,7 @@ const listBody = `{"data":{"list":{"id":"TGlzdDo0MA==","id_str":"40","name":"Exa
 const unknownListBody = `{"data":{"list":{"facepile_urls":[],"id":"TGlzdDox","id_str":"1"}}}`
 
 // serveListInfo sends url to the /v1/lists/{id} GET handlers taken from
-// v1Routes: the list itself and its tweets, rss, members and subscribers.
+// v1Routes: the list itself and its tweets, members and subscribers.
 func serveListInfo(t *testing.T, rec *opRecorder, url string) *httptest.ResponseRecorder {
 	t.Helper()
 	return serveIDReads(t, rec, "/v1/lists/{id}", url)
@@ -28,7 +28,7 @@ func serveListInfo(t *testing.T, rec *opRecorder, url string) *httptest.Response
 
 // serveIDReads sends url to every GET handler of v1Routes whose path starts
 // with prefix.
-func serveIDReads(t *testing.T, rec *opRecorder, prefix, url string) *httptest.ResponseRecorder {
+func serveIDReads(t *testing.T, rec *opRecorder, prefix, url string, hdr ...string) *httptest.ResponseRecorder {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
@@ -37,7 +37,7 @@ func serveIDReads(t *testing.T, rec *opRecorder, prefix, url string) *httptest.R
 			router.Get(rt.Path, rt.Handler)
 		}
 	}
-	req := httptest.NewRequest(http.MethodGet, url, nil)
+	req := apiReq(http.MethodGet, url, hdr...)
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -69,7 +69,7 @@ func TestListInfoUnknownID(t *testing.T) {
 	if w := serveListInfo(t, rec, "/v1/lists/1"); w.Code != http.StatusNotFound {
 		t.Errorf("parsed: status %d body %s; want 404", w.Code, w.Body.String())
 	}
-	if w := serveListInfo(t, rec, "/v1/lists/1?raw=true"); w.Code != http.StatusOK {
+	if w := serveIDReads(t, rec, "/v1/lists/{id}", "/v1/lists/1", "Accept", mediaRaw); w.Code != http.StatusOK {
 		t.Errorf("raw: status %d body %s; want 200", w.Code, w.Body.String())
 	}
 }
@@ -77,16 +77,16 @@ func TestListInfoUnknownID(t *testing.T) {
 // TestListInfoRefusesBadID checks an id x.com cannot read (not a digit run, or
 // past int64) is a 400 on every list read and both branches, and never reaches
 // x.com. x.com answers such an id with no data, so the list itself gave 502 and
-// its tweets, rss, members and subscribers gave an empty 200.
+// its tweets, members and subscribers gave an empty 200.
 func TestListInfoRefusesBadID(t *testing.T) {
 	bad := []string{"abc", "12a", "-5", "%2B12", "%00", "9223372036854775808", "99999999999999999999"}
-	for _, sub := range []string{"", "/tweets", "/rss", "/members", "/subscribers"} {
+	for _, sub := range []string{"", "/tweets", "/members", "/subscribers"} {
 		for _, id := range bad {
-			for _, suffix := range []string{"", "?raw=true"} {
+			for _, accept := range []string{mediaJSON, mediaRaw} {
 				rec := &opRecorder{t: t, body: listBody}
-				url := "/v1/lists/" + id + sub + suffix
-				if w := serveListInfo(t, rec, url); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-					t.Errorf("%s: status %d ops %v; want 400 and no x.com call", url, w.Code, rec.ops)
+				url := "/v1/lists/" + id + sub
+				if w := serveIDReads(t, rec, "/v1/lists/{id}", url, "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+					t.Errorf("%s (%s): status %d ops %v; want 400 and no x.com call", url, accept, w.Code, rec.ops)
 				}
 			}
 		}
@@ -96,7 +96,7 @@ func TestListInfoRefusesBadID(t *testing.T) {
 // TestListReadsAcceptNumericID checks the id guard lets a numeric id through to
 // x.com on every list read.
 func TestListReadsAcceptNumericID(t *testing.T) {
-	for _, sub := range []string{"", "/tweets", "/rss", "/members", "/subscribers"} {
+	for _, sub := range []string{"", "/tweets", "/members", "/subscribers"} {
 		rec := &opRecorder{t: t, body: listBody}
 		serveListInfo(t, rec, "/v1/lists/40"+sub)
 		if len(rec.ops) != 1 {

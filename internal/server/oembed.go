@@ -38,7 +38,7 @@ func (s *Server) tweetOEmbed(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, r, e, "")
 }
 
-// oembedFlagValues are the values an oEmbed flag takes, the same set ?raw= takes.
+// oembedFlagValues are the values an oEmbed flag takes.
 var oembedFlagValues = map[string]bool{"true": true, "1": true, "false": false, "0": false}
 
 // oembedOptions reads the oEmbed query. A flag that is not true, 1, false or 0

@@ -35,7 +35,20 @@ type Route struct {
 	Status      int // success status, default 200
 	Secured     bool
 	Accountless bool // the route reads with no x.com account, so X-Account is not documented
+	// Produces lists the media types the success response comes in, the first
+	// being the default; empty means application/json only.
+	Produces []string
+	// NextCursor documents the X-Next-Cursor response header of a paged read.
+	NextCursor bool
 }
+
+// Media types Produces may name beside application/json. CSV and RSS bodies
+// are text; the raw type is x.com's reply wrapped as {"data": ...}.
+const (
+	MediaCSV = "text/csv"
+	MediaRSS = "application/rss+xml"
+	MediaRaw = "application/vnd.x-rest-api.raw+json"
+)
 
 // Build returns the full OpenAPI document as a JSON-serializable map.
 func Build(title, description, version, serverURL string, routes []Route) map[string]any {
@@ -142,19 +155,48 @@ func responses(reg *registry, rt Route) map[string]any {
 	if rt.Response != nil {
 		dataSchema = reg.schemaFor(reflect.TypeOf(rt.Response))
 	}
+	success := map[string]any{
+		"description": "Success",
+		"content":     successContent(rt.Produces, dataSchema),
+	}
+	if rt.NextCursor {
+		success["headers"] = map[string]any{"X-Next-Cursor": map[string]any{
+			"description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+			"schema":      map[string]any{"type": "string"},
+		}}
+	}
 	return map[string]any{
-		strconv.Itoa(status): map[string]any{
-			"description": "Success",
-			"content": jsonContent(map[string]any{
-				"type":       "object",
-				"properties": map[string]any{"data": dataSchema},
-			}),
-		},
+		strconv.Itoa(status): success,
 		"default": map[string]any{
 			"description": "Error",
 			"content":     jsonContent(map[string]any{"$ref": "#/components/schemas/Error"}),
 		},
 	}
+}
+
+// successContent lists one content entry per media type the route produces:
+// JSON wraps the payload as {"data": ...}, the raw type wraps x.com's reply the
+// same way, and CSV and RSS are text.
+func successContent(produces []string, dataSchema map[string]any) map[string]any {
+	if len(produces) == 0 {
+		produces = []string{"application/json"}
+	}
+	out := map[string]any{}
+	for _, m := range produces {
+		var schema map[string]any
+		switch m {
+		case MediaCSV, MediaRSS:
+			schema = map[string]any{"type": "string"}
+		case MediaRaw:
+			schema = map[string]any{"type": "object", "properties": map[string]any{
+				"data": map[string]any{"type": "object", "description": "x.com's reply as is"},
+			}}
+		default:
+			schema = map[string]any{"type": "object", "properties": map[string]any{"data": dataSchema}}
+		}
+		out[m] = map[string]any{"schema": schema}
+	}
+	return out
 }
 
 func jsonContent(schema map[string]any) map[string]any {

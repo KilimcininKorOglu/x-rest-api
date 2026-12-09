@@ -83,14 +83,15 @@ func TestFollowRequestListsNeedAnAccount(t *testing.T) {
 	}
 }
 
-// TestFollowRequestListsRefuseBadCursor checks a cursor that is not an
+// TestFollowRequestListsRefuseBadCursor checks an X-Cursor that is not an
 // integer is a 400 before any call to x.com, with the account untouched.
 func TestFollowRequestListsRefuseBadCursor(t *testing.T) {
-	for _, url := range []string{"/v1/follow-requests/incoming?cursor=abc", "/v1/follow-requests/outgoing?cursor=1%26count%3D1"} {
+	cases := map[string]string{"/v1/follow-requests/incoming": "abc", "/v1/follow-requests/outgoing": "1&count=1"}
+	for url, cursor := range cases {
 		fake := &statusFake{status: http.StatusOK, body: `{"ids":[]}`}
 		s := statusServer(t, fake)
-		if w := sendReadOnlyMethod(s, http.MethodGet, url, ""); w.Code != http.StatusBadRequest || fake.calls != 0 {
-			t.Errorf("%s: status %d after %d calls, body %s; want 400 and no x.com call", url, w.Code, fake.calls, w.Body.String())
+		if w := sendReadOnlyMethod(s, http.MethodGet, url, "", "X-Cursor", cursor); w.Code != http.StatusBadRequest || fake.calls != 0 {
+			t.Errorf("%s (X-Cursor %q): status %d after %d calls, body %s; want 400 and no x.com call", url, cursor, w.Code, fake.calls, w.Body.String())
 		}
 		assertAccountUntouched(t, s)
 		assertNoLocks(t, s, url)

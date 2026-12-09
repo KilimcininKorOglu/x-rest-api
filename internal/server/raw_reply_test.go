@@ -42,18 +42,23 @@ func TestRawReplyWithoutDataIsAnError(t *testing.T) {
 		{"no data", timelineFailedBody, "/v1/trends?category=VGltZWxpbmU6Example", http.StatusBadGateway, "Internal server error", false},
 		{"partial", partialBody, "/v1/trends", http.StatusOK, `"name":"Example"`, false},
 		{"empty", `{"data":{}}`, "/v1/trends", http.StatusOK, `"data":{}`, false},
-		{"user by id", timelineFailedBody, "/v1/users/42?raw=true", http.StatusBadGateway, "Internal server error", false},
-		{"user by handle", timelineFailedBody, "/v1/users/example_user?raw=true", http.StatusBadGateway, "Internal server error", false},
+		{"user by id", timelineFailedBody, "/v1/users/42", http.StatusBadGateway, "Internal server error", false},
+		{"user by handle", timelineFailedBody, "/v1/users/example_user", http.StatusBadGateway, "Internal server error", false},
 		{"locked account", lockedBody, "/v1/trends", http.StatusBadGateway, "temporarily locked", true},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t, body: tc.body}
 		s := rawServer(t, rec)
 		router := chi.NewRouter()
-		router.Get("/v1/bookmarks/folders", s.bookmarkFolders)
-		router.Get("/v1/trends", s.trends)
-		router.Get("/v1/users/{handle}", s.getUser)
-		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+		for _, rt := range s.v1Routes() {
+			switch rt.Path {
+			case "/v1/bookmarks/folders", "/v1/trends", "/v1/users/{handle}":
+				if rt.Method == http.MethodGet {
+					router.Get(rt.Path, rt.Handler)
+				}
+			}
+		}
+		req := apiReq(http.MethodGet, tc.url, "Accept", mediaRaw)
 		req.Header.Set("X-Account", "alice")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)

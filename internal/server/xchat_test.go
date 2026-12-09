@@ -21,23 +21,39 @@ const xchatKeysReply = `{"data":{"user_results_by_rest_ids":[{"__typename":"User
 	`"public_key_with_metadata":{"public_key":{"public_key":"FAKE-PUBLIC-KEY","signing_public_key":"FAKE-SIGNING-KEY",` +
 	`"identity_public_key_signature":"FAKE-SIGNATURE"},"version":"1"},"token_map":{"key":"FAKE-TOKEN"}}]}}}]}}`
 
-// serveXChat sends one GET through a router that holds the XChat route, with
-// rec standing in for x.com.
-func serveXChat(t *testing.T, rec *opRecorder, url string) (*Server, *httptest.ResponseRecorder) {
+// serveXChat sends one GET with hdr through a router that holds the XChat row of
+// v1Routes, with rec standing in for x.com.
+func serveXChat(t *testing.T, rec *opRecorder, url string, hdr ...string) (*Server, *httptest.ResponseRecorder) {
 	t.Helper()
 	s := rawServer(t, rec)
 	router := chi.NewRouter()
-	router.Get("/v1/users/{handle}/xchat", s.userXChat)
+	for _, rt := range s.v1Routes() {
+		if rt.Path == "/v1/users/{handle}/xchat" {
+			router.Get(rt.Path, rt.Handler)
+		}
+	}
 	w := httptest.NewRecorder()
-	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
+	router.ServeHTTP(w, apiReq(http.MethodGet, url, hdr...))
 	return s, w
+}
+
+// TestXChatRouteHasNoRawForm checks the route refuses the raw media type with
+// 406 before any request: x.com's reply holds key material that must not
+// leave the server.
+func TestXChatRouteHasNoRawForm(t *testing.T) {
+	rec := &opRecorder{t: t, byOp: map[string]string{"GetPublicKeysQuery": xchatKeysReply}}
+	s, w := serveXChat(t, rec, "/v1/users/12/xchat", "Accept", mediaRaw)
+	if w.Code != http.StatusNotAcceptable || len(rec.ops) != 0 || strings.Contains(w.Body.String(), "FAKE-") {
+		t.Errorf("status %d after %v, body %s; want 406 with no request", w.Code, rec.ops, w.Body)
+	}
+	checkAccountUntouched(t, s)
 }
 
 // TestXChatRouteReadsStatus checks the route resolves a handle, asks x.com for
 // that one id with no juicebox tokens, and answers counts and flags only: no
-// key, signature, token or PIN field leaves the server, raw=true included.
+// key, signature, token or PIN field leaves the server.
 func TestXChatRouteReadsStatus(t *testing.T) {
-	for _, url := range []string{"/v1/users/alice/xchat", "/v1/users/12/xchat?raw=true"} {
+	for _, url := range []string{"/v1/users/alice/xchat", "/v1/users/12/xchat"} {
 		rec := &opRecorder{t: t, byOp: map[string]string{"GetPublicKeysQuery": xchatKeysReply}}
 		_, w := serveXChat(t, rec, url)
 		last := len(rec.ops) - 1

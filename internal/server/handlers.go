@@ -48,34 +48,9 @@ var errNeedAccount = errors.New("account required")
 // errWritesDisabled signals the global write gate is off -> 403.
 var errWritesDisabled = errors.New("writes disabled")
 
-// cursorParam reads ?cursor= (empty = start from the top / auto-paginate).
-func cursorParam(r *http.Request) string { return r.URL.Query().Get("cursor") }
-
-// rawParam reads ?raw=true, requesting the unparsed GQL passthrough.
-func rawParam(r *http.Request) bool {
-	v := r.URL.Query().Get("raw")
-	return v == "true" || v == "1"
-}
-
 // asRead adapts a typed (items, cursor, err) list result into the readFn shape.
 func asRead[T any](items []T, cursor string, err error) (any, string, error) {
 	return items, cursor, err
-}
-
-// countParam reads ?count=, clamping to [1, maxCount] with a default.
-func countParam(r *http.Request) int {
-	raw := r.URL.Query().Get("count")
-	if raw == "" {
-		return defaultCount
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil || n < 1 {
-		return defaultCount
-	}
-	if n > maxCount {
-		return maxCount
-	}
-	return n
 }
 
 // pickAccount selects the account for a request. X-Account header pins a specific
@@ -134,7 +109,7 @@ func (s *Server) followRequests(direction string) http.HandlerFunc {
 func (s *Server) followersYouKnow(w http.ResponseWriter, r *http.Request) {
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, true, "FollowersYouKnow", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return s.rawUID(c, "FollowersYouKnow", handle, cursor, count)
 		}
 		return asRead(c.FollowersYouKnow(handle, count, cursor))
@@ -153,7 +128,7 @@ func (s *Server) userArticles(w http.ResponseWriter, r *http.Request) {
 		lifecycle = "Published"
 	}
 	s.serveRead(w, r, true, "ArticleEntitiesSlice", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawForUser(c, "ArticleEntitiesSlice", handle, func(uid string) map[string]any {
 				return map[string]any{"userId": uid, "lifecycle": lifecycle}
 			}, cursorParam(r), countParam(r))
@@ -181,10 +156,10 @@ func (s *Server) liveSpaces(w http.ResponseWriter, r *http.Request) {
 }
 
 // sidebarTrends serves GET /v1/trends/sidebar: the personalized "What's
-// happening" trends (ExploreSidebar). raw=true returns the upstream payload.
+// happening" trends (ExploreSidebar). The raw media type returns the upstream payload.
 func (s *Server) sidebarTrends(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, false, "ExploreSidebar", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "ExploreSidebar", map[string]any{}, "", 0)
 		}
 		tr, err := c.SidebarTrends()
@@ -193,11 +168,11 @@ func (s *Server) sidebarTrends(w http.ResponseWriter, r *http.Request) {
 }
 
 // explore serves GET /v1/explore: the trends on the personalized Explore "For
-// You" page (ExplorePage), including AI "Today's News" stories. raw=true returns
+// You" page (ExplorePage), including AI "Today's News" stories. The raw media type returns
 // the full upstream page (tweets and users included) and paginates.
 func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, false, "ExplorePage", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "ExplorePage", map[string]any{}, cursorParam(r), countParam(r))
 		}
 		tr, err := c.ExploreTrends()
@@ -208,11 +183,11 @@ func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 // accountAnalytics serves GET /v1/analytics/overview: the authenticated
 // account's analytics overview (account-scoped, accountOverviewDailyQuery).
 // ?from and ?to bound the current window (RFC3339 or unix-ms; default the last
-// 28 days). raw=true returns the upstream payload with its full daily series.
+// 28 days). The raw media type returns the upstream payload with its full daily series.
 func (s *Server) accountAnalytics(w http.ResponseWriter, r *http.Request) {
 	from, to := analyticsRange(r)
 	s.serveRead(w, r, true, "accountOverviewDailyQuery", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "accountOverviewDailyQuery", xapi.AnalyticsVars(from, to), "", 0)
 		}
 		a, err := c.AccountAnalytics(from, to)
@@ -246,7 +221,7 @@ func parseTimeParam(s string, def time.Time) time.Time {
 func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, true, "ModeratedTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "ModeratedTimeline", map[string]any{"rootTweetId": id}, cursorParam(r), countParam(r))
 		}
 		return asRead(c.ModeratedReplies(id, countParam(r), cursorParam(r)))
@@ -258,7 +233,7 @@ func (s *Server) hiddenReplies(w http.ResponseWriter, r *http.Request) {
 func (s *Server) tweetQuotes(w http.ResponseWriter, r *http.Request) {
 	query := "quoted_tweet_id:" + chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars(query, "Latest"), cursorParam(r), countParam(r))
 		}
 		return asRead(c.Search(query, "Latest", countParam(r), cursorParam(r)))
@@ -274,7 +249,7 @@ func (s *Server) userMentions(w http.ResponseWriter, r *http.Request) {
 		if err != nil || u == nil {
 			return asRead[xapi.Tweet](nil, "", err)
 		}
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars("@"+u.ScreenName, "Latest"), cursorParam(r), countParam(r))
 		}
 		return asRead(c.Search("@"+u.ScreenName, "Latest", countParam(r), cursorParam(r)))
@@ -285,7 +260,7 @@ func (s *Server) userMentions(w http.ResponseWriter, r *http.Request) {
 // (account-scoped, Viewer).
 func (s *Server) accountMe(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, true, "Viewer", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "Viewer", map[string]any{}, "", 0)
 		}
 		u, err := c.Me()
@@ -363,7 +338,7 @@ func (s *Server) rotateOnTransport(err error, id int64, op string, pinned bool) 
 	return true
 }
 
-// rawUID serves the ?raw=true passthrough for a userId-keyed op: it resolves the
+// rawUID serves the raw media type passthrough for a userId-keyed op: it resolves the
 // handle to an id, then returns the unparsed GQL page.
 func (s *Server) rawUID(c *xapi.XClient, op, handle, cursor string, count int) (any, string, error) {
 	return rawForUser(c, op, handle, func(uid string) map[string]any {
@@ -371,7 +346,7 @@ func (s *Server) rawUID(c *xapi.XClient, op, handle, cursor string, count int) (
 	}, cursor, count)
 }
 
-// rawForUser serves the ?raw=true passthrough for an op keyed by a user id: it
+// rawForUser serves the raw media type passthrough for an op keyed by a user id: it
 // resolves the handle to an id, then returns the unparsed GQL page for the
 // variables vars builds from that id.
 func rawForUser(c *xapi.XClient, op, handle string, vars func(uid string) map[string]any, cursor string, count int) (any, string, error) {
@@ -382,7 +357,7 @@ func rawForUser(c *xapi.XClient, op, handle string, vars func(uid string) map[st
 	return rawByVars(c, op, vars(uid), cursor, count)
 }
 
-// rawByVars serves the ?raw=true passthrough for an op with fixed variables. A
+// rawByVars serves the raw media type passthrough for an op with fixed variables. A
 // reply with errors and no data comes back from CallRaw as an error, never a 200.
 func rawByVars(c *xapi.XClient, op string, vars map[string]any, cursor string, count int) (any, string, error) {
 	m, err := c.CallRaw(op, vars, cursor, count)
@@ -563,7 +538,8 @@ func (s *Server) handleUpstream(w http.ResponseWriter, r *http.Request, up *xapi
 
 // tryPublic runs the public fallback when enabled; returns true if it answered.
 func (s *Server) tryPublic(w http.ResponseWriter, r *http.Request, pub func() (any, error)) bool {
-	if pub == nil || !s.store.GetSettingBool(store.SettingPublicFallback, false) {
+	// The public tiers give the parsed model only, never x.com's raw reply.
+	if pub == nil || wantsRaw(r) || !s.store.GetSettingBool(store.SettingPublicFallback, false) {
 		return false
 	}
 	payload, err := pub()
@@ -609,7 +585,7 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 		pub = func() (any, error) { return s.sess.PublicUser(handle) }
 	}
 	s.serveReadPub(w, r, false, "UserByScreenName", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawUserResult(c, handle)
 		}
 		u, err := lookupUser(c, handle)
@@ -631,7 +607,7 @@ func (s *Server) syndicationProfile(w http.ResponseWriter, r *http.Request) {
 	writeResult(w, r, tweets, "")
 }
 
-// rawUserResult serves the ?raw=true profile passthrough, choosing UserByRestId
+// rawUserResult serves the raw media type profile passthrough, choosing UserByRestId
 // for a numeric handle and UserByScreenName otherwise.
 func rawUserResult(c *xapi.XClient, handle string) (any, string, error) {
 	if allDigits(handle) {
@@ -663,12 +639,12 @@ func allDigits(s string) bool {
 
 // readTweets adapts a tweet-list client method into a read handler. op is the
 // primary GraphQL op, threaded through for per-op account selection and locking.
-// The handle-keyed endpoints support ?cursor= (manual paging) and ?raw=true.
+// The handle-keyed endpoints support X-Cursor (manual paging) and the raw media type.
 func (s *Server) readTweets(param, op string, fn func(*xapi.XClient, string, int, string) ([]xapi.Tweet, string, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		arg, count, cursor := chi.URLParam(r, param), countParam(r), cursorParam(r)
 		s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
-			if rawParam(r) {
+			if wantsRaw(r) {
 				return s.rawUID(c, op, arg, cursor, count)
 			}
 			return asRead(fn(c, arg, count, cursor))
@@ -676,37 +652,12 @@ func (s *Server) readTweets(param, op string, fn func(*xapi.XClient, string, int
 	}
 }
 
-// rssTweets adapts a keyed tweet-list client method into an RSS feed handler. It
-// skips the raw/csv branches: writeResult renders the feed when the path ends in
-// /rss. The cursor is empty, so the feed is the first page only.
-func (s *Server) rssTweets(param, op string, fn func(*xapi.XClient, string, int, string) ([]xapi.Tweet, string, error)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		arg, count := chi.URLParam(r, param), countParam(r)
-		s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
-			return asRead(fn(c, arg, count, ""))
-		})
-	}
-}
-
-// searchRSS runs the search query and renders the tweets as an RSS feed.
-func (s *Server) searchRSS(w http.ResponseWriter, r *http.Request) {
-	built, err := buildSearchQuery(r)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "provide q or at least one search filter")
-		return
-	}
-	count := countParam(r)
-	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
-		return asRead(c.Search(built, "Latest", count, ""))
-	})
-}
-
 // readUsers adapts a handle-keyed user-list client method into a read handler.
 func (s *Server) readUsers(param, op string, fn func(*xapi.XClient, string, int, string) ([]xapi.XUser, string, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		arg, count, cursor := chi.URLParam(r, param), countParam(r), cursorParam(r)
 		s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
-			if rawParam(r) {
+			if wantsRaw(r) {
 				return s.rawUID(c, op, arg, cursor, count)
 			}
 			return asRead(fn(c, arg, count, cursor))
@@ -721,7 +672,7 @@ func (s *Server) readUsersID(param, op, varKey string, fn func(*xapi.XClient, st
 	return func(w http.ResponseWriter, r *http.Request) {
 		arg, count, cursor := chi.URLParam(r, param), countParam(r), cursorParam(r)
 		s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
-			if rawParam(r) {
+			if wantsRaw(r) {
 				return rawByVars(c, op, map[string]any{varKey: arg}, cursor, count)
 			}
 			return asRead(fn(c, arg, count, cursor))
@@ -730,11 +681,11 @@ func (s *Server) readUsersID(param, op, varKey string, fn func(*xapi.XClient, st
 }
 
 // userAbout returns the flat AboutAccountQuery result (account origin, username
-// history, identity verification). ?raw=true returns the unparsed GraphQL.
+// history, identity verification). The raw media type returns the unparsed GraphQL.
 func (s *Server) userAbout(w http.ResponseWriter, r *http.Request) {
 	handle := strings.TrimPrefix(chi.URLParam(r, "handle"), "@")
 	s.serveRead(w, r, false, "AboutAccountQuery", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "AboutAccountQuery", map[string]any{"screenName": handle}, "", 0)
 		}
 		a, err := c.UserAbout(handle)
@@ -766,7 +717,7 @@ func (s *Server) userOriginals(w http.ResponseWriter, r *http.Request) {
 	}
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "UserOriginalsTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawForUser(c, "UserOriginalsTimeline", handle, func(uid string) map[string]any {
 				return xapi.OriginalsVars(uid, popular)
 			}, cursor, count)
@@ -821,7 +772,7 @@ func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "ListByRestId", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "ListByRestId", map[string]any{"listId": id}, "", 0)
 		}
 		l, err := c.ListInfo(id)
@@ -846,7 +797,7 @@ func (s *Server) notifications(w http.ResponseWriter, r *http.Request) {
 func (s *Server) communityInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "CommunityByRestId", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "CommunityByRestId", map[string]any{"communityId": id}, "", 0)
 		}
 		cm, err := c.CommunityInfo(id)
@@ -887,7 +838,7 @@ func (s *Server) searchCommunityPosts(w http.ResponseWriter, r *http.Request) {
 	}
 	count, cursor := countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, op, map[string]any{"rawQuery": q}, cursor, count)
 		}
 		return asRead(c.SearchCommunityPosts(q, product, count, cursor))
@@ -933,7 +884,7 @@ func (s *Server) getTweet(w http.ResponseWriter, r *http.Request) {
 		return &xapi.TweetThread{Tweet: tw, Replies: []xapi.Tweet{}}, nil
 	}
 	s.serveReadPub(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", map[string]any{"focalTweetId": id}, "", 0)
 		}
 		th, err := c.GetTweet(id)
@@ -962,7 +913,7 @@ func (s *Server) getTweetResult(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	pub := func() (any, error) { return s.sess.PublicTweet(id) }
 	s.serveReadPub(w, r, false, "TweetResultByRestId", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TweetResultByRestId", map[string]any{"tweetId": id}, "", 0)
 		}
 		tw, err := c.GetTweetResult(id)
@@ -976,7 +927,7 @@ func (s *Server) getTweetResult(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getRetweeters(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "Retweeters", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "Retweeters", map[string]any{"tweetId": id}, cursor, count)
 		}
 		return asRead(c.Retweeters(id, count, cursor))
@@ -1092,7 +1043,7 @@ func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.serveRead(w, r, false, "UsersByRestIds", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "UsersByRestIds", map[string]any{"userIds": ids}, "", 0)
 		}
 		u, err := c.UsersByIDs(ids)
@@ -1125,7 +1076,7 @@ func (s *Server) tweetsByIDs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.serveRead(w, r, false, "TweetResultsByRestIds", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TweetResultsByRestIds", map[string]any{"tweetIds": ids}, "", 0)
 		}
 		tw, err := c.TweetsByIDs(ids)
@@ -1137,7 +1088,7 @@ func (s *Server) tweetsByIDs(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getLikers(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "Favoriters", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "Favoriters", map[string]any{"tweetId": id}, cursor, count)
 		}
 		return asRead(c.Favoriters(id, count, cursor))
@@ -1282,7 +1233,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	}
 	product, count, cursor := r.URL.Query().Get("product"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars(built, product), cursor, count)
 		}
 		return asRead(c.Search(built, product, count, cursor))
@@ -1306,20 +1257,20 @@ func (s *Server) searchPeople(w http.ResponseWriter, r *http.Request) {
 	}
 	count, cursor := countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "SearchTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "SearchTimeline", searchRawVars(built, "People"), cursor, count)
 		}
 		return asRead(c.SearchUsers(built, count, cursor))
 	})
 }
 
-// tweetThread returns the author's self-thread a tweet belongs to. raw=true
+// tweetThread returns the author's self-thread a tweet belongs to. The raw media type
 // returns the TweetDetail page of the given id, not of the conversation root.
 // It takes no ?sort: x.com marks the chain only in the default ranking.
 func (s *Server) tweetThread(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", threadVars(id, xapi.SelfThreadRanking), "", 0)
 		}
 		ts, err := c.TweetThread(id)
@@ -1340,7 +1291,7 @@ func focalNotFound(err error) error {
 func (s *Server) tweetReplies(w http.ResponseWriter, r *http.Request) {
 	id, mode := chi.URLParam(r, "id"), sortMode(r)
 	s.serveRead(w, r, false, "TweetDetail", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TweetDetail", threadVars(id, mode), "", 0)
 		}
 		ts, err := c.TweetReplies(id, mode)
@@ -1360,7 +1311,7 @@ func threadVars(id, mode string) map[string]any {
 func (s *Server) listTweets(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListLatestTweetsTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "ListLatestTweetsTimeline", map[string]any{"listId": id}, cursor, count)
 		}
 		return asRead(c.ListTweets(id, count, cursor))
@@ -1370,7 +1321,7 @@ func (s *Server) listTweets(w http.ResponseWriter, r *http.Request) {
 func (s *Server) communityTweets(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityTweetsTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "CommunityTweetsTimeline", map[string]any{"communityId": id}, cursor, count)
 		}
 		return asRead(c.CommunityTweets(id, count, cursor))
@@ -1382,7 +1333,7 @@ func (s *Server) communityTweets(w http.ResponseWriter, r *http.Request) {
 func (s *Server) spaceInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "AudioSpaceById", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "AudioSpaceById", map[string]any{"id": id}, "", 0)
 		}
 		sp, err := c.SpaceInfo(id)
@@ -1406,7 +1357,7 @@ func (s *Server) spaceStream(w http.ResponseWriter, r *http.Request) {
 func (s *Server) tweetNotes(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "BirdwatchFetchNotes", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BirdwatchFetchNotes", map[string]any{"tweet_id": id}, "", 0)
 		}
 		n, err := c.TweetNotes(id)
@@ -1419,7 +1370,7 @@ func (s *Server) tweetNotes(w http.ResponseWriter, r *http.Request) {
 func (s *Server) broadcastInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s.serveRead(w, r, false, "BroadcastQuery", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BroadcastQuery", map[string]any{"id": id}, "", 0)
 		}
 		b, err := c.GetBroadcast(id)
@@ -1441,7 +1392,7 @@ func (s *Server) broadcastStream(w http.ResponseWriter, r *http.Request) {
 func (s *Server) communityMedia(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityMediaTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "CommunityMediaTimeline", map[string]any{"communityId": id}, cursor, count)
 		}
 		return asRead(c.CommunityMedia(id, count, cursor))
@@ -1454,7 +1405,7 @@ func (s *Server) communityHashtag(w http.ResponseWriter, r *http.Request) {
 	id, tag := chi.URLParam(r, "id"), strings.TrimPrefix(chi.URLParam(r, "tag"), "#")
 	count, cursor := countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "CommunityHashtagsTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			vars := map[string]any{"communityId": id, "hashtags": []string{tag}}
 			return rawByVars(c, "CommunityHashtagsTimeline", vars, cursor, count)
 		}
@@ -1475,7 +1426,7 @@ func (s *Server) bookmarkFolders(w http.ResponseWriter, r *http.Request) {
 func (s *Server) bookmarkFolderTweets(w http.ResponseWriter, r *http.Request) {
 	id, count, cursor := chi.URLParam(r, "id"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, true, "BookmarkFolderTimeline", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "BookmarkFolderTimeline", map[string]any{"bookmark_collection_id": id}, cursor, count)
 		}
 		return asRead(c.BookmarkFolderTweets(id, count, cursor))
@@ -1487,7 +1438,7 @@ func (s *Server) bookmarkFolderTweets(w http.ResponseWriter, r *http.Request) {
 func (s *Server) bookmarks(w http.ResponseWriter, r *http.Request) {
 	count, cursor := countParam(r), cursorParam(r)
 	s.serveRead(w, r, true, "Bookmarks", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "Bookmarks", map[string]any{}, cursor, count)
 		}
 		return asRead(c.Bookmarks(count, cursor))
@@ -1516,7 +1467,7 @@ func (s *Server) ownLists(w http.ResponseWriter, r *http.Request) {
 func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListOwnerships", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawForUser(c, "ListOwnerships", handle, func(uid string) map[string]any {
 				return map[string]any{"userId": uid, "isListMemberTargetUserId": uid}
 			}, cursor, count)
@@ -1529,7 +1480,7 @@ func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
 func (s *Server) userListMemberships(w http.ResponseWriter, r *http.Request) {
 	handle, count, cursor := chi.URLParam(r, "handle"), countParam(r), cursorParam(r)
 	s.serveRead(w, r, false, "ListMemberships", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return s.rawUID(c, "ListMemberships", handle, cursor, count)
 		}
 		return asRead(c.ListMemberships(handle, count, cursor))
@@ -1630,7 +1581,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		op = "HomeLatestTimeline"
 	}
 	s.serveRead(w, r, true, op, func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, op, map[string]any{}, cursor, count)
 		}
 		if latest {

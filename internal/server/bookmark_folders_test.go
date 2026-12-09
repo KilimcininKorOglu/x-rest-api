@@ -184,14 +184,18 @@ func checkReadOnlyMethods(t *testing.T, url string, want int) int {
 	return checked
 }
 
-// sendReadOnlyMethod is sendReadOnly with a chosen method.
-func sendReadOnlyMethod(s *Server, method, url, body string) *httptest.ResponseRecorder {
+// sendReadOnlyMethod is sendReadOnly with a chosen method and extra headers hdr
+// given as name, value pairs.
+func sendReadOnlyMethod(s *Server, method, url, body string, hdr ...string) *httptest.ResponseRecorder {
 	router := chi.NewRouter()
 	for _, rt := range s.v1Routes() {
 		router.Method(rt.Method, rt.Path, rt.Handler)
 	}
 	req, ri := withReqInfo(httptest.NewRequest(method, url, strings.NewReader(body)))
 	ri.apiKey = &store.APIKey{CanWrite: false}
+	for i := 0; i+1 < len(hdr); i += 2 {
+		req.Header.Set(hdr[i], hdr[i+1])
+	}
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -204,20 +208,20 @@ func sendReadOnlyMethod(s *Server, method, url, body string) *httptest.ResponseR
 // and no data (measured live), which the typed read gave as an empty 200.
 func TestFolderTweetsReadChecksID(t *testing.T) {
 	bad := []string{"abc", "12a", "-5", "%2B12", "9223372036854775808", "99999999999999999999"}
-	for _, suffix := range []string{"", "?raw=true"} {
+	for _, accept := range []string{mediaJSON, mediaRaw} {
 		for _, id := range bad {
-			url := "/v1/bookmarks/folders/" + id + suffix
+			url := "/v1/bookmarks/folders/" + id
 			rec := &opRecorder{t: t, body: `{"data":{}}`}
 			s := writeIDServer(t, rec)
-			if w := sendReadOnlyMethod(s, http.MethodGet, url, ""); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
-				t.Errorf("%s: status %d ops %v; want 400 and no x.com call", url, w.Code, rec.ops)
+			if w := sendReadOnlyMethod(s, http.MethodGet, url, "", "Accept", accept); w.Code != http.StatusBadRequest || len(rec.ops) != 0 {
+				t.Errorf("%s (%s): status %d ops %v; want 400 and no x.com call", url, accept, w.Code, rec.ops)
 			}
 			assertAccountUntouched(t, s)
 		}
 		rec := &opRecorder{t: t, body: `{"data":{}}`}
-		sendReadOnlyMethod(writeIDServer(t, rec), http.MethodGet, "/v1/bookmarks/folders/40"+suffix, "")
+		sendReadOnlyMethod(writeIDServer(t, rec), http.MethodGet, "/v1/bookmarks/folders/40", "", "Accept", accept)
 		if len(rec.ops) != 1 || rec.ops[0] != "BookmarkFolderTimeline" {
-			t.Errorf("/v1/bookmarks/folders/40%s: ops %v; want one BookmarkFolderTimeline call", suffix, rec.ops)
+			t.Errorf("/v1/bookmarks/folders/40 (%s): ops %v; want one BookmarkFolderTimeline call", accept, rec.ops)
 		}
 	}
 }

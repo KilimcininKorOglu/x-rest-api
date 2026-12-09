@@ -18,7 +18,7 @@ func (s *Server) topicInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.serveRead(w, r, false, "TopicByRestId", func(c *xapi.XClient) (any, string, error) {
-		if rawParam(r) {
+		if wantsRaw(r) {
 			return rawByVars(c, "TopicByRestId", map[string]any{"topicId": id}, "", 0)
 		}
 		t, err := c.TopicInfo(id)

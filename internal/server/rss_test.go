@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -42,11 +43,11 @@ func TestRSSItemTitleFollowsRetweet(t *testing.T) {
 
 func TestWriteRSSFeed(t *testing.T) {
 	data := []xapi.Tweet{{
-		RestID: "1", UserScreenName: "naval", Text: "hello",
-		CreatedAt: "Wed Sep 02 05:25:38 +0000 2026", URL: "https://x.com/naval/status/1",
+		RestID: "1", UserScreenName: "alice", Text: "hello",
+		CreatedAt: "Wed Sep 02 05:25:38 +0000 2026", URL: "https://x.com/alice/status/1",
 		CommunityNote: "added context",
 	}}
-	r := httptest.NewRequest("GET", "/v1/users/naval/rss", nil)
+	r := withMedia(httptest.NewRequest("GET", "/v1/users/alice/tweets", nil), mediaRSS)
 	w := httptest.NewRecorder()
 	writeResult(w, r, data, "")
 	body := w.Body.String()
@@ -55,7 +56,7 @@ func TestWriteRSSFeed(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<rss version="2.0">`, "<item>", "<guid isPermaLink=\"false\">1</guid>",
-		"Community note:", "https://x.com/naval/status/1",
+		"Community note:", "https://x.com/alice/status/1",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("feed missing %q\n%s", want, body)
@@ -63,11 +64,16 @@ func TestWriteRSSFeed(t *testing.T) {
 	}
 }
 
+// TestWriteRSSRejectsNonTweetList checks a payload with no RSS form gets 406
+// (Not Acceptable), the answer for a format the reply cannot be given in.
 func TestWriteRSSRejectsNonTweetList(t *testing.T) {
-	r := httptest.NewRequest("GET", "/v1/users/naval/rss", nil)
+	r := withMedia(httptest.NewRequest("GET", "/v1/users/alice", nil), mediaRSS)
 	w := httptest.NewRecorder()
-	writeResult(w, r, map[string]any{"data": 1}, "")
-	if w.Code != 400 {
-		t.Errorf("non-tweet payload on /rss should be 400, got %d", w.Code)
+	writeResult(w, r, map[string]any{"data": 1}, "C")
+	if w.Code != http.StatusNotAcceptable {
+		t.Errorf("non-tweet payload as RSS should be 406, got %d", w.Code)
+	}
+	if w.Header().Get("X-Next-Cursor") != "" {
+		t.Error("a refused reply must not carry X-Next-Cursor")
 	}
 }
