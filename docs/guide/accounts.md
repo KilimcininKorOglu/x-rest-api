@@ -33,8 +33,8 @@ A stale-features error (code `336`) starts a query id refresh. See [Admin panel]
 The public fallback is off by default. Turn it on in Settings (**enable public fallback**). When every account is exhausted, or an authenticated read gets `401` or `403`, three endpoints fall back to credential-free sources:
 
 - `GET /v1/users/{handle}` (non-numeric handle)
-- `GET /v1/tweets/{id}`
-- `GET /v1/tweets/{id}/result`
+- `GET /v1/tweets/{tweetId}`
+- `GET /v1/tweets/{tweetId}/single`
 
 The sources are tried in this order:
 
@@ -48,8 +48,8 @@ The first two stay on x.com's own hosts. FxTwitter is last because it is the onl
 
 The embed endpoint is skipped when its reply cannot stand for the requested tweet. For a retweet id it returns the original tweet, so the guest source answers instead and returns the retweet. For a long tweet the embed endpoint cuts the text, so the guest source answers with the full text. A quote tweet also goes to the guest source, because the embed endpoint cuts a long quoted text without saying so.
 
-`/v1/tweets/{id}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client.
+`/v1/tweets/{tweetId}` returns `{tweet, replies: []}` from the fallback, because no credential-free source serves a reply thread. Timelines and search have no fallback: x.com serves neither to a logged-out client.
 
 `/v1/users/{handle}/tweets/syndication` is a separate route, not a fallback. It reads the embedded profile timeline that x.com serves with no account. That page is a selection x.com picks, not the newest posts: none of the account's newest posts were on the pages read, and the order is not by date. It has one page and no cursor. It cuts a long post at about 280 characters with no mark. x.com allows 30 reads per 15 minutes from one IP. After x.com refuses, or after the last read of a window, the route answers 429 with `Retry-After` until x.com's reset time. In that time the server does not ask x.com.
 
-`/v1/tweets/{id}/oembed` is also a separate route that uses no account. It returns x.com's oEmbed reply: `html` holds the embed blockquote, `width` is 550 unless `maxwidth` is set, and `height` is always null. For a repost id x.com embeds the original post. x.com silently drops an option value it does not take (for example `theme=Dark`) and moves a `maxwidth` outside 220 to 550 into that range. So the route checks every option and answers 400 for a bad value without asking x.com. `theme` is `light` or `dark`. `align` is `left`, `right`, `center` or `none`. The four flags take `true`, `1`, `false` or `0`. `hide_thread` hides the parent post only when the tweet is a reply.
+`POST /v1/tweets/{tweetId}/oembed` is also a separate route that uses no account. Its options travel in the JSON body, and an empty body takes x.com's defaults. It returns x.com's oEmbed reply: `html` holds the embed blockquote, `width` is 550 unless `maxwidth` is set, and `height` is always null. For a repost id x.com embeds the original post. x.com silently drops an option value it does not take (for example `Dark` as the theme) and moves a `maxwidth` outside 220 to 550 into that range. So the route checks every option and answers 400 for a bad value without asking x.com. `theme` is `light` or `dark`. `align` is `left`, `right`, `center` or `none`. `maxwidth` is a whole number from 220 to 550. The four flags are JSON booleans. `hide_thread` hides the parent post only when the tweet is a reply.

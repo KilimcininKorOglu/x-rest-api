@@ -35,9 +35,13 @@ Each row shows the account's state, any error x.com reported, its **Locked opera
 
 Create, enable, disable and delete keys. A new key is shown at the top of the page after it is created, and it stays visible in the table. Each key can have write permission and a bound account. See [Authentication](./authentication).
 
+## Feeds
+
+Every saved RSS feed: its kind (user, list or search), its target, the tweets per read, the key that owns it and the date it was saved. **Delete** removes a feed after a confirmation; its address answers 404 from then on. The page cannot show a feed's address, because the server keeps only a hash of its token. See [Feeds](./v1#feeds).
+
 ## Request log
 
-Every `/v1` request with its method, path, status, x.com status, latency, account, key, client IP and error. Filter by path and page through the records.
+Every `/v1` request with its method, path, status, x.com status, latency, account, key, client IP and error. Filter by path and page through the records. Body fields, such as search terms, are not logged. A feed read is logged as `/feeds/` with the feed's id, never with its token.
 
 ## Query IDs
 

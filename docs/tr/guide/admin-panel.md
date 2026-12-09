@@ -35,9 +35,13 @@ Her satır şunları gösterir: hesabın durumu, x.com'un bildirdiği hata, **Lo
 
 Key oluşturur, etkinleştirir, devre dışı bırakır ve silersiniz. Yeni key oluşturulduktan sonra sayfanın üstünde gösterilir. Key tabloda da görünür kalır. Her key'e yazma izni verebilir ve key'i bir hesaba bağlayabilirsiniz. Ayrıntılar için [Kimlik doğrulama](./authentication) sayfasına bakın.
 
+## Feeds
+
+Kaydedilmiş her RSS feed'ini gösterir: türü (kullanıcı, liste veya arama), hedefi, her okumadaki tweet sayısı, sahibi olan key ve kaydedildiği tarih. **Delete** düğmesi onay aldıktan sonra feed'i siler. Bundan sonra feed'in adresi 404 döndürür. Sayfa feed'in adresini gösteremez, çünkü sunucu token'ın yalnızca hash'ini saklar. Ayrıntılar için [Feed'ler](./v1#feed-ler) bölümüne bakın.
+
 ## Request log
 
-Her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz.
+Her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz. Arama terimleri gibi body alanları log'a yazılmaz. Bir feed okuması token ile değil, feed'in id'si ile `/feeds/` altında yazılır.
 
 ## Query IDs
 

@@ -28,13 +28,13 @@ Her istek tek bir x.com hesabıyla çalışır. Sunucu hesabı şu sırayla seç
 
    ```bash
    curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" \
-     http://localhost:8430/v1/home
+     http://localhost:8430/v1/me/home
    ```
 
 2. Hesaba özel bir istekte key'in bağlı olduğu hesabı kullanır.
 3. Sıradan bir okumada rotasyondaki sıradaki hesabı kullanır. Ayrıntılar için [Hesaplar ve rotasyon](./accounts) sayfasına bakın.
 
-Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar arasında ana sayfa timeline'ı, bookmark'lar, DM'ler, bildirimler, taslaklar, analitik ve `/v1/account/me` bulunur. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
+Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar `/v1/me` altındaki her şeyi (ana sayfa timeline'ı, bookmark'lar, bildirimler, taslaklar, analitik ve `/v1/me` adresindeki profil), DM'leri ve X Calls'u kapsar. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }

@@ -28,13 +28,13 @@ A request runs as one x.com account. The server picks it in this order:
 
    ```bash
    curl -H "Authorization: Bearer $KEY" -H "X-Account: example_user" \
-     http://localhost:8430/v1/home
+     http://localhost:8430/v1/me/home
    ```
 
 2. For an account-scoped request, the key's bound account.
 3. For an ordinary read, the next account in the rotation. See [Accounts and rotation](./accounts).
 
-Account-scoped reads act on the logged-in account's own data: home timeline, bookmarks, DMs, notifications, drafts, analytics, `/v1/account/me` and similar. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
+Account-scoped reads act on the logged-in account's own data: everything under `/v1/me` (home timeline, bookmarks, notifications, drafts, analytics and the profile at `/v1/me`), DMs and X Calls. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }
