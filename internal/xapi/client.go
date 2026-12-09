@@ -504,66 +504,58 @@ func (c *XClient) resolveUID(handleOrID string) (string, error) {
 	return u.RestID, nil
 }
 
-// Follow follows a user by @handle or numeric id (REST 1.1 friendships/create).
-func (c *XClient) Follow(handleOrID string) error {
+// userGoneCodes are the codes x.com's REST 1.1 user actions answer for a user
+// id with no account, measured live: 34 (404, most actions), 50 (404, block)
+// and 108 (403, follow).
+var userGoneCodes = map[int]bool{34: true, 50: true, 108: true}
+
+// userAction posts user_id to the REST 1.1 user action at path (for example
+// "friendships/create") for a user given by @handle or numeric id. An id x.com
+// has no account for is ErrUserNotFound, because the raw 404 would make the
+// pool cool the account down for a caller's mistake.
+func (c *XClient) userAction(op, path, handleOrID string) error {
 	uid, err := c.resolveUID(handleOrID)
 	if err != nil {
 		return err
 	}
-	_, err = c.callForm("FollowUser", "https://x.com/i/api/1.1/friendships/create.json", url.Values{"user_id": {uid}})
+	_, err = c.callForm(op, "https://x.com/i/api/1.1/"+path+".json", url.Values{"user_id": {uid}})
+	var up *UpstreamError
+	if errors.As(err, &up) && userGoneCodes[up.Code] {
+		return fmt.Errorf("%w: no account has id %s (x.com code %d)", ErrUserNotFound, uid, up.Code)
+	}
 	return err
+}
+
+// Follow follows a user by @handle or numeric id (REST 1.1 friendships/create).
+func (c *XClient) Follow(handleOrID string) error {
+	return c.userAction("FollowUser", "friendships/create", handleOrID)
 }
 
 // Unfollow unfollows a user by @handle or numeric id (REST 1.1 friendships/destroy).
 func (c *XClient) Unfollow(handleOrID string) error {
-	uid, err := c.resolveUID(handleOrID)
-	if err != nil {
-		return err
-	}
-	_, err = c.callForm("UnfollowUser", "https://x.com/i/api/1.1/friendships/destroy.json", url.Values{"user_id": {uid}})
-	return err
+	return c.userAction("UnfollowUser", "friendships/destroy", handleOrID)
 }
 
 // Mute mutes a user by @handle or numeric id (REST 1.1 mutes/users/create). A
 // mute hides the target's posts from the account without unfollowing them.
 func (c *XClient) Mute(handleOrID string) error {
-	uid, err := c.resolveUID(handleOrID)
-	if err != nil {
-		return err
-	}
-	_, err = c.callForm("MuteUser", "https://x.com/i/api/1.1/mutes/users/create.json", url.Values{"user_id": {uid}})
-	return err
+	return c.userAction("MuteUser", "mutes/users/create", handleOrID)
 }
 
 // Unmute reverses Mute by @handle or numeric id (REST 1.1 mutes/users/destroy).
 func (c *XClient) Unmute(handleOrID string) error {
-	uid, err := c.resolveUID(handleOrID)
-	if err != nil {
-		return err
-	}
-	_, err = c.callForm("UnmuteUser", "https://x.com/i/api/1.1/mutes/users/destroy.json", url.Values{"user_id": {uid}})
-	return err
+	return c.userAction("UnmuteUser", "mutes/users/destroy", handleOrID)
 }
 
 // Block blocks a user by @handle or numeric id (REST 1.1 blocks/create). A block
 // hides the target from the account and removes any mutual follow.
 func (c *XClient) Block(handleOrID string) error {
-	uid, err := c.resolveUID(handleOrID)
-	if err != nil {
-		return err
-	}
-	_, err = c.callForm("BlockUser", "https://x.com/i/api/1.1/blocks/create.json", url.Values{"user_id": {uid}})
-	return err
+	return c.userAction("BlockUser", "blocks/create", handleOrID)
 }
 
 // Unblock reverses Block by @handle or numeric id (REST 1.1 blocks/destroy).
 func (c *XClient) Unblock(handleOrID string) error {
-	uid, err := c.resolveUID(handleOrID)
-	if err != nil {
-		return err
-	}
-	_, err = c.callForm("UnblockUser", "https://x.com/i/api/1.1/blocks/destroy.json", url.Values{"user_id": {uid}})
-	return err
+	return c.userAction("UnblockUser", "blocks/destroy", handleOrID)
 }
 
 // BlockedAccounts lists the authenticated account's blocked users
