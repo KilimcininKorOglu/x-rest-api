@@ -54,7 +54,8 @@ func (c *XClient) mutate(op string, vars map[string]any) (map[string]any, error)
 // would otherwise take such a reply for an empty result and answer 200. Codes
 // 34 and 144 mean the id names nothing, and 441 that a community does not
 // exist (measured on CreateTweet), so they give ErrNotFound, as does an error
-// named NotFound; an error named FailedPrecondition gives ErrConflict. Any
+// named NotFound; an error named FailedPrecondition gives ErrConflict and one
+// named InvalidArgument ErrBadInput (namedErrors). Any
 // other code is an UpstreamError that keeps x.com's code, so the server acts
 // on it as on any other upstream error (326 disables the account). An error
 // x.com files under the Permissions kind (code 37 for a feature the account
@@ -67,11 +68,11 @@ func dataLessReplyError(op string, payload map[string]any) error {
 	first := asMap(errs[0])
 	msg := asString(first["message"])
 	code, isNum := first["code"].(float64)
-	if (isNum && (code == 34 || code == 144 || code == 441)) || errorNamed(first, "NotFound") {
+	if isNum && (code == 34 || code == 144 || code == 441) {
 		return fmt.Errorf("%s: %w: %s", op, ErrNotFound, msg)
 	}
-	if errorNamed(first, "FailedPrecondition") {
-		return fmt.Errorf("%s: %w: %s", op, ErrConflict, msg)
+	if sentinel := namedSentinel(first); sentinel != nil {
+		return fmt.Errorf("%s: %w: %s", op, sentinel, msg)
 	}
 	status := http.StatusOK
 	if asString(dig(first, "extensions", "kind")) == "Permissions" {
@@ -80,10 +81,35 @@ func dataLessReplyError(op string, payload map[string]any) error {
 	return &UpstreamError{Op: op, Status: status, Body: msg, Code: int(code), Msg: msg}
 }
 
+// namedErrors maps the name of a codeless GraphQL error to the error the
+// server answers it with. The X Calls ops answer with such named errors
+// (measured): "NotFound: unknown event_id" for an unknown event id,
+// "FailedPrecondition: event is cancelled" for a write to a cancelled event,
+// and "InvalidArgument: invalid rrule: ..." or "InvalidArgument:
+// occurrence_start_min is not an occurrence of this series" for a value the
+// caller sent. Each is a 4xx that leaves the account alone.
+var namedErrors = []struct {
+	name string
+	err  error
+}{
+	{"NotFound", ErrNotFound},
+	{"FailedPrecondition", ErrConflict},
+	{"InvalidArgument", ErrBadInput},
+}
+
+// namedSentinel returns the error namedErrors gives a GraphQL error's name,
+// read at the top or in its extensions, or nil for any other name.
+func namedSentinel(e map[string]any) error {
+	for _, n := range namedErrors {
+		if errorNamed(e, n.name) {
+			return n.err
+		}
+	}
+	return nil
+}
+
 // errorNamed reports whether a GraphQL error is filed under name, at the top
-// or in its extensions. The X Calls ops answer with such named errors and no
-// code (measured: "NotFound: unknown event_id" for an unknown event id,
-// "FailedPrecondition: event is cancelled" for a write to a cancelled event).
+// or in its extensions.
 func errorNamed(e map[string]any, name string) bool {
 	return asString(e["name"]) == name || asString(dig(e, "extensions", "name")) == name
 }

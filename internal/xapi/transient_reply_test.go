@@ -125,6 +125,29 @@ func TestDecodeGraphQLNamedNotFound(t *testing.T) {
 	}
 }
 
+// TestDecodeGraphQLInvalidArgument checks a reply whose only error is filed
+// under InvalidArgument with no code is ErrBadInput (400), because x.com names
+// a value the caller sent. The first two bodies are measured replies of
+// scheduledCallsApiSchedule and scheduledCallsApiUpdate; the name may stand
+// at the top or in extensions alone.
+func TestDecodeGraphQLInvalidArgument(t *testing.T) {
+	bodies := map[string]string{
+		"bad rrule":       `{"errors":[{"extensions":{"kind":"Validation","name":"InvalidArgument","source":"Client"},"kind":"Validation","locations":[{"column":3,"line":2}],"message":"InvalidArgument: invalid rrule: RRule parsing error: ` + "`BOGUS`" + ` is not a valid frequency.","name":"InvalidArgument","path":["calendar_schedule_event"],"source":"Client"}]}`,
+		"no occurrence":   `{"errors":[{"extensions":{"kind":"Validation","name":"InvalidArgument","source":"Client"},"kind":"Validation","message":"InvalidArgument: occurrence_start_min is not an occurrence of this series","name":"InvalidArgument"}]}`,
+		"extensions only": `{"data":{},"errors":[{"message":"InvalidArgument: x","extensions":{"name":"InvalidArgument"}}]}`,
+		"top only":        `{"data":{},"errors":[{"message":"InvalidArgument: x","name":"InvalidArgument"}]}`,
+	}
+	for name, body := range bodies {
+		_, err := decode200(t, body)
+		if !errors.Is(err, ErrBadInput) {
+			t.Errorf("%s: got %v; want ErrBadInput", name, err)
+		}
+		if errors.Is(err, ErrConflict) || errors.Is(err, ErrNotFound) {
+			t.Errorf("%s: got %v; want only ErrBadInput", name, err)
+		}
+	}
+}
+
 // TestDecodeGraphQLFailedPrecondition checks a reply whose only error is
 // filed under FailedPrecondition with no code is ErrConflict (409), not the
 // UpstreamError a 502 comes from. The first body is the measured reply of
