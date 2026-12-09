@@ -756,15 +756,10 @@ func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
 }
 
 // listInfo returns a list's metadata (ListByRestId): name, description and
-// member/subscriber counts. An id x.com has no list for is a 404. The id is
-// checked before any account is picked, because x.com answers a non-numeric or
-// out-of-range id with no data, which would otherwise surface as a 502.
+// member/subscriber counts. An id x.com has no list for is a 404. The
+// route row wraps it in numericID, so id is always a numeric id here.
 func (s *Server) listInfo(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if !validID(id) {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("list id must be a numeric id; %q is not one", id))
-		return
-	}
 	s.serveRead(w, r, false, "ListByRestId", func(c *xapi.XClient) (any, string, error) {
 		if rawParam(r) {
 			return rawByVars(c, "ListByRestId", map[string]any{"listId": id}, "", 0)
@@ -932,6 +927,19 @@ func validID(s string) bool {
 	}
 	_, err := strconv.ParseInt(s, 10, 64)
 	return err == nil
+}
+
+// numericID answers 400 before any account is picked when the {id} path value
+// is not a numeric id. x.com answers such an id with no data, which a read would
+// otherwise pass on as an empty 200 or a 502.
+func numericID(what string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if id := chi.URLParam(r, "id"); !validID(id) {
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("%s id must be a numeric id; %q is not one", what, id))
+			return
+		}
+		h(w, r)
+	}
 }
 
 // userID returns just the id<->username mapping for one user (handle or numeric).
