@@ -320,7 +320,7 @@ a secret address.
 
 | Endpoint                    | Body                                                                    | Description |
 |-----------------------------|-------------------------------------------------------------------------|-------------|
-| `POST /v1/feeds`            | `{"kind": "user", "handle": "example_user"}`, `{"kind": "list", "list_id": "<id>"}` or `{"kind": "search", "search": {<search filters>}}`; optional `count`, 1 to 100 (default 40) | save a feed and get `{id, url}`; `url` is `/feeds/{token}` on the host the request came to, and it is shown only in this reply |
+| `POST /v1/feeds`            | `{"kind": "user", "handle": "example_user"}`, `{"kind": "list", "list_id": "<id>"}` or `{"kind": "search", "search": {<search filters>}}`; optional `count`, 1 to 100 (default 40) | save a feed and get `{"data": {"id": ..., "url": ...}}`; `url` is `/feeds/{token}` on the host the request came to, and it is shown only in this reply |
 | `GET /v1/feeds`             | none                                                                    | this key's feeds, without their addresses |
 | `DELETE /v1/feeds/{feedId}` | none                                                                    | delete one of this key's feeds; another key's feed is 404 |
 | `GET /feeds/{token}`        | none                                                                    | the feed as RSS, no API key |
