@@ -10622,7 +10622,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "x.com's oEmbed 1.0 embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.",
+        "summary": "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id.",
         "tags": [
           "Tweets"
         ]
