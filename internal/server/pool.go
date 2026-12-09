@@ -93,16 +93,30 @@ func (p *Pool) FailTransport(id int64, op string) {
 	p.lock(id, op, time.Now().Add(cooldownTransport))
 }
 
-// Observe applies the upstream rate-limit headers: when an account is out of
-// budget for op, lock it until the exact reset time so rotation skips it precisely.
+// Observe applies the upstream rate-limit headers: when an account's remaining
+// budget for op falls to the reserve, lock it until the exact reset time so
+// rotation skips it while the rest stays for the account owner.
 func (p *Pool) Observe(id int64, op string, rl *xapi.RateLimit) {
-	if rl == nil || rl.Remaining > 0 || rl.Reset == 0 {
+	if rl == nil || rl.Reset == 0 || rl.Remaining > p.reserveFloor(rl.Limit) {
 		return
 	}
 	reset := time.Unix(rl.Reset, 0)
 	if reset.After(time.Now()) {
 		p.lock(id, op, reset)
 	}
+}
+
+// reserveFloor is the remaining count at which an op with this limit is locked:
+// the reserve percent of the limit, rounded up. An unknown limit (0) gives 0. A
+// reserve setting that cannot be read is logged and treated as 0, the lock at
+// exhaustion; the upstream call has already run, so the read is not failed.
+func (p *Pool) reserveFloor(limit int) int {
+	pct, err := p.st.RateLimitReserve()
+	if err != nil {
+		log.Printf("pool: rate-limit reserve: %v", err)
+		return 0
+	}
+	return (limit*pct + 99) / 100
 }
 
 // lock records a per-op cooldown. The upstream call has already run when this is

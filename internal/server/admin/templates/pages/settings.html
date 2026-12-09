@@ -21,6 +21,7 @@
     <div class="fields">
       <div class="field"><label for="log-retention">Log retention in days</label><input id="log-retention" type="number" name="log_retention_days" min="0" inputmode="numeric" value="{{.LogRetention}}"><p class="hint">0 keeps every log row.</p></div>
       <div class="field"><label for="daily-limit">Daily request cap per account</label><input id="daily-limit" type="number" name="daily_request_limit" min="0" inputmode="numeric" value="{{.DailyLimit}}"><p class="hint">0 means no cap. An account at the cap rests until midnight UTC.</p></div>
+      <div class="field"><label for="reserve">Rate-limit reserve in percent</label><input id="reserve" type="number" name="rate_limit_reserve_pct" min="0" max="99" inputmode="numeric" value="{{.Reserve}}"><p class="hint">Rotation skips an account on an operation once its remaining requests fall to this share of x.com's limit, until the limit resets. 0 uses the whole limit. Reads pinned with X-Account still go through.</p></div>
     </div>
   </fieldset>
 

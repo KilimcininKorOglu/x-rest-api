@@ -479,7 +479,7 @@ func (h *Handler) settingsData() (map[string]any, error) {
 	v := map[string]string{}
 	for _, key := range []string{
 		store.SettingEnableWrites, store.SettingPublicFallback, store.SettingLogRetention,
-		store.SettingDailyRequestLimit, store.SettingProxy, store.SettingUserAgent,
+		store.SettingDailyRequestLimit, store.SettingRateLimitReserve, store.SettingProxy, store.SettingUserAgent,
 		store.SettingClientProfile, store.SettingTxID,
 	} {
 		s, err := h.st.GetSetting(key, "")
@@ -494,6 +494,7 @@ func (h *Handler) settingsData() (map[string]any, error) {
 		"PublicFallback": truthy(v[store.SettingPublicFallback]),
 		"LogRetention":   orZero(v[store.SettingLogRetention]),
 		"DailyLimit":     orZero(v[store.SettingDailyRequestLimit]),
+		"Reserve":        orDefault(v[store.SettingRateLimitReserve], strconv.Itoa(store.DefaultRateLimitReserve)),
 		"Proxy":          v[store.SettingProxy],
 		"UserAgent":      v[store.SettingUserAgent],
 		"ClientProfile":  v[store.SettingClientProfile],
@@ -505,9 +506,12 @@ func (h *Handler) settingsData() (map[string]any, error) {
 func truthy(s string) bool { return s == "true" || s == "1" }
 
 // orZero shows an unset numeric setting as 0, the value it means.
-func orZero(s string) string {
+func orZero(s string) string { return orDefault(s, "0") }
+
+// orDefault shows an unset setting as def, the value it means.
+func orDefault(s, def string) string {
 	if s == "" {
-		return "0"
+		return def
 	}
 	return s
 }
@@ -548,6 +552,10 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	reserve, err := reservePercent(r)
+	if err != nil {
+		return nil, err
+	}
 	proxy := strings.TrimSpace(r.FormValue("proxy"))
 	if err := xapi.ValidateProxy(proxy); err != nil {
 		return nil, err
@@ -557,6 +565,7 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
 		{store.SettingLogRetention, retention},
 		{store.SettingDailyRequestLimit, daily},
+		{store.SettingRateLimitReserve, reserve},
 		{store.SettingProxy, proxy},
 		{store.SettingUserAgent, r.FormValue("user_agent")},
 		{store.SettingClientProfile, r.FormValue("client_profile")},
@@ -577,6 +586,19 @@ func wholeNumber(r *http.Request, name string) (string, error) {
 		return "", fmt.Errorf("%s must be a whole number of 0 or more, got %q", name, v)
 	}
 	return strconv.Itoa(n), nil
+}
+
+// reservePercent reads the rate-limit reserve field: a whole number from 0 to
+// 99. At 100 or more every reply would lock the account, so it is refused.
+func reservePercent(r *http.Request) (string, error) {
+	v, err := wholeNumber(r, "rate_limit_reserve_pct")
+	if err != nil {
+		return "", err
+	}
+	if n, err := strconv.Atoi(v); err != nil || n > 99 {
+		return "", fmt.Errorf("rate_limit_reserve_pct must be from 0 to 99, got %q", v)
+	}
+	return v, nil
 }
 
 // checkbox returns "true" when the form field is present, else "false".

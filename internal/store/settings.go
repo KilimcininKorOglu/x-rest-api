@@ -19,7 +19,32 @@ const (
 	// SettingDailyRequestLimit caps successful reads per account per UTC day
 	// (0 = unlimited), so a single account is not overused in one day.
 	SettingDailyRequestLimit = "daily_request_limit"
+	// SettingRateLimitReserve is the share of an op's x-rate-limit-limit, in
+	// percent, an account keeps unused: rotation skips the account on the op
+	// once its remaining requests fall to that share (0 = use the whole limit).
+	SettingRateLimitReserve = "rate_limit_reserve_pct"
 )
+
+// DefaultRateLimitReserve is the reserve percent when the setting is unset.
+const DefaultRateLimitReserve = 10
+
+// RateLimitReserve returns the reserve percent: DefaultRateLimitReserve when
+// unset, an error for a stored value that is not a whole number from 0 to 99
+// (100 or more would lock an account on every reply).
+func (s *Store) RateLimitReserve() (int, error) {
+	v, err := s.GetSetting(SettingRateLimitReserve, "")
+	if err != nil {
+		return 0, err
+	}
+	if v == "" {
+		return DefaultRateLimitReserve, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 || n > 99 {
+		return 0, fmt.Errorf("setting %s holds %q, not a whole number from 0 to 99", SettingRateLimitReserve, v)
+	}
+	return n, nil
+}
 
 // GetSetting returns the value for key, or def when the key is absent.
 func (s *Store) GetSetting(key, def string) (string, error) {
