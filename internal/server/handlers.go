@@ -811,6 +811,29 @@ func (s *Server) searchCommunities(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// searchCommunityPosts searches the posts of every Community. A blank q and a
+// product other than Top or Latest are refused before any account is picked.
+func (s *Server) searchCommunityPosts(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		writeError(w, http.StatusBadRequest, "q is required")
+		return
+	}
+	product := r.URL.Query().Get("product")
+	op, ok := xapi.CommunityPostSearchOp(product)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "product must be Top or Latest")
+		return
+	}
+	count, cursor := countParam(r), cursorParam(r)
+	s.serveRead(w, r, false, op, func(c *xapi.XClient) (any, string, error) {
+		if rawParam(r) {
+			return rawByVars(c, op, map[string]any{"rawQuery": q}, cursor, count)
+		}
+		return asRead(c.SearchCommunityPosts(q, product, count, cursor))
+	})
+}
+
 // trendTimelineIDs maps a trend category to x.com's base64 timeline id, as the
 // ExplorePage reply lists it (explore_page.body.timelines[].timeline.id). The
 // padding is part of the id: without it x.com answers "Internal server error".

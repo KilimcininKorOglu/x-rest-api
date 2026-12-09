@@ -290,6 +290,10 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/search", "Keyword/filter search (tweets)", tweets, searchParams(true)), s.search),
 		with(route("GET", "/v1/search/people", "Keyword/filter search (users)", []xapi.XUser{}, searchParams(false)), s.searchPeople),
 		with(route("GET", "/v1/search/rss", "Search results as an RSS 2.0 feed", tweets, append(searchFilters(false), rssParams...)), s.searchRSS),
+		with(route("GET", "/v1/search/community-posts", "Search the posts of every Community, as the Communities tab does", tweets, append([]openapi.Param{
+			{Name: "q", In: "query", Type: "string", Desc: "Query (required), kept verbatim; x.com's search operators apply. A query with no search term (such as OR or -) is a 400."},
+			{Name: "product", In: "query", Type: "string", Desc: "Top | Latest (default Latest)."},
+		}, countParams...)), s.searchCommunityPosts),
 		with(route("GET", "/v1/lists/by-slug", "List metadata by owner handle + slug", xapi.List{}, []openapi.Param{
 			{Name: "owner", In: "query", Type: "string", Desc: "List owner's @handle."},
 			{Name: "slug", In: "query", Type: "string", Desc: "List slug."},

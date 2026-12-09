@@ -120,6 +120,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/search?q=&product=Latest`               | keyword/filter search (tweets)                                                    |
 | `/v1/search/people?q=`                       | keyword/filter search (users)                                                     |
 | `/v1/search/rss?q=`                          | search results as an RSS 2.0 feed                                                 |
+| `/v1/search/community-posts?q=&product=Latest` | posts of every Community (`Top` or `Latest`); a query with no search term is 400 |
 | `/v1/lists/{id}`                             | list metadata (parsed; `?raw=true` for GQL)                                       |
 | `/v1/lists/by-slug?owner=&slug=`             | list metadata by owner handle + slug                                              |
 | `/v1/lists/{id}/tweets`                      | list timeline                                                                     |

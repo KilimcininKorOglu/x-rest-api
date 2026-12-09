@@ -118,13 +118,19 @@ func TestListReadsHonorRaw(t *testing.T) {
 			map[string]any{"topicId": "12"}},
 		{"/v1/communities/{id}", "/v1/communities/12", "CommunityByRestId", (*Server).communityInfo,
 			map[string]any{"communityId": "12"}},
+		{"/v1/search/community-posts", "/v1/search/community-posts?q=golang&product=Top", "GlobalCommunitiesPostSearchTimeline",
+			(*Server).searchCommunityPosts, map[string]any{"rawQuery": "golang"}},
 	}
 	for _, tc := range cases {
 		rec := &opRecorder{t: t}
 		s := rawServer(t, rec)
 		router := chi.NewRouter()
 		router.Get(tc.pattern, func(w http.ResponseWriter, r *http.Request) { tc.handler(s, w, r) })
-		req := httptest.NewRequest(http.MethodGet, tc.url+"?raw=true&count=1", nil)
+		sep := "?"
+		if strings.Contains(tc.url, "?") {
+			sep = "&"
+		}
+		req := httptest.NewRequest(http.MethodGet, tc.url+sep+"raw=true&count=1", nil)
 		req.Header.Set("X-Account", "alice")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)

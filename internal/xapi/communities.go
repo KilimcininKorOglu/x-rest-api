@@ -48,6 +48,33 @@ func (c *XClient) CommunityInfo(id string) (*Community, error) {
 	return parseCommunity(res), nil
 }
 
+// communityPostSearchOps maps a product of the post search across every
+// Community to its op: Top ranks the posts, Latest lists the newest first.
+var communityPostSearchOps = map[string]string{
+	"Top":    "GlobalCommunitiesPostSearchTimeline",
+	"Latest": "GlobalCommunitiesLatestPostSearchTimeline",
+}
+
+// CommunityPostSearchOp returns the op of a Community post search product. An
+// empty product is Latest; any product but Top or Latest gives ok false.
+func CommunityPostSearchOp(product string) (op string, ok bool) {
+	if product == "" {
+		product = "Latest"
+	}
+	op, ok = communityPostSearchOps[product]
+	return op, ok
+}
+
+// SearchCommunityPosts searches the posts of every Community for query, the
+// search box of x.com's Communities tab. product is Top or Latest ("" is Latest).
+func (c *XClient) SearchCommunityPosts(query, product string, count int, cursor string) ([]Tweet, string, error) {
+	op, ok := CommunityPostSearchOp(product)
+	if !ok {
+		return nil, "", fmt.Errorf("%w: product %q is not Top or Latest", ErrBadInput, product)
+	}
+	return paginate(c, op, map[string]any{"rawQuery": query}, parseTimelineTweets, tweetKey, count, cursor)
+}
+
 // parseCommunity maps a communityResults.result node. Any type but Community,
 // or a Community without a numeric id, gives nil.
 func parseCommunity(m map[string]any) *Community {
