@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -360,8 +361,8 @@ func (s *Server) listAddMember(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if body.UserID == "" {
-		writeError(w, http.StatusBadRequest, "provide user_id")
+	if !validID(body.UserID) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("user_id must be a numeric user id; %q is not one", body.UserID))
 		return
 	}
 	acct, ok := s.writeGuard(w, r, "ListAddMember")
@@ -379,6 +380,10 @@ func (s *Server) listAddMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRemoveMember(w http.ResponseWriter, r *http.Request) {
+	if uid := chi.URLParam(r, "userId"); !validID(uid) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("userId must be a numeric user id; %q is not one", uid))
+		return
+	}
 	acct, ok := s.writeGuard(w, r, "ListRemoveMember")
 	if !ok {
 		return
