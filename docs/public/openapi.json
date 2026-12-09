@@ -6290,75 +6290,6 @@
         ]
       }
     },
-    "/v1/lists/by-slug": {
-      "get": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "List owner's @handle.",
-            "in": "query",
-            "name": "owner",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "List slug.",
-            "in": "query",
-            "name": "slug",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/List"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "List metadata by owner handle + slug",
-        "tags": [
-          "Lists"
-        ]
-      }
-    },
     "/v1/lists/{listId}": {
       "delete": {
         "parameters": [
@@ -7462,6 +7393,198 @@
           }
         ],
         "summary": "Your account analytics overview (account-scoped); the body is optional",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/articles": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Article"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your own published long-form Articles (account-scoped; x.com returns only the signed-in account's own Articles)",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/v1/me/articles/drafts": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Article"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Your own draft long-form Articles (account-scoped)",
         "tags": [
           "Me"
         ]
@@ -10146,67 +10269,6 @@
         ]
       }
     },
-    "/v1/notes": {
-      "post": {
-        "parameters": [
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/createNoteBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Tweet"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Post a long-form (note) tweet or reply (requires X Premium)",
-        "tags": [
-          "Notes"
-        ]
-      }
-    },
     "/v1/spaces/{spaceId}": {
       "get": {
         "parameters": [
@@ -11424,6 +11486,67 @@
           }
         ],
         "summary": "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork. poll attaches a text poll: 2 to 4 non-blank choices of at most 25 characters and duration_minutes from 5 to 10080 (default 1440); a poll needs text and cannot go with media_ids or quote_of, and the reply's card holds the poll. community_id posts the tweet in a community the account belongs to (403 when it does not, 404 for a community x.com does not know) and cannot go with reply_settings; broadcast, which needs community_id, also shows it to the account's followers",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/long": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Tweet"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Post a long-form (note) tweet or reply (requires X Premium)",
         "tags": [
           "Tweets"
         ]
@@ -13197,76 +13320,6 @@
         ]
       }
     },
-    "/v1/tweets/{tweetId}/result": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "tweetId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Tweet"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "A single tweet without its thread",
-        "tags": [
-          "Tweets"
-        ]
-      }
-    },
     "/v1/tweets/{tweetId}/retweet": {
       "delete": {
         "parameters": [
@@ -13488,6 +13541,76 @@
           }
         ],
         "summary": "Users who reposted a tweet",
+        "tags": [
+          "Tweets"
+        ]
+      }
+    },
+    "/v1/tweets/{tweetId}/single": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tweetId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Tweet"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A single tweet without its thread",
         "tags": [
           "Tweets"
         ]
@@ -14448,119 +14571,6 @@
           }
         ],
         "summary": "A user's posts that carry long-form Articles (the profile's Articles tab), for any user",
-        "tags": [
-          "Users"
-        ]
-      }
-    },
-    "/v1/users/{handle}/articles": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handle",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Pin the request to a specific account label instead of rotating.",
-            "in": "header",
-            "name": "X-Account",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Published (default) or Draft. Only the authenticated account's own Articles are returned, so pin your own account and pass your own handle.",
-            "in": "query",
-            "name": "lifecycle",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/Article"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Your own long-form Articles (account-scoped)",
         "tags": [
           "Users"
         ]
@@ -15549,6 +15559,110 @@
         ]
       }
     },
+    "/v1/users/{handle}/list-memberships": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pin the request to a specific account label instead of rotating.",
+            "in": "header",
+            "name": "X-Account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
+            "in": "header",
+            "name": "X-Count",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
+            "in": "header",
+            "name": "X-Cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/List"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "application/vnd.x-rest-api.raw+json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "x.com's reply as is",
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "X-Next-Cursor": {
+                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists a user is a member of (a page holds about 20 lists; is_member does not describe this user)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/v1/users/{handle}/lists": {
       "get": {
         "parameters": [
@@ -15653,12 +15767,20 @@
         ]
       }
     },
-    "/v1/users/{handle}/lists/memberships": {
+    "/v1/users/{handle}/lists/{slug}": {
       "get": {
         "parameters": [
           {
             "in": "path",
             "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
             "required": true,
             "schema": {
               "type": "string"
@@ -15672,24 +15794,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "description": "Items to read, 1 to 200 (default 40). Each page asks x.com for 100 items and comes back whole, so a reply can hold more than X-Count (up to about 100 at a lower value); X-Next-Cursor continues after the last item returned. Any other value is a 400.",
-            "in": "header",
-            "name": "X-Count",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Pagination cursor: the X-Next-Cursor (next_cursor in JSON) of the previous reply; the list ends when a reply carries none. A raw reply carries no X-Next-Cursor: the next cursor is in x.com's reply, the Bottom cursor entry on timelines and slice_info.next_cursor on slice lists (community members, articles).",
-            "in": "header",
-            "name": "X-Cursor",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -15699,41 +15803,14 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "items": {
-                        "$ref": "#/components/schemas/List"
-                      },
-                      "type": "array"
+                      "$ref": "#/components/schemas/List"
                     }
                   },
                   "type": "object"
-                }
-              },
-              "application/vnd.x-rest-api.raw+json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "description": "x.com's reply as is",
-                      "type": "object"
-                    }
-                  },
-                  "type": "object"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
                 }
               }
             },
-            "description": "Success",
-            "headers": {
-              "X-Next-Cursor": {
-                "description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "description": "Success"
           },
           "default": {
             "content": {
@@ -15751,7 +15828,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Lists a user is a member of (a page holds about 20 lists; is_member does not describe this user)",
+        "summary": "List metadata by the owner's handle and the list's slug",
         "tags": [
           "Users"
         ]

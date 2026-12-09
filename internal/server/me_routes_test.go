@@ -44,6 +44,16 @@ var meMoves = []routeMove{
 	{"POST", "/v1/users/{handle}/follow-request/accept", "PUT", "/v1/me/follow-requests/incoming/{handle}"},
 	{"POST", "/v1/users/{handle}/follow-request/deny", "DELETE", "/v1/me/follow-requests/incoming/{handle}"},
 	{"DELETE", "/v1/users/{handle}/follow-request", "DELETE", "/v1/me/follow-requests/outgoing/{handle}"},
+	{"GET", "/v1/users/{handle}/articles", "GET", "/v1/me/articles"},
+}
+
+// nameMoves is the rename table of the route standard: a verb or a query
+// string gives way to a noun path.
+var nameMoves = []routeMove{
+	{"GET", "/v1/tweets/{tweetId}/result", "GET", "/v1/tweets/{tweetId}/single"},
+	{"POST", "/v1/notes", "POST", "/v1/tweets/long"},
+	{"GET", "/v1/users/{handle}/lists/memberships", "GET", "/v1/users/{handle}/list-memberships"},
+	{"GET", "/v1/lists/by-slug", "GET", "/v1/users/{handle}/lists/{slug}"},
 }
 
 // toggleMoves is the toggle table of the route standard: one noun path per
@@ -92,6 +102,15 @@ func TestAccountRoutesLiveUnderMe(t *testing.T) {
 	if !rows[http.MethodPost+" /v1/lists"] {
 		t.Error("POST /v1/lists is not served")
 	}
+	if !rows[http.MethodGet+" /v1/me/articles/drafts"] {
+		t.Error("GET /v1/me/articles/drafts is not served")
+	}
+}
+
+// TestRenamedRoutesUseNounPaths checks each rename of the route standard: the
+// old row is gone and the new noun path is served.
+func TestRenamedRoutesUseNounPaths(t *testing.T) {
+	checkMoves(t, servedRows(), nameMoves)
 }
 
 // TestTogglesUseOneNounPath checks each toggle answers on one noun path:

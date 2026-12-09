@@ -115,25 +115,28 @@ func (s *Server) followersYouKnow(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// userArticles serves GET /v1/users/{handle}/articles: a user's long-form
-// Articles. It is account-scoped for both lifecycles, because x.com's
-// ArticleEntitiesSlice only returns the authenticated account's own Articles; pin
-// your own account and pass your own handle. ?lifecycle=Published (default) or
-// Draft.
-func (s *Server) userArticles(w http.ResponseWriter, r *http.Request) {
-	handle := chi.URLParam(r, "handle")
-	lifecycle := r.URL.Query().Get("lifecycle")
-	if lifecycle == "" {
-		lifecycle = "Published"
+// myArticles serves GET /v1/me/articles (lifecycle Published) and
+// /v1/me/articles/drafts (Draft): the account's own long-form Articles. x.com's
+// ArticleEntitiesSlice returns only the signed-in account's own Articles, so
+// the user id comes from the account itself (Viewer) and the read is
+// account-scoped.
+func (s *Server) myArticles(lifecycle string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		count, cursor := countParam(r), cursorParam(r)
+		s.serveRead(w, r, true, "ArticleEntitiesSlice", func(c *xapi.XClient) (any, string, error) {
+			me, err := c.Me()
+			if err != nil {
+				return nil, "", err
+			}
+			if me.RestID == "" {
+				return nil, "", errors.New("x.com's Viewer reply carries no user id")
+			}
+			if wantsRaw(r) {
+				return rawByVars(c, "ArticleEntitiesSlice", map[string]any{"userId": me.RestID, "lifecycle": lifecycle}, cursor, count)
+			}
+			return asRead(c.UserArticles(me.RestID, lifecycle, count, cursor))
+		})
 	}
-	s.serveRead(w, r, true, "ArticleEntitiesSlice", func(c *xapi.XClient) (any, string, error) {
-		if wantsRaw(r) {
-			return rawForUser(c, "ArticleEntitiesSlice", handle, func(uid string) map[string]any {
-				return map[string]any{"userId": uid, "lifecycle": lifecycle}
-			}, cursorParam(r), countParam(r))
-		}
-		return asRead(c.UserArticles(handle, lifecycle, countParam(r), cursorParam(r)))
-	})
 }
 
 // hashflags serves GET /v1/hashflags: the active hashflag emojis (hashmojis).
@@ -708,12 +711,13 @@ func (s *Server) userOriginals(popular bool) http.HandlerFunc {
 	}
 }
 
-// listBySlug resolves a list by owner handle + slug.
+// listBySlug serves GET /v1/users/{handle}/lists/{slug}: a list's metadata by
+// its owner's handle and its slug.
 func (s *Server) listBySlug(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	owner, slug := q.Get("owner"), q.Get("slug")
-	if owner == "" || slug == "" {
-		writeError(w, http.StatusBadRequest, "provide owner and slug")
+	owner := chi.URLParam(r, "handle")
+	slug, err := pathText(r, "slug")
+	if err != nil {
+		fail(w, r, err)
 		return
 	}
 	s.serveRead(w, r, false, "ListBySlug", func(c *xapi.XClient) (any, string, error) {

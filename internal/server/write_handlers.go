@@ -1080,7 +1080,7 @@ func (s *Server) deleteScheduled(w http.ResponseWriter, r *http.Request) {
 	s.actWrite(w, r, "scheduledTweetId", "DeleteScheduledTweet", "unscheduled", (*xapi.XClient).DeleteScheduledTweet)
 }
 
-// createNoteBody is the JSON body for POST /v1/notes. CreateNoteTweet takes
+// createNoteBody is the JSON body for POST /v1/tweets/long. CreateNoteTweet takes
 // only the text and a reply target, so the body lists no media or quote field.
 type createNoteBody struct {
 	Text    string `json:"text"`

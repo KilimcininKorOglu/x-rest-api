@@ -64,10 +64,10 @@ func TestGetOnUserSearchReadsTheHandle(t *testing.T) {
 
 // TestTweetRoutesRefuseBadIDs checks every /v1/tweets/{tweetId} row refuses an
 // id that is not a numeric tweet id with 400 before any x.com call: a GET on
-// the old search path, a search operator that /quotes would add to its query,
-// and a number past int64.
+// the static search, lookup and long paths, a search operator that /quotes
+// would add to its query, and a number past int64.
 func TestTweetRoutesRefuseBadIDs(t *testing.T) {
-	bad := []string{"search", "lookup", "1%20OR%20from:alice", "99999999999999999999"}
+	bad := []string{"search", "lookup", "long", "1%20OR%20from:alice", "99999999999999999999"}
 	selectors := strings.NewReplacer("{lang}", "de", "{sort}", "likes")
 	visited := 0
 	for _, rt := range (&Server{}).v1Routes() {

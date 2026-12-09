@@ -103,10 +103,8 @@ var rawReadCases = []struct {
 }{
 	{"/v1/users/{handle}/lists", "/v1/users/12/lists", "ListOwnerships",
 		map[string]any{"userId": "12", "isListMemberTargetUserId": "12"}},
-	{"/v1/users/{handle}/lists/memberships", "/v1/users/12/lists/memberships", "ListMemberships",
+	{"/v1/users/{handle}/list-memberships", "/v1/users/12/list-memberships", "ListMemberships",
 		map[string]any{"userId": "12"}},
-	{"/v1/users/{handle}/articles", "/v1/users/12/articles", "ArticleEntitiesSlice",
-		map[string]any{"userId": "12", "lifecycle": "Published"}},
 	{"/v1/users/{handle}/mentions", "/v1/users/12/mentions", "SearchTimeline",
 		map[string]any{"rawQuery": "@alice", "querySource": "typed_query", "product": "Latest"}},
 	{"/v1/tweets/{tweetId}/quotes", "/v1/tweets/30/quotes", "SearchTimeline",
