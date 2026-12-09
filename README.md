@@ -133,6 +133,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/tweets/{id}/quotes`                     | tweets quoting a tweet                                                            |
 | `/v1/tweets/{id}/hidden`                     | hidden replies under a tweet                                                      |
 | `/v1/tweets/{id}/notes`                      | community notes on a tweet, including proposals awaiting ratings                   |
+| `/v1/tweets/{id}/oembed?theme=&lang=&maxwidth=&align=&dnt=&hide_media=&hide_thread=&omit_script=` | x.com's oEmbed embed HTML for a tweet, no account used; a bad option value is 400, an id with no tweet 404 |
 | `/v1/community-notes/{id}`                   | one community note with the id of the tweet it is on; 404 for an unknown note id  |
 | `/v1/community-notes/contributors/{alias}`   | a note contributor's profile and note/rating counts (alias is case-sensitive); 404 for an unknown alias |
 | `/v1/community-notes/contributors/{alias}/notes` | notes a contributor wrote; empty when they wrote none, 404 for an unknown alias |
@@ -425,6 +426,16 @@ and no cursor, and it cuts a long post at about 280 characters with no mark. x.c
 allows 30 reads per 15 minutes from one IP. After x.com refuses, or after the last
 read of a window, the route answers 429 with `Retry-After` until x.com's reset time
 and does not ask x.com in that time.
+
+`/v1/tweets/{id}/oembed` is also a separate route that uses no account. It returns
+x.com's oEmbed reply: `html` holds the embed blockquote, `width` is 550 unless
+`maxwidth` is set, and `height` is always null. For a repost id x.com embeds the
+original post. x.com silently drops an option value it does not take (for example
+`theme=Dark`) and moves a `maxwidth` outside 220 to 550 into that range, so the
+route checks every option and answers 400 for a bad value without asking x.com.
+`theme` is `light` or `dark`; `align` is `left`, `right`, `center` or `none`; the
+four flags take `true`, `1`, `false` or `0`. `hide_thread` hides the parent post
+only when the tweet is a reply.
 
 ## Docker
 
