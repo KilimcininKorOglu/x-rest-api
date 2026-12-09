@@ -97,6 +97,7 @@ failure is `{"error": {"message": ...}}`. Every `/v1` route needs the Bearer key
 | `/v1/users/{handle}`                         | profile (numeric `{handle}` uses UserByRestId)                                    |
 | `/v1/users/{handle}/id`                      | resolve one handle or numeric id to `{id, username}`                              |
 | `/v1/users/{handle}/tweets`                  | a user's posts                                                                    |
+| `/v1/users/{handle}/tweets/syndication`      | up to about 100 posts x.com picked for its embedded profile timeline, no account used; not the newest, one page, long posts cut, 30 reads per 15 minutes per IP |
 | `/v1/users/{handle}/replies`                 | posts + replies                                                                   |
 | `/v1/users/{handle}/replies-only`            | replies only (no standalone posts)                                                |
 | `/v1/users/{handle}/reposts`                 | a user's reposts                                                                  |
@@ -415,6 +416,15 @@ the text, so tier 1 answers with the full text. A quote tweet also goes to tier
 The thread form returns `{tweet, replies: []}`, because no credential-free tier
 serves a reply thread. Timelines and search have no fallback at all: x.com serves
 neither to a logged-out client.
+
+`/v1/users/{handle}/tweets/syndication` is a separate route, not a fallback. It
+reads the embedded profile timeline x.com serves with no account. That page is a
+selection x.com picks, not the newest posts: on the pages read, none of the
+account's newest posts were on it, and its order is not by date. It has one page
+and no cursor, and it cuts a long post at about 280 characters with no mark. x.com
+allows 30 reads per 15 minutes from one IP. After x.com refuses, or after the last
+read of a window, the route answers 429 with `Retry-After` until x.com's reset time
+and does not ask x.com in that time.
 
 ## Docker
 
