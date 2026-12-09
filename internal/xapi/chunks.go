@@ -36,8 +36,9 @@ var (
 	chunkHashRe = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	// relayHeadRe and relayNameRe match a Relay request object, which carries a
 	// persisted query id: params:{id:"<id>",metadata:<value>,name:"<op>",...}.
-	relayHeadRe = regexp.MustCompile(`params:\{id:"([^"]+)",metadata:`)
-	relayNameRe = regexp.MustCompile(`^,name:"([^"]+)"`)
+	// The X Calls app (embed.go) writes the same strings with backticks.
+	relayHeadRe = regexp.MustCompile("params:\\{id:[\"`]([^\"`]+)[\"`],metadata:")
+	relayNameRe = regexp.MustCompile("^,name:[\"`]([^\"`]+)[\"`]")
 )
 
 // chunkMap is the parsed chunk URL builder: chunk ids in the hash table's order,
@@ -209,7 +210,7 @@ func skipObject(s string) int {
 	depth := 0
 	for i := 0; i < len(s); i++ {
 		switch s[i] {
-		case '"', '\'':
+		case '"', '\'', '`':
 			if i = skipString(s, i); i < 0 {
 				return -1
 			}
