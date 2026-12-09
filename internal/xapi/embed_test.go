@@ -110,3 +110,23 @@ func TestWithEmbedKeepsChunksOnFailure(t *testing.T) {
 		t.Errorf("after an app scan = %v, want %v", ids, want)
 	}
 }
+
+// TestWithEmbedLetsWebChunksWin checks an op the X Calls app names like a web
+// chunk op (measured: viewerQuery, with another query) keeps the web chunk's
+// queryId, instead of both being dropped as a conflict, and never takes the
+// app's feature list for the other query, while the app's own ops are still
+// added.
+func TestWithEmbedLetsWebChunksWin(t *testing.T) {
+	web := []chunkScan{{ids: map[string]string{"viewerQuery": "w1"}, feats: map[string][]string{}}}
+	app := chunkScan{
+		ids:   map[string]string{"viewerQuery": "c1", "scheduledCallsApiList": "c2"},
+		feats: map[string][]string{"viewerQuery": {"app_flag"}},
+	}
+	ids, feats := mergeChunkScans(withEmbed(web, func() ([]chunkScan, error) { return []chunkScan{app}, nil }))
+	if want := map[string]string{"viewerQuery": "w1", "scheduledCallsApiList": "c2"}; !maps.Equal(ids, want) {
+		t.Errorf("ids = %v, want %v", ids, want)
+	}
+	if got, ok := feats["viewerQuery"]; ok {
+		t.Errorf("viewerQuery flags = %v, want none: the app's list belongs to another query", got)
+	}
+}

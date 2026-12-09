@@ -85,12 +85,39 @@ func (c *chunkCache) embedScans(fetch func(string) (string, error)) ([]chunkScan
 
 // withEmbed adds the X Calls app scans to the chunk scans. The app is one
 // feature among hundreds, so a failure there is logged and the refresh goes on
-// without it; the app's ops keep their current queryIds.
+// without it; the app's ops keep their current queryIds. The app and the web
+// client name some ops alike with other queries (viewerQuery), so an op a web
+// chunk declares keeps the web chunk's queryId and the app's one is dropped.
 func withEmbed(scans []chunkScan, embed func() ([]chunkScan, error)) []chunkScan {
 	more, err := embed()
 	if err != nil {
 		log.Printf("queryids: X Calls app not scanned, its ops keep their current queryIds: %v", err)
 		return scans
 	}
-	return append(scans, more...)
+	web := map[string]bool{}
+	for _, s := range scans {
+		for op := range s.ids {
+			web[op] = true
+		}
+	}
+	for _, s := range more {
+		scans = append(scans, s.without(web))
+	}
+	return scans
+}
+
+// without returns the scan with the ops in drop left out.
+func (s chunkScan) without(drop map[string]bool) chunkScan {
+	out := chunkScan{ids: map[string]string{}, feats: map[string][]string{}}
+	for op, id := range s.ids {
+		if !drop[op] {
+			out.ids[op] = id
+		}
+	}
+	for op, f := range s.feats {
+		if !drop[op] {
+			out.feats[op] = f
+		}
+	}
+	return out
 }
