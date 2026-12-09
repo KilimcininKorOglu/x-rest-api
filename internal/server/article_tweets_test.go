@@ -47,8 +47,11 @@ func TestArticleTweetsRoute(t *testing.T) {
 	rec := &opRecorder{t: t, body: articleTweetsBody}
 	w := serveArticleTweets(t, rec, "/v1/users/12/article-tweets?count=1")
 	checkArticleTweet(t, w)
-	if len(rec.ops) == 0 || rec.ops[0] != "UserArticlesTweets" || rec.vars[0]["userId"] != "12" {
-		t.Errorf("ops %v vars %v; want UserArticlesTweets with userId 12", rec.ops, rec.vars)
+	// includePromotedContent is true because the x.com client's
+	// fetchUserArticlesTweets sends it so.
+	if len(rec.ops) == 0 || rec.ops[0] != "UserArticlesTweets" || rec.vars[0]["userId"] != "12" ||
+		rec.vars[0]["includePromotedContent"] != true {
+		t.Errorf("ops %v vars %v; want UserArticlesTweets with userId 12, includePromotedContent true", rec.ops, rec.vars)
 	}
 }
 

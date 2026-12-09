@@ -791,7 +791,7 @@
 		"variables": {
 			"userId": "",
 			"count": 20,
-			"includePromotedContent": false,
+			"includePromotedContent": true,
 			"withVoice": true
 		},
 		"features": {
