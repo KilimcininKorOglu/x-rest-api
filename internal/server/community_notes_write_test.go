@@ -4,9 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"x-rest-api/internal/store"
 )
 
 // The rules below come from x.com's note and rating forms in the web client:
@@ -156,6 +161,29 @@ func TestNoteDeletesAnswerDone(t *testing.T) {
 func TestNoteDeletesAnswerUnknownIDWith404(t *testing.T) {
 	for _, wr := range noteWrites(t)[2:] {
 		sendNoteWrite(t, wr, `{"data":{},"errors":[{"code":34,"message":"_Missing: Sorry that page does not exist"}]}`, http.StatusNotFound)
+		sendNoteWrite(t, wr, `{"data":{},"errors":[{"code":144,"message":"No status found with that ID."}]}`, http.StatusNotFound)
+	}
+}
+
+// TestNoteWritesRefuseReadOnlyKey checks a key without write permission gets
+// 403 on every note write, with a valid body and id, before any x.com call.
+func TestNoteWritesRefuseReadOnlyKey(t *testing.T) {
+	for _, wr := range noteWrites(t) {
+		rec := &opRecorder{t: t, body: `{"data":{}}`}
+		s := writeIDServer(t, rec)
+		router := chi.NewRouter()
+		for _, rt := range s.v1Routes() {
+			router.Method(rt.Method, rt.Path, rt.Handler)
+		}
+		req, ri := withReqInfo(httptest.NewRequest(wr.method, wr.url, strings.NewReader(wr.body)))
+		ri.apiKey = &store.APIKey{CanWrite: false}
+		req.Header.Set("X-Account", "alice")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "not allowed to write") || len(rec.ops) != 0 {
+			t.Errorf("%s %s: status %d ops %v body %s, want 403 not allowed to write and no x.com call", wr.method, wr.url, w.Code, rec.ops, w.Body.String())
+		}
+		assertAccountUntouched(t, s)
 	}
 }
 
