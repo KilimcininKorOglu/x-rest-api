@@ -45,7 +45,7 @@ x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web s
 
 Sunucu başladıktan sonraki ilk yenileme bütün chunk'ları indirir. Bu yaklaşık 32 MB'tır. Sunucu her chunk'tan okuduğunu bellekte tutar. Bu yüzden sonraki yenilemeler yalnızca x.com'un sonradan eklediği chunk'ları indirir. Bir chunk iki kez indirilemezse yenileme durur ve hiçbir id kaydedilmez.
 
-Yenileme her işlemin feature flag'lerini de okur ve binary'nin henüz bilmediği flag'leri ekler. Bu, `336` kodlu eski feature flag hatalarını giderir. Bir `336` hatası yenilemeyi kendiliğinden de başlatır.
+Yenileme her işlemin feature flag'lerini de okur ve binary'nin henüz bilmediği flag'leri ekler. Böylece her istek, web istemcisinin gönderdiği flag'leri taşır. x.com, bir flag'i eksik olan isteğe `336` kodlu eski feature flag hatasıyla değil, veriyle cevap verir. Bir `336` hatası yenilemeyi kendiliğinden başlatır.
 
 Yenileme için en az bir etkin hesap gerekir. Çünkü x.com istemci paketini yalnızca oturum açmış bir tarayıcıya sunar.
 

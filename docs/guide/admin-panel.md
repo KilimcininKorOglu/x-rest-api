@@ -45,7 +45,7 @@ x.com identifies each GraphQL operation by a query id that changes with its web 
 
 The first refresh after a start downloads all chunks, about 32 MB. The server keeps what it read from each chunk in memory, so a later refresh downloads only the chunks x.com added since. If a chunk fails to download twice, the refresh stops and stores nothing.
 
-The refresh also reads each operation's feature flags and adds the ones the binary does not know yet. This clears stale-features errors (code `336`), and a code `336` starts a refresh by itself.
+The refresh also reads each operation's feature flags and adds the ones the binary does not know yet, so each request carries the flags the web client sends. x.com answers a request that lacks a flag with data, not with a stale-features error (code `336`). A code `336` starts a refresh by itself.
 
 The refresh needs at least one enabled account, because x.com serves its client bundle only to a logged-in browser.
 

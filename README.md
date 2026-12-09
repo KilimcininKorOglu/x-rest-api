@@ -372,8 +372,9 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
   only the ones in the main bundle. Overrides persist and win over the embedded
   `ops.json`, while `variables` stay from `ops.json`. The same refresh reads
   each op's `featureSwitches` and adds any flag x.com introduced that `ops.json`
-  lacks (defaulted off), which clears stale-features (code 336) errors caused by
-  a new flag. The first refresh after a start downloads all chunks (about
+  lacks (defaulted off), so each request carries the flags the web client
+  sends. x.com answers a request whose features lack a flag with data, not with
+  a stale-features error (code 336). The first refresh after a start downloads all chunks (about
   32 MB); the server keeps what it read in memory, so later refreshes download
   only new chunks. A chunk that fails to download twice stops the refresh, and
   nothing is stored. The refresh needs at least one enabled account, because
