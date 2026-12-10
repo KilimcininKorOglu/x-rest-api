@@ -574,8 +574,7 @@ docker compose run --rm test       # the same suite in the container
 
 The compose `test` service builds the Dockerfile's `test` stage and runs
 `make test` (`go test -count=1`, cache disabled). It publishes no port and needs
-no cookies. `helper-projects/` is excluded by `.dockerignore`, so it never enters
-the image.
+no cookies.
 
 Live tests call the real x.com and sit behind the `live` build tag, so neither
 `make test` nor CI runs them. They read the `auth_token` and `ct0` cookies of one
