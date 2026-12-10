@@ -469,8 +469,8 @@ with `make docs-spec`. Preview the site with `cd docs && npm ci && npm run docs:
 - **Query IDs** — refresh each operation's `queryId` live from x.com's web
   client (they rotate on web releases). The refresh reads the main client
   bundles and every chunk the client loads on demand, where lists, bookmarks,
-  communities, Grok and others live, so it updates about 900 operations, not
-  only the ones in the main bundle. Overrides persist and win over the embedded
+  communities, Grok and others live, so it updates every operation the client
+  declares, not only the ones in the main bundle. Overrides persist and win over the embedded
   `ops.json`, while `variables` stay from `ops.json`. The same refresh reads
   each op's `featureSwitches` and adds any flag x.com introduced that `ops.json`
   lacks (defaulted off), so each request carries the flags the web client
