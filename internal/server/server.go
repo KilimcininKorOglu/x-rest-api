@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"io"
 	"log"
 	"net/http"
@@ -47,6 +48,39 @@ func NewServer(st *store.Store, sess *xapi.Session) *Server {
 // GraphQL features are stale (error code 336) or does not know a queryId (404
 // "Query not found").
 func (s *Server) SetRefresh(fn func() (int, error)) { s.refresh = fn }
+
+// RunQueryIDRefreshLoop refreshes queryIds at startup and then every hour while
+// SettingAutoRefreshQueryIDs is on. It runs in its own goroutine; a refresh
+// failure is logged and the next hour retries.
+func (s *Server) RunQueryIDRefreshLoop(ctx context.Context) {
+	s.refreshQueryIDsIfEnabled()
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.refreshQueryIDsIfEnabled()
+		}
+	}
+}
+
+// refreshQueryIDsIfEnabled runs one queryId refresh when the operator enabled
+// the hourly loop. A success updates refreshedAt, so a request-triggered
+// refresh does not repeat it inside queryIDRefreshGap.
+func (s *Server) refreshQueryIDsIfEnabled() {
+	if s.refresh == nil || !s.store.GetSettingBool(store.SettingAutoRefreshQueryIDs, false) {
+		return
+	}
+	n, err := s.refresh()
+	if err != nil {
+		log.Printf("queryid refresh (hourly): %v", err)
+		return
+	}
+	s.refreshedAt.Store(time.Now().UnixNano())
+	log.Printf("queryid refresh (hourly): %d ids", n)
+}
 
 // triggerRefresh runs the queryId refresh once, skipping if one is in flight or a
 // successful one ran less than queryIDRefreshGap ago, so a burst of stale replies
@@ -360,7 +394,7 @@ func (s *Server) v1Routes() []apiRoute {
 		writeRoute(route("POST", "/v1/calls/external/rsvp", "Answer an event of a linked Google or Outlook calendar by the provider and external_id a calendar read shows", writeOK, nil), externalRSVPBody{}, 200, s.rsvpExternalCall),
 		writeRoute(route("POST", "/v1/calls/calendars/refresh", "Ask x.com to read the linked Google and Outlook calendars again", writeOK, nil), nil, 200, s.refreshCalendars),
 		writeRoute(route("DELETE", "/v1/calls/calendars/{provider}", "Remove the linked google or outlook calendar", writeOK, nil), nil, 200, s.unlinkCalendar),
-		writeRoute(accountless(route("POST", "/v1/feeds", "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com", feedCreated{}, nil)), feedBody{}, 201, s.createFeed),
+		writeRoute(accountless(route("POST", "/v1/feeds", "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com. A search feed needs 'Allow new search feeds' in Settings, because a search feed polls SearchTimeline, which x.com watches for automated traffic.", feedCreated{}, nil)), feedBody{}, 201, s.createFeed),
 		with(accountless(route("GET", "/v1/feeds", "This key's saved feeds, without their addresses", []feedInfo{}, nil)), s.listFeeds),
 		writeRoute(accountless(route("DELETE", "/v1/feeds/{feedId}", "Delete one of this key's saved feeds; another key's feed is 404", writeOK, nil)), nil, 200, numericID("feedId", s.deleteFeed)),
 	}

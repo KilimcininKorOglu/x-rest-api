@@ -270,10 +270,20 @@ func TestFeedCreateRefusesBadBodies(t *testing.T) {
 	}
 }
 
+// allowSearchFeeds turns on the opt-in that lets POST /v1/feeds save a search
+// feed.
+func (g *feedRig) allowSearchFeeds(t *testing.T) {
+	t.Helper()
+	if err := g.s.store.SetSetting(store.SettingEnableSearchFeeds, "true"); err != nil {
+		t.Fatalf("enable search feeds: %v", err)
+	}
+}
+
 // TestFeedAcceptsEachKind checks a list and a search feed are stored with
 // what they read; the search feed keeps the built query.
 func TestFeedAcceptsEachKind(t *testing.T) {
 	g := newFeedRig(t)
+	g.allowSearchFeeds(t)
 	g.create("k-alice", `{"kind":"list","list_id":"40"}`)
 	g.create("k-alice", `{"kind":"search","search":{"q":"golang","from":["alice"]},"count":100}`)
 	got := g.feedsOf("k-alice")
@@ -282,6 +292,30 @@ func TestFeedAcceptsEachKind(t *testing.T) {
 	}
 	if got[1].Kind != "search" || !strings.Contains(got[1].Target, "golang") || !strings.Contains(got[1].Target, "from:alice") || got[1].Count != 100 {
 		t.Errorf("search feed %+v, want the query golang from:alice and count 100", got[1])
+	}
+}
+
+// TestSearchFeedRequiresTheSetting checks a search feed is refused until the
+// operator opts in, and that turning the setting off again does not stop a
+// feed that is already saved.
+func TestSearchFeedRequiresTheSetting(t *testing.T) {
+	g := newFeedRig(t)
+	body := `{"kind":"search","search":{"q":"golang"}}`
+	w := g.send(http.MethodPost, "/v1/feeds", body, "Authorization", "Bearer k-alice")
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "Allow new search feeds") {
+		t.Fatalf("search feed without the setting: status %d body %s, want 403 naming the setting", w.Code, w.Body.String())
+	}
+	if got := g.feedsOf("k-alice"); len(got) != 0 {
+		t.Fatalf("refused search feed stored %+v", got)
+	}
+
+	g.allowSearchFeeds(t)
+	_, token := g.create("k-alice", body)
+	if err := g.s.store.SetSetting(store.SettingEnableSearchFeeds, "false"); err != nil {
+		t.Fatalf("disable search feeds: %v", err)
+	}
+	if w := g.send(http.MethodGet, "/feeds/"+token, ""); w.Code != http.StatusOK {
+		t.Errorf("saved search feed after disabling: status %d body %s, want 200", w.Code, w.Body.String())
 	}
 }
 

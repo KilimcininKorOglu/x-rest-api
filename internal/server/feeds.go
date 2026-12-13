@@ -46,7 +46,7 @@ type feedBody struct {
 	Kind   string            `json:"kind" doc:"user, list or search."`
 	Handle string            `json:"handle" doc:"With kind user: the user's handle or numeric id."`
 	ListID string            `json:"list_id" doc:"With kind list: the numeric list id."`
-	Search *searchFilterBody `json:"search" doc:"With kind search: the filters of POST /v1/tweets/search; the feed reads the Latest tab."`
+	Search *searchFilterBody `json:"search" doc:"With kind search: the filters of POST /v1/tweets/search; the feed reads the Latest tab. Needs 'Allow new search feeds' in Settings."`
 	Count  int               `json:"count" doc:"Tweets per read, 1 to 100 (default 40)."`
 }
 
@@ -167,6 +167,12 @@ func (s *Server) createFeed(w http.ResponseWriter, r *http.Request) {
 	}
 	count, err := b.count()
 	if refuse(w, err) {
+		return
+	}
+	// Search feeds poll SearchTimeline, which x.com watches for bot-like
+	// traffic; creating one is opt-in, and saved search feeds keep serving.
+	if b.Kind == feedSearch && !s.store.GetSettingBool(store.SettingEnableSearchFeeds, false) {
+		writeError(w, http.StatusForbidden, "search feeds are disabled; enable 'Allow new search feeds' in /admin Settings")
 		return
 	}
 	token, err := newFeedToken()

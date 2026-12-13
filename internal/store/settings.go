@@ -16,6 +16,15 @@ const (
 	SettingEnableWrites   = "enable_writes"
 	SettingLogRetention   = "log_retention_days"
 	SettingPublicFallback = "enable_public_fallback"
+	// SettingEnableSearchFeeds allows creating search feeds. They read
+	// SearchTimeline on a fixed schedule, which x.com watches for bot-like
+	// traffic, so creating one is opt-in; saved search feeds keep serving.
+	SettingEnableSearchFeeds = "enable_search_feeds"
+	// SettingAutoRefreshQueryIDs runs the queryId refresh at startup and then
+	// every hour, so a fresh install picks up rotated ids without a manual
+	// admin refresh. Off by default because the first refresh downloads x.com's
+	// client chunks.
+	SettingAutoRefreshQueryIDs = "auto_refresh_query_ids"
 	// SettingDailyRequestLimit caps successful reads per account per UTC day
 	// (0 = unlimited), so a single account is not overused in one day.
 	SettingDailyRequestLimit = "daily_request_limit"

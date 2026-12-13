@@ -466,6 +466,7 @@ func (h *Handler) queryIDsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	h.render(w, r, "query-ids", map[string]any{
 		"Title": "Query IDs", "Active": "queryids", "QueryIDs": ids,
+		"AutoRefresh": h.st.GetSettingBool(store.SettingAutoRefreshQueryIDs, false),
 	})
 }
 
@@ -500,9 +501,10 @@ func (h *Handler) settingsPage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) settingsData() (map[string]any, error) {
 	v := map[string]string{}
 	for _, key := range []string{
-		store.SettingEnableWrites, store.SettingPublicFallback, store.SettingLogRetention,
-		store.SettingDailyRequestLimit, store.SettingRateLimitReserve, store.SettingProxy, store.SettingUserAgent,
-		store.SettingClientProfile, store.SettingTxID,
+		store.SettingEnableWrites, store.SettingPublicFallback, store.SettingEnableSearchFeeds,
+		store.SettingAutoRefreshQueryIDs, store.SettingLogRetention, store.SettingDailyRequestLimit,
+		store.SettingRateLimitReserve, store.SettingProxy, store.SettingUserAgent, store.SettingClientProfile,
+		store.SettingTxID,
 	} {
 		s, err := h.st.GetSetting(key, "")
 		if err != nil {
@@ -512,15 +514,17 @@ func (h *Handler) settingsData() (map[string]any, error) {
 	}
 	return map[string]any{
 		"Title": "Settings", "Active": "settings",
-		"EnableWrites":   truthy(v[store.SettingEnableWrites]),
-		"PublicFallback": truthy(v[store.SettingPublicFallback]),
-		"LogRetention":   orZero(v[store.SettingLogRetention]),
-		"DailyLimit":     orZero(v[store.SettingDailyRequestLimit]),
-		"Reserve":        orDefault(v[store.SettingRateLimitReserve], strconv.Itoa(store.DefaultRateLimitReserve)),
-		"Proxy":          v[store.SettingProxy],
-		"UserAgent":      v[store.SettingUserAgent],
-		"ClientProfile":  v[store.SettingClientProfile],
-		"TxID":           v[store.SettingTxID],
+		"EnableWrites":        truthy(v[store.SettingEnableWrites]),
+		"PublicFallback":      truthy(v[store.SettingPublicFallback]),
+		"SearchFeeds":         truthy(v[store.SettingEnableSearchFeeds]),
+		"AutoRefreshQueryIDs": truthy(v[store.SettingAutoRefreshQueryIDs]),
+		"LogRetention":        orZero(v[store.SettingLogRetention]),
+		"DailyLimit":          orZero(v[store.SettingDailyRequestLimit]),
+		"Reserve":             orDefault(v[store.SettingRateLimitReserve], strconv.Itoa(store.DefaultRateLimitReserve)),
+		"Proxy":               v[store.SettingProxy],
+		"UserAgent":           v[store.SettingUserAgent],
+		"ClientProfile":       v[store.SettingClientProfile],
+		"TxID":                v[store.SettingTxID],
 	}, nil
 }
 
@@ -589,6 +593,8 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 	return [][2]string{
 		{store.SettingEnableWrites, checkbox(r, "enable_writes")},
 		{store.SettingPublicFallback, checkbox(r, "enable_public_fallback")},
+		{store.SettingEnableSearchFeeds, checkbox(r, "enable_search_feeds")},
+		{store.SettingAutoRefreshQueryIDs, checkbox(r, "auto_refresh_query_ids")},
 		{store.SettingLogRetention, retention},
 		{store.SettingDailyRequestLimit, daily},
 		{store.SettingRateLimitReserve, reserve},

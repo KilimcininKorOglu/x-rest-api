@@ -269,7 +269,7 @@ A feed reader cannot send an API key, so RSS for a reader is a saved feed with a
 
 | Endpoint                    | Body                                                                    | Description |
 |-----------------------------|-------------------------------------------------------------------------|-------------|
-| `POST /v1/feeds`            | `{"kind": "user", "handle": "example_user"}`, `{"kind": "list", "list_id": "<id>"}` or `{"kind": "search", "search": {<search filters>}}`; optional `count`, 1 to 100 (default 40) | save a feed and get `{"data": {"id": ..., "url": ...}}`; `url` is `/feeds/{token}` on the host the request came to, and it is shown only in this reply |
+| `POST /v1/feeds`            | `{"kind": "user", "handle": "example_user"}`, `{"kind": "list", "list_id": "<id>"}` or `{"kind": "search", "search": {<search filters>}}`; optional `count`, 1 to 100 (default 40) | save a feed and get `{"data": {"id": ..., "url": ...}}`; `url` is `/feeds/{token}` on the host the request came to, and it is shown only in this reply; search feeds need **Allow new search feeds** in Settings |
 | `GET /v1/feeds`             | none                                                                    | this key's feeds, without their addresses |
 | `DELETE /v1/feeds/{feedId}` | none                                                                    | delete one of this key's feeds; another key's feed is 404 |
 | `GET /feeds/{token}`        | none                                                                    | the feed as RSS, no API key |
@@ -277,6 +277,7 @@ A feed reader cannot send an API key, so RSS for a reader is a saved feed with a
 - The server keeps only a SHA-256 hash of the token, so a lost address cannot be shown again: delete the feed and save a new one.
 - A feed reads x.com as the key that saved it and answers 404 once that key is disabled or deleted. Saving a feed needs no write permission, because it writes nothing to x.com.
 - A feed reads x.com at most once per 5 minutes and is served with `Cache-Control: max-age=300`, so a leaked address cannot drain the accounts.
+- A search feed is off by default: `POST /v1/feeds` with `kind: "search"` answers 403 until **Allow new search feeds** is enabled in Settings, because x.com watches `SearchTimeline` for automated polling. Saved search feeds keep working when the setting is off.
 - The token never reaches a log: the access log writes `/feeds/{token}` in its place, and the request log writes `/feeds/<id>` for a saved feed and `/feeds/{token}` for an unknown address.
 
 ### Writes
@@ -386,14 +387,14 @@ The documentation site in `docs/` (VitePress) keeps a copy of the document in `d
 - **API keys**: create (shown at the top once, viewable later in the table), toggle and delete keys; set write permission and a bound account.
 - **Feeds**: every saved RSS feed with its kind, target, tweet count, owning key and date, and a delete button. The panel cannot show a feed's address, because the server keeps only the hash of its token.
 - **Request log**: every `/v1` request (method, path, status, upstream status, latency, account, key, IP, error) with a path filter and paging. Body fields such as search terms are not logged.
-- **Query IDs**: refresh each operation's `queryId` live from x.com's web client (the ids rotate on web releases).
+- **Query IDs**: refresh each operation's `queryId` live from x.com's web client (the ids rotate on web releases). **Refresh query IDs automatically every hour** in Settings also runs the refresh at startup and then hourly; it is off by default.
   - The refresh reads the main client bundles and every chunk the client loads on demand, where lists, bookmarks, communities, Grok and others live, so it updates every operation the client declares, not only the ones in the main bundle.
   - Overrides persist and win over the embedded `ops.json`, while `variables` stay from `ops.json`.
   - The same refresh reads each operation's `featureSwitches` and adds any flag x.com introduced that `ops.json` lacks (defaulted off), so each request carries the flags the web client sends. x.com answers a request whose features lack a flag with data, not with a stale-features error (code 336).
   - The first refresh after a start downloads all chunks (about 32 MB); the server keeps what it read in memory, so later refreshes download only new chunks. A chunk that fails to download twice stops the refresh, and nothing is stored.
   - The refresh also reads the X Calls app on `call.x.com`, which holds the calendar operations, and the XChat app on `chat.x.com`; when one of them cannot be read, the refresh logs it and keeps the other ids.
   - The refresh needs no account: it reads the web client from `x.com/i/jf/`, which x.com serves without a sign-in. When that page lacks the client, the refresh loads `x.com/home` with the cookies of the first enabled account.
-- **Settings**: toggle writes, the public no-auth fallback, log retention, the per-account daily request cap, and transport (proxy, User-Agent, TLS client profile, `x-client-transaction-id` override). The TLS client profile (a tls-client `chrome_*` profile name) sets the browser fingerprint; move it to a newer Chrome profile if x.com starts returning Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback, daily cap, accounts and keys apply live.
+- **Settings**: toggle writes, the public no-auth fallback, new search feeds, the hourly queryId refresh, log retention, the per-account daily request cap, and transport (proxy, User-Agent, TLS client profile, `x-client-transaction-id` override). The TLS client profile (a tls-client `chrome_*` profile name) sets the browser fingerprint; move it to a newer Chrome profile if x.com starts returning Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback, search feeds, hourly queryId refresh, daily cap, accounts and keys apply live.
 
 ## Public no-auth fallback (optional)
 

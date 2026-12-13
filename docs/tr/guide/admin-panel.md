@@ -45,7 +45,7 @@ Her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre
 
 ## Query IDs
 
-x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketlerinden ve web istemcisinin gerektiğinde yüklediği her chunk'tan okur ve kaydeder. Listeler, yer işaretleri, topluluklar ve Grok bu chunk'lardadır. Kaydedilen id, binary'nin içindeki id'nin yerine geçer.
+x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketlerinden ve web istemcisinin gerektiğinde yüklediği her chunk'tan okur ve kaydeder. Listeler, yer işaretleri, topluluklar ve Grok bu chunk'lardadır. Kaydedilen id, binary'nin içindeki id'nin yerine geçer. Settings bölümündeki **Refresh query IDs automatically every hour** aynı yenilemeyi başlangıçta ve sonra her saat çalıştırır; varsayılan olarak kapalıdır.
 
 Sunucu başladıktan sonraki ilk yenileme bütün chunk'ları indirir. Bu yaklaşık 32 MB'tır. Sunucu her chunk'tan okuduğunu bellekte tutar. Bu yüzden sonraki yenilemeler yalnızca x.com'un sonradan eklediği chunk'ları indirir. Bir chunk iki kez indirilemezse yenileme durur ve hiçbir id kaydedilmez.
 
@@ -61,6 +61,8 @@ Yenileme için hesap gerekmez. Yenileme, istemci paketlerinin listesini `x.com/i
 |---|---|---|
 | Allow write requests | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır. | Hemen |
 | Allow the public no-account fallback | Ayrıntılar için [Public fallback](./accounts#public-fallback) bölümüne bakın. Varsayılan olarak kapalıdır. | Hemen |
+| Allow new search feeds | `POST /v1/feeds` ile search feed kaydetmeyi açar. Varsayılan olarak kapalıdır, çünkü x.com `SearchTimeline`'ı otomatik yoklamaya karşı izler; kayıtlı search feed'leri çalışmaya devam eder. | Hemen |
+| Refresh query IDs automatically every hour | queryId yenilemesini başlangıçta ve sonra her saat çalıştırır. Varsayılan olarak kapalıdır; ilk yenileme x.com'un istemci chunk'larını indirir. | Sonraki saatlik kontrolde |
 | Log retention in days | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez. | Saatlik temizlikte |
 | Daily request cap per account | Hesap başına UTC günündeki okuma sayısı. `0` sınır olmadığı anlamına gelir. | Hemen |
 | Proxy URL | x.com'a giden her isteği bu proxy üzerinden gönderir. | Yeniden başlatmadan sonra |

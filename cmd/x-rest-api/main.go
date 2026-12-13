@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -72,6 +73,7 @@ func run() (err error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go retentionLoop(ctx, st)
+	go srv.RunQueryIDRefreshLoop(ctx)
 
 	go func() {
 		log.Printf("x-rest-api listening on %s (admin: /admin, api: /v1)", cfg.Addr)
@@ -92,9 +94,14 @@ func run() (err error) {
 }
 
 // refreshQueryIDs returns a closure that pulls live queryIds from the x.com
-// bundle, persists them, and applies them to the running session.
+// bundle, persists them, and applies them to the running session. A mutex
+// serialises the manual, hourly and request-triggered refreshes, which share
+// the session's chunk cache.
 func refreshQueryIDs(st *store.Store, sess *xapi.Session) func() (int, error) {
+	var mu sync.Mutex
 	return func() (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
 		ids, feats, err := sess.FetchManifest()
 		if err != nil {
 			return 0, err

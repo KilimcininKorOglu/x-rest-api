@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** renamed routes: `POST /v1/notes` is `POST /v1/tweets/long`, `/v1/tweets/{id}/result` is `/single`, `/v1/lists/by-slug?owner=&slug=` is `/v1/users/{handle}/lists/{slug}`, `/v1/users/{handle}/lists/memberships` is `/list-memberships`, `/v1/communities/{id}/hashtag/{tag}` is `/hashtags/{tag}` and `/v1/trends/place/{woeid}` is `/v1/trends/locations/{woeid}`
 - Path parameters are named after their resource (`{tweetId}`, `{listId}`, `{communityId}`, `{noteId}`, ...) in the API reference; the values they take do not change
 - The request log no longer shows search terms, because they travel in the body
+- Search feeds are opt-in: `POST /v1/feeds` with `kind: "search"` answers 403 until **Allow new search feeds** is enabled in Settings, because x.com watches `SearchTimeline` for automated polling. Saved search feeds keep working
+- The embedded GraphQL queryIds are refreshed from x.com's current web client for 58 operations, including `SearchTimeline`, `TweetDetail`, `HomeTimeline` and `UserTweets`
 
 ### Removed
 - **Breaking:** the RSS routes `/v1/users/{handle}/rss`, `/v1/lists/{id}/rss` and `/v1/search/rss`. Save a feed with `POST /v1/feeds` instead, or ask a tweet list route for `Accept: application/rss+xml` with an API key
@@ -36,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Saved RSS feeds: `POST /v1/feeds` saves a user, list or search feed and answers its address `/feeds/{token}` once; a feed reader polls that address with no API key. `GET /v1/feeds` lists the key's feeds and `DELETE /v1/feeds/{feedId}` deletes one. The server keeps only a hash of the token, never writes the token to a log, reads x.com at most once per 5 minutes per feed, and stops a feed when its key is disabled or deleted
 - A Feeds page in the admin panel lists every saved feed and deletes one
+- An opt-in **Refresh query IDs automatically every hour** setting; the refresh runs at startup when enabled and then hourly. Off by default
 
 ## [2.0.0] - 2026-12-08
 

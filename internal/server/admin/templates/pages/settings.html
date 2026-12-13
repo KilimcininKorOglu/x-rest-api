@@ -16,6 +16,20 @@
   </fieldset>
 
   <fieldset class="panel">
+    <legend>Feeds</legend>
+    <p class="hint">This applies at once.</p>
+    <label class="check"><input type="checkbox" name="enable_search_feeds" {{if .SearchFeeds}}checked{{end}}> Allow new search feeds</label>
+    <p class="hint">A search feed reads x.com's SearchTimeline on a fixed schedule. x.com watches that operation closely and can flag or ban an account for automated polling, so leave this off unless you accept the risk. Saved search feeds keep working.</p>
+  </fieldset>
+
+  <fieldset class="panel">
+    <legend>Query IDs</legend>
+    <p class="hint">The setting applies at once; the refresh runs at the next hourly check.</p>
+    <label class="check"><input type="checkbox" name="auto_refresh_query_ids" {{if .AutoRefreshQueryIDs}}checked{{end}}> Refresh query IDs automatically every hour</label>
+    <p class="hint">Runs the refresh at startup when enabled, then every hour. The first refresh downloads x.com's client chunks; later refreshes reuse the ones already read. A code 336 or an unknown queryId also triggers a refresh.</p>
+  </fieldset>
+
+  <fieldset class="panel">
     <legend>Logging and limits</legend>
     <p class="hint">These apply at once.</p>
     <div class="fields">

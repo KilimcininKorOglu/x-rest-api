@@ -45,7 +45,7 @@ Every `/v1` request with its method, path, status, x.com status, latency, accoun
 
 ## Query IDs
 
-x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundles and from every chunk the web client loads on demand, such as lists, bookmarks, communities and Grok, and stores them. A stored id wins over the one built into the binary.
+x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundles and from every chunk the web client loads on demand, such as lists, bookmarks, communities and Grok, and stores them. A stored id wins over the one built into the binary. **Refresh query IDs automatically every hour** in Settings runs the same refresh at startup and then hourly; it is off by default.
 
 The first refresh after a start downloads all chunks, about 32 MB. The server keeps what it read from each chunk in memory, so a later refresh downloads only the chunks x.com added since. If a chunk fails to download twice, the refresh stops and stores nothing.
 
@@ -61,6 +61,8 @@ The refresh needs no account. It reads the client bundle list from the page `x.c
 |---|---|---|
 | Allow write requests | Allows write endpoints. Off by default. | Immediately |
 | Allow the public no-account fallback | See [Public fallback](./accounts#public-fallback). Off by default. | Immediately |
+| Allow new search feeds | Lets `POST /v1/feeds` save a search feed. Off by default because x.com watches `SearchTimeline` for automated polling; saved search feeds keep working. | Immediately |
+| Refresh query IDs automatically every hour | Runs the queryId refresh at startup and then hourly. Off by default; the first refresh downloads x.com's client chunks. | At the next hourly check |
 | Log retention in days | Days to keep request logs. `0` keeps them forever. | At the next hourly cleanup |
 | Daily request cap per account | Reads per account per UTC day. `0` means no cap. | Immediately |
 | Proxy URL | Sends every x.com request through this proxy. | After a restart |

@@ -10,6 +10,7 @@
 <section class="panel" aria-labelledby="qid-h">
   <h2 id="qid-h">Overrides in effect</h2>
   <p class="hint">x.com changes each operation's <code>queryId</code> when it ships a new web client. Refresh reads the current values from the x.com client bundle; they replace the defaults built into the binary. Variables and features still come from <code>ops.json</code>.</p>
+  <p class="hint">Automatic hourly refresh is {{if .AutoRefresh}}on{{else}}off{{end}}. Change it in <a href="/admin/settings">Settings</a>.</p>
   <table class="stack">
     <thead><tr><th scope="col">Operation</th><th scope="col">queryId</th><th scope="col">Updated</th></tr></thead>
     <tbody>

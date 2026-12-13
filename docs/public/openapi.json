@@ -6036,7 +6036,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com",
+        "summary": "Save an RSS feed of a user's posts, a list or a search and get its address, /feeds/{token}, which a feed reader polls with no API key. The address is shown only in this reply; the server keeps only a hash of its token. The feed reads as this key: it answers 404 once the key is disabled or deleted. A feed reads x.com at most once per 5 minutes and is served with Cache-Control max-age=300. It needs no write permission, because it writes nothing to x.com. A search feed needs 'Allow new search feeds' in Settings, because a search feed polls SearchTimeline, which x.com watches for automated traffic.",
         "tags": [
           "Feeds"
         ]
