@@ -4,7 +4,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.5.0] - 2026-12-13
+
+### Added
+- **X Calls calendar:** read the account's and a user's scheduled calls, search invitees, schedule, update and cancel events, RSVP, set reminders, and link or unlink Google and Outlook calendars. The separate X Calls app is scanned for queryIds
+- **XChat status:** `GET /v1/users/{handle}/xchat` reports whether a user has XChat set up and the viewer-relative chat permissions, without key material; the XChat app is scanned for queryIds
+- **Saved RSS feeds:** `POST /v1/feeds` saves a user, list or search feed and answers its address `/feeds/{token}` once; `GET /v1/feeds` lists the key's feeds and `DELETE /v1/feeds/{feedId}` deletes one. A feed reads x.com at most once per 5 minutes, never logs its token and stops when its key is disabled or deleted. The admin Feeds page lists and deletes feeds without showing their addresses
+- **More reads:** trends by place and the place list/closest lookup, tweet oEmbed embeds, the syndication profile timeline, followers-you-know, list memberships, muted accounts, topics, posts-only (including the popular order), article tweets, Community Notes, AI trends and stories, and community post search
+- **More writes:** follow requests (accept, deny, cancel), DMs to a user by id, posting in a Community, polls, reply settings, editing drafts and scheduled tweets, bookmark folders, tagging users in media, media alt text, and Community Notes writes
+- **Richer models:** the viewer's relationship to each user, parody/commentary/fan labels, professional account type and category, syndication media, quotes, entities, cards and alt text, and the `trend_id` of an AI story
+- **Transport and accounts:** Chrome client hints and fetch metadata, resumed TLS sessions with a User-Agent that names the matching Chrome, a proxy and cookie jar per account, a per-operation rate-limit reserve, and suspended-account detection in the admin account test
+- **Admin and refresh:** the Feeds page, a queryId refresh that reads `x.com/i/jf/` without an account, scans of the X Calls and XChat apps, an opt-in hourly queryId refresh, and an opt-in for new search feeds
 
 ### Changed
 - **Breaking:** `/v1` takes no query string. A `/v1` or `/feeds` request whose URL has one, a bare `?` included, gets 400 `query strings are not accepted`. Inputs go in the path, in headers or in a JSON body of at most 64 KiB
@@ -31,14 +41,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The request log no longer shows search terms, because they travel in the body
 - Search feeds are opt-in: `POST /v1/feeds` with `kind: "search"` answers 403 until **Allow new search feeds** is enabled in Settings, because x.com watches `SearchTimeline` for automated polling. Saved search feeds keep working
 - The embedded GraphQL queryIds are refreshed from x.com's current web client for 58 operations, including `SearchTimeline`, `TweetDetail`, `HomeTimeline` and `UserTweets`
+- The queryId refresh loads the web client from `x.com/i/jf/` without an account; `x.com/home` with the first enabled account is only a fallback
+- Only `chrome_` TLS profiles are accepted, because the headers name Chrome; the default profile resumes TLS sessions and its User-Agent names the Chrome whose handshake it matches
+- Each account sends through its own proxy and cookie jar; a read rotates past an account whose transport fails, and leaves a per-operation rate-limit reserve unused
 
 ### Removed
 - **Breaking:** the RSS routes `/v1/users/{handle}/rss`, `/v1/lists/{id}/rss` and `/v1/search/rss`. Save a feed with `POST /v1/feeds` instead, or ask a tweet list route for `Accept: application/rss+xml` with an API key
 
-### Added
-- Saved RSS feeds: `POST /v1/feeds` saves a user, list or search feed and answers its address `/feeds/{token}` once; a feed reader polls that address with no API key. `GET /v1/feeds` lists the key's feeds and `DELETE /v1/feeds/{feedId}` deletes one. The server keeps only a hash of the token, never writes the token to a log, reads x.com at most once per 5 minutes per feed, and stops a feed when its key is disabled or deleted
-- A Feeds page in the admin panel lists every saved feed and deletes one
-- An opt-in **Refresh query IDs automatically every hour** setting; the refresh runs at startup when enabled and then hourly. Off by default
+### Fixed
+- A GraphQL reply with errors and no data is an error, not an empty 200: codes 34/144/441 and a named `NotFound` become 404, `FailedPrecondition` 409, `InvalidArgument` 400, and a `Permissions` error 403; raw replies and writes follow the same rule
+- Paging asks x.com for whole pages, ends the cursor after the last page and no longer skips records; raw replies on list routes return x.com's reply instead of a parsed list
+- Unknown list, community, tweet and handle ids answer 404 without locking the account; a non-numeric id is 400 on reads and writes
+- Search, trends and article tweets send the variables x.com expects: an invalid search is 400 and padded trend ids return data
+- Syndication skips retweets, long tweets, quotes and replies that name another tweet, so the fallback never returns the wrong tweet
+- Suspended accounts are disabled on x.com code 64; a timed-out account moves the read to another account; a read with an unknown list or an unclassified empty reply no longer becomes a false 404
 
 ## [2.0.0] - 2026-12-08
 
