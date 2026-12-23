@@ -13,13 +13,26 @@ func (s *Store) CountAdmins() (int, error) {
 	return n, err
 }
 
-// CreateAdmin inserts an admin user with an already-hashed password.
+// ErrAdminExists reports that the first admin was already created.
+var ErrAdminExists = errors.New("admin already exists")
+
+// CreateAdmin inserts the first admin user with an already-hashed password. It
+// checks for an existing admin in the same statement and returns ErrAdminExists
+// when there is one, so of two setups at the same time only one succeeds.
 func (s *Store) CreateAdmin(username, passwordHash string) (int64, error) {
 	res, err := s.db.Exec(
-		`INSERT INTO admin_users(username, password_hash) VALUES(?, ?)`,
+		`INSERT INTO admin_users(username, password_hash)
+		 SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM admin_users)`,
 		username, passwordHash)
 	if err != nil {
 		return 0, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if n == 0 {
+		return 0, ErrAdminExists
 	}
 	return res.LastInsertId()
 }
