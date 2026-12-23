@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/xml"
+	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -118,25 +119,37 @@ func rssItemTitle(t *xapi.Tweet) string {
 	return "@" + t.UserScreenName + ": " + text
 }
 
+// xEntities decodes the three HTML entities x.com puts into the text of a short
+// tweet. The text of a long tweet comes raw, so a full entity decoder would
+// damage it: it reads the &copy of "?a=1&copy=2" as a copyright sign.
+var xEntities = strings.NewReplacer("&amp;", "&", "&lt;", "<", "&gt;", ">")
+
+// rssHTML encodes x.com's text for HTML exactly once, whichever form it came in.
+func rssHTML(text string) string {
+	return html.EscapeString(xEntities.Replace(text))
+}
+
 // rssDescription builds the item body: the tweet text, an optional community note,
-// and a link, all as light HTML.
+// and a link, all as light HTML. Anyone on x.com chooses the text, and a feed
+// reader renders the body as HTML, so every value is escaped.
 func rssDescription(t *xapi.Tweet) string {
 	var b strings.Builder
 	if t.Text != "" {
 		b.WriteString("<p>")
-		b.WriteString(strings.ReplaceAll(t.Text, "\n", "<br>\n"))
+		b.WriteString(strings.ReplaceAll(rssHTML(t.Text), "\n", "<br>\n"))
 		b.WriteString("</p>")
 	}
 	if t.CommunityNote != "" {
 		b.WriteString("<p><b>Community note:</b> ")
-		b.WriteString(t.CommunityNote)
+		b.WriteString(rssHTML(t.CommunityNote))
 		b.WriteString("</p>")
 	}
 	if t.URL != "" {
+		link := html.EscapeString(t.URL)
 		b.WriteString(`<p><a href="`)
-		b.WriteString(t.URL)
+		b.WriteString(link)
 		b.WriteString(`">`)
-		b.WriteString(t.URL)
+		b.WriteString(link)
 		b.WriteString("</a></p>")
 	}
 	return b.String()
