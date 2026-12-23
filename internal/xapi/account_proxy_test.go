@@ -153,8 +153,11 @@ func TestDeadProxyErrorHidesPassword(t *testing.T) {
 	for _, scheme := range []string{"http", "https", "socks4", "socks5", "socks5h"} {
 		proxy := scheme + "://alice:secret@127.0.0.1:1"
 		_, err := NewClientFor(s, Account{AuthToken: "cookie-a", CT0: "cookie-b", Proxy: proxy}).Me()
-		if err == nil || strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "cookie-") {
-			t.Errorf("%s: Me err = %v, want an error without the password or a cookie", scheme, err)
+		if err == nil || !strings.Contains(err.Error(), "127.0.0.1:1: connect:") {
+			t.Fatalf("%s: Me err = %v, want the failed connection to the proxy", scheme, err)
+		}
+		if strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "cookie-") {
+			t.Errorf("%s: Me err = %v, want no password and no cookie in it", scheme, err)
 		}
 	}
 }
