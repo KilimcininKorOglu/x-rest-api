@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"x-rest-api/internal/store"
@@ -32,9 +33,15 @@ func (c *countingReader) Read(p []byte) (int, error) {
 // request the server read.
 func uploadOf(t *testing.T, size int) (*httptest.ResponseRecorder, *mediaFake, int64) {
 	t.Helper()
+	return uploadForm(t, "file", size, testMediaLimit)
+}
+
+// uploadForm is uploadOf with the name of the form field and the file limit.
+func uploadForm(t *testing.T, field string, size int, limit int64) (*httptest.ResponseRecorder, *mediaFake, int64) {
+	t.Helper()
 	var form bytes.Buffer
 	mw := multipart.NewWriter(&form)
-	fw, err := mw.CreateFormFile("file", "clip.mp4")
+	fw, err := mw.CreateFormFile(field, "clip.mp4")
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
@@ -47,7 +54,7 @@ func uploadOf(t *testing.T, size int) (*httptest.ResponseRecorder, *mediaFake, i
 
 	m := &mediaFake{t: t, metaStatus: http.StatusOK}
 	s := mediaServer(t, m)
-	s.mediaLimit = testMediaLimit
+	s.mediaLimit = limit
 	body := &countingReader{r: &form}
 	req, ri := withReqInfo(httptest.NewRequest(http.MethodPost, "/v1/media", body))
 	ri.apiKey = &store.APIKey{CanWrite: true}
@@ -80,6 +87,40 @@ func TestUploadStopsReadingAtTheLimit(t *testing.T) {
 	expectMessage(t, w, "larger than 5 MiB", "form over the limit")
 	if most := int64(testMediaLimit + (2 << 20)); read > most {
 		t.Errorf("the server read %d bytes, want at most %d", read, most)
+	}
+}
+
+// TestUploadLeavesNoTemporaryFile checks the copy net/http writes to disk of a
+// file over 32 MiB is gone after the reply, whatever the reply is. The HTTP
+// server does not remove it: it looks at its own request, and the handler
+// parses the form on a copy made by WithContext.
+func TestUploadLeavesNoTemporaryFile(t *testing.T) {
+	const limit = 36 << 20
+	cases := map[string]struct {
+		field string
+		size  int
+		code  int
+	}{
+		"sent to x.com":   {"file", limit, http.StatusCreated},
+		"over the limit":  {"file", limit + 1, http.StatusBadRequest},
+		"wrong form name": {"media", limit, http.StatusBadRequest},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("TMPDIR", dir)
+			w, _, _ := uploadForm(t, c.field, c.size, limit)
+			if w.Code != c.code {
+				t.Errorf("status %d, body %s, want %d", w.Code, w.Body.String(), c.code)
+			}
+			left, err := filepath.Glob(filepath.Join(dir, "multipart-*"))
+			if err != nil {
+				t.Fatalf("list temporary files: %v", err)
+			}
+			if len(left) != 0 {
+				t.Errorf("temporary files left: %v", left)
+			}
+		})
 	}
 }
 

@@ -857,6 +857,18 @@ func (s *Server) openUpload(w http.ResponseWriter, r *http.Request) (multipart.F
 	return file, hdr, nil
 }
 
+// removeForm deletes the files net/http wrote to disk for a parsed form. The
+// HTTP server deletes only those of the request it made itself, and a handler
+// behind a middleware parses the form on a copy of that request.
+func removeForm(r *http.Request) {
+	if r.MultipartForm == nil {
+		return
+	}
+	if err := r.MultipartForm.RemoveAll(); err != nil {
+		log.Printf("server: remove the files of an upload: %v", err)
+	}
+}
+
 // closeUpload closes an uploaded file. By then the reply is written and x.com
 // has the media, so a failure is only logged.
 func closeUpload(file io.Closer) {
@@ -877,6 +889,7 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "cannot extend the upload time: "+err.Error())
 		return
 	}
+	defer removeForm(r)
 	file, hdr, err := s.openUpload(w, r)
 	if refuse(w, err) {
 		return
