@@ -130,6 +130,20 @@ func TestProbeKeepsActiveAccount(t *testing.T) {
 	}
 }
 
+// TestProbeRefusesReplyWithoutHandle checks a reply that names no handle fails
+// the account test. The panel stores the handle as the account's label, and
+// X-Account finds an account by it, so an empty one must never pass.
+func TestProbeRefusesReplyWithoutHandle(t *testing.T) {
+	r := probeAccount(t, &probeFake{status: http.StatusOK, creds: `{"suspended":false}`, viewerStatus: http.StatusOK,
+		viewer: `{"data":{"viewer":{"user_results":{"result":{"__typename":"User","rest_id":"1","core":{"name":"Alice"}}}}}}`})
+	if !errors.Is(r.err, errNoHandle) || r.disabled {
+		t.Errorf("ProbeAccount = %q, %v, %v; want errNoHandle and no disable", r.handle, r.disabled, r.err)
+	}
+	if !r.acct.Enabled || r.acct.ErrorMsg != "" {
+		t.Errorf("account %+v; want it left enabled with no reason", r.acct)
+	}
+}
+
 // TestProbeReachesDisabledAccount checks the account test still asks x.com for
 // an account that is turned off, because the operator tests new cookies before
 // turning it on. A pass does not turn it on.

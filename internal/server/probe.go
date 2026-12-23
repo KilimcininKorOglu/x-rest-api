@@ -52,6 +52,9 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 		}
 		return "", true, errSuspended
 	}
+	if u.ScreenName == "" {
+		return "", false, errNoHandle
+	}
 	s.markAccountUsed(acct.ID)
 	return u.ScreenName, false, nil
 }
