@@ -23,19 +23,25 @@ const (
 	preToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 )
 
-// signedInStore holds one admin with two live sessions and one account.
-func signedInStore(t *testing.T) (*store.Store, int64) {
+// addAdmin stores the admin example_admin with two live sessions.
+func addAdmin(t *testing.T, st *store.Store, hash string) {
 	t.Helper()
-	st := openStore(t)
-	adminID, err := st.CreateAdmin("example_admin", "not-a-real-hash")
+	id, err := st.CreateAdmin("example_admin", hash)
 	if err != nil {
 		t.Fatalf("CreateAdmin: %v", err)
 	}
 	for _, s := range []string{sessionA, sessionB} {
-		if err := st.CreateSession(s, adminID, time.Now().Add(time.Hour)); err != nil {
+		if err := st.CreateSession(s, store.AdminUser{ID: id, PasswordHash: hash}, time.Now().Add(time.Hour)); err != nil {
 			t.Fatalf("CreateSession: %v", err)
 		}
 	}
+}
+
+// signedInStore holds one admin with two live sessions and one account.
+func signedInStore(t *testing.T) (*store.Store, int64) {
+	t.Helper()
+	st := openStore(t)
+	addAdmin(t, st, "not-a-real-hash")
 	accID, err := st.CreateAccount("example_user", "at-0001", "ct0-0001", true)
 	if err != nil {
 		t.Fatalf("CreateAccount: %v", err)

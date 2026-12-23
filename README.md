@@ -398,7 +398,7 @@ The documentation site in `docs/` (VitePress) keeps a copy of the document in `d
   - The first refresh after a start downloads all chunks (about 32 MB); the server keeps what it read in memory, so later refreshes download only new chunks. A chunk that fails to download twice stops the refresh, and nothing is stored.
   - The refresh also reads the X Calls app on `call.x.com`, which holds the calendar operations, and the XChat app on `chat.x.com`; when one of them cannot be read, the refresh logs it and keeps the other ids.
   - The refresh needs no account: it reads the web client from `x.com/i/jf/`, which x.com serves without a sign-in. When that page lacks the client, the refresh loads `x.com/home` with the cookies of the first enabled account.
-- **Settings**: toggle writes, the public no-auth fallback, new search feeds, the hourly queryId refresh, log retention, the per-account daily request cap, and transport (proxy, User-Agent, TLS client profile, `x-client-transaction-id` override). The TLS client profile (a tls-client `chrome_*` profile name) sets the browser fingerprint; move it to a newer Chrome profile if x.com starts returning Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback, search feeds, hourly queryId refresh, daily cap, accounts and keys apply live.
+- **Settings**: toggle writes, the public no-auth fallback, new search feeds, the hourly queryId refresh, log retention, the per-account daily request cap, and transport (proxy, User-Agent, TLS client profile, `x-client-transaction-id` override). The TLS client profile (a tls-client `chrome_*` profile name) sets the browser fingerprint; move it to a newer Chrome profile if x.com starts returning Cloudflare 403 blocks. Transport changes apply on restart; writes, fallback, search feeds, hourly queryId refresh, daily cap, accounts and keys apply live. The page also changes the admin password, which ends every other session, and signs out other sessions without a password change.
 
 ## Public no-auth fallback (optional)
 
@@ -475,6 +475,7 @@ XAPI_LIVE_MANIFEST=1 go test -tags live -run TestLiveReads -count=1 -v ./interna
 
 - Account cookies and API keys are stored in SQLite as plaintext, by design. Keep the database file and its volume private (it is created `0600`).
 - The panel serves on the same port as the API. Put the whole service behind TLS and network controls if it is exposed beyond localhost.
+- A lost admin password is reset with `docker compose exec api /app/x-rest-api reset-admin`, or `./bin/x-rest-api reset-admin` without Docker. It removes only the admin and its sessions. Then open `/admin/setup` and enter the setup code that the server writes to its log.
 
 ## Responsible use
 

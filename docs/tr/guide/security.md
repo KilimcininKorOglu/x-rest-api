@@ -23,6 +23,30 @@ Admin hesabı olmayan bir sunucu, kurulum sayfasını ona erişebilen herkese g�
 - Çıkış, Sign out düğmesinin gönderdiği bir POST isteğidir. Çıkış adresine verilen düz bir bağlantı oturumu kapatmaz.
 - Panel sayfaları `Cache-Control: no-store` ile gönderilir. Bu yüzden hiçbir tarayıcı veya proxy cache'i bu sayfaları saklamaz.
 
+## Admin şifresini değiştirme
+
+**Settings** sayfasını açın ve **Admin password** bölümünü doldurun. Form mevcut şifreyi ister. Şifre en fazla 72 byte olabilir.
+
+Şifre değişince bütün oturumlar kapatılır. Değişikliği yapan tarayıcı yeni bir oturum alır ve açık kalır. Böylece çalınmış bir oturum cookie'si de geçersiz olur. Şifreyi değiştirmeden diğer oturumları kapatmak için aynı sayfadaki **Sign out other sessions** düğmesini kullanın.
+
+## Unutulan admin şifresini sıfırlama
+
+`reset-admin` komutu admin hesabını siler ve oturumlarını kapatır. x.com hesapları, API key'ler, feed'ler ve ayarlar yerinde kalır. API çalışmaya devam eder. Komutu sunucu çalışırken kullanabilirsiniz.
+
+Docker ile:
+
+```bash
+docker compose exec api /app/x-rest-api reset-admin
+```
+
+Binary ile, sunucunun kullandığı `DB_PATH` değeriyle:
+
+```bash
+./bin/x-rest-api reset-admin
+```
+
+Ardından `/admin/setup` adresini açın ve admin hesabını yeniden oluşturun. Sayfa açılınca sunucu loguna yeni bir kurulum kodu yazar. Ayrıntılar için [İlk kurulum](#ilk-kurulum) bölümüne bakın.
+
 ## Sorumlu kullanım
 
 - API'yi yalnızca kendi hesaplarınızla veya kullanma yetkiniz olan hesaplarla kullanın.

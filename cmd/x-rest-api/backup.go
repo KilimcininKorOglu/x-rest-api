@@ -15,25 +15,36 @@ import (
 const usage = `usage:
   x-rest-api                  run the server
   x-rest-api backup <file>    copy the database at DB_PATH to a new file
-  x-rest-api restore <file>   replace the database at DB_PATH with a backup; stop the server first`
+  x-rest-api restore <file>   replace the database at DB_PATH with a backup; stop the server first
+  x-rest-api reset-admin      remove the admin from the database at DB_PATH, to set up a new one`
 
-// command runs what the arguments name: the server without any, or one backup
-// or restore of the database at DB_PATH, whose result it reports to out.
+// command runs what the arguments name: the server without any, or one backup,
+// restore or admin reset of the database at DB_PATH, whose result it reports to
+// out.
 func command(args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return run()
 	}
-	if len(args) != 2 {
-		return errors.New(usage)
-	}
-	db, file := config.Load().DBPath, args[1]
-	switch args[0] {
-	case "backup":
-		return backupTo(db, file, out)
-	case "restore":
-		return restoreFrom(db, file, out)
+	db := config.Load().DBPath
+	switch {
+	case len(args) == 1 && args[0] == "reset-admin":
+		return resetAdmin(db, out)
+	case len(args) == 2 && args[0] == "backup":
+		return backupTo(db, args[1], out)
+	case len(args) == 2 && args[0] == "restore":
+		return restoreFrom(db, args[1], out)
 	}
 	return errors.New(usage)
+}
+
+// resetAdmin removes the admin. The setup code lives in the server's memory, so
+// only the server can show it.
+func resetAdmin(db string, out io.Writer) error {
+	if err := store.ResetAdmin(db); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(out, "removed the admin from %s\nopen /admin/setup, then copy the setup code from the server log\n", db)
+	return err
 }
 
 func backupTo(db, file string, out io.Writer) error {

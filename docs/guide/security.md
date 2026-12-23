@@ -23,6 +23,30 @@ A server without an admin shows its setup page to everyone who can reach it. The
 - Sign out is a POST from the Sign out button. A plain link to the sign-out address does not end the session.
 - Panel pages are sent with `Cache-Control: no-store`, so no browser or proxy cache keeps them.
 
+## Change the admin password
+
+Open **Settings** and fill in **Admin password**. The form asks for the current password. A password has at most 72 bytes.
+
+The change ends every session. The browser that made the change gets a new session and stays signed in, so a stolen session cookie stops working too. To end the other sessions and keep the password, use **Sign out other sessions** on the same page.
+
+## Reset a lost admin password
+
+The `reset-admin` command removes the admin and ends its sessions. Accounts, API keys, feeds and settings stay, and the API keeps working. The server can run while you use the command.
+
+With Docker:
+
+```bash
+docker compose exec api /app/x-rest-api reset-admin
+```
+
+With the binary, using the same `DB_PATH` as the server:
+
+```bash
+./bin/x-rest-api reset-admin
+```
+
+Then open `/admin/setup` and create the admin again. When the page opens, the server writes a new setup code to its log, see [First-run setup](#first-run-setup).
+
 ## Responsible use
 
 - Use the API only with your own accounts or with accounts you are authorized to use.

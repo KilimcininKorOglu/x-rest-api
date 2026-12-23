@@ -58,8 +58,9 @@ Do not restore by copying the file over the database. SQLite would apply the old
 
 ## What you can lose
 
-With the daily backups on, a restore loses at most the changes of about one day. After a restore, check three things:
+With the daily backups on, a restore loses at most the changes of about one day. After a restore, check four things:
 
 - The accounts on **Accounts** still work. Use **Test cookies**, because x.com may have ended a session since the backup.
 - API keys you deleted after the backup are back. Delete them again.
 - Changes in Settings after the backup are gone.
+- The admin password is the one of the backup. If you changed it later because it leaked, change it again.

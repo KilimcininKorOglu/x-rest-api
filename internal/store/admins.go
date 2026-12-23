@@ -3,6 +3,8 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"fmt"
+	"os"
 	"time"
 )
 
@@ -46,12 +48,93 @@ func (s *Store) GetAdminByUsername(username string) (AdminUser, error) {
 	return u, err
 }
 
-// CreateSession stores a server-side admin session and returns its id.
-func (s *Store) CreateSession(id string, adminUserID int64, expiresAt time.Time) error {
-	_, err := s.db.Exec(
-		`INSERT INTO admin_sessions(id, admin_user_id, expires_at) VALUES(?, ?, ?)`,
-		id, adminUserID, expiresAt.UTC())
+// GetAdmin returns an admin user by id.
+func (s *Store) GetAdmin(id int64) (AdminUser, error) {
+	var u AdminUser
+	err := s.db.QueryRow(
+		`SELECT id, username, password_hash, created_at FROM admin_users WHERE id = ?`,
+		id).Scan(&u.ID, &u.Username, &u.PasswordHash, &u.CreatedAt)
+	return u, err
+}
+
+// ErrAdminChanged reports that an admin's password changed, or the admin was
+// removed, after the caller read it.
+var ErrAdminChanged = errors.New("the admin password was changed meanwhile")
+
+// sameAdmin turns the result of a statement that matches the admin's id and
+// password hash into ErrAdminChanged when it matched no row.
+func sameAdmin(res sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return ErrAdminChanged
+	}
 	return err
+}
+
+// SetAdminPassword replaces the password hash of u and ends every session of
+// that admin, both or neither. It returns ErrAdminChanged when the stored hash
+// is no longer the one in u.
+func (s *Store) SetAdminPassword(u AdminUser, newHash string) (err error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, tx.Rollback())
+		}
+	}()
+	if err := sameAdmin(tx.Exec(
+		`UPDATE admin_users SET password_hash = ? WHERE id = ? AND password_hash = ?`,
+		newHash, u.ID, u.PasswordHash)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM admin_sessions WHERE admin_user_id = ?`, u.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// EndSessions ends every session of an admin.
+func (s *Store) EndSessions(adminUserID int64) error {
+	_, err := s.db.Exec(`DELETE FROM admin_sessions WHERE admin_user_id = ?`, adminUserID)
+	return err
+}
+
+// ResetAdmin deletes the admin from the database at dbPath; the sessions go
+// with it through the foreign key. It works while a server has the database
+// open. A missing database is an error, because opening it would create one.
+func ResetAdmin(dbPath string) (err error) {
+	if _, err := os.Stat(dbPath); err != nil {
+		return fmt.Errorf("reset admin: %w", err)
+	}
+	s, err := Open(dbPath)
+	if err != nil {
+		return err
+	}
+	defer closeJoin(s, &err)
+	res, err := s.db.Exec(`DELETE FROM admin_users`)
+	if err != nil {
+		return fmt.Errorf("reset admin: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return fmt.Errorf("reset admin: %s has no admin", dbPath)
+	}
+	return err
+}
+
+// CreateSession stores a server-side session for u. It returns ErrAdminChanged
+// when the stored password hash is no longer the one in u, so a sign-in that
+// checked the old password just before a change gets no session.
+func (s *Store) CreateSession(id string, u AdminUser, expiresAt time.Time) error {
+	return sameAdmin(s.db.Exec(
+		`INSERT INTO admin_sessions(id, admin_user_id, expires_at)
+		 SELECT ?, id, ? FROM admin_users WHERE id = ? AND password_hash = ?`,
+		id, expiresAt.UTC(), u.ID, u.PasswordHash))
 }
 
 // SessionAdminID returns the admin user id for a valid, unexpired session.

@@ -57,6 +57,8 @@ Yenileme için hesap gerekmez. Yenileme, istemci paketlerinin listesini `x.com/i
 
 ## Settings
 
+Ayarların altındaki **Admin password** bölümü şifreyi değiştirir. **Sign out other sessions** düğmesi diğer bütün tarayıcıların oturumunu kapatır. Ayrıntılar için [Güvenlik](./security#admin-sifresini-degistirme) sayfasına bakın.
+
 | Ayar                                       | Etkisi                                                                                                                                                                                                                                                                                                                                                                                                         | Ne zaman uygulanır        |
 |--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
 | Allow write requests                       | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır.                                                                                                                                                                                                                                                                                                                                                 | Hemen                     |

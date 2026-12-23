@@ -57,6 +57,8 @@ The refresh needs no account. It reads the client bundle list from the page `x.c
 
 ## Settings
 
+Below the settings, **Admin password** changes the password and **Sign out other sessions** ends the sessions of every other browser. See [Security](./security#change-the-admin-password).
+
 | Setting                                    | Effect                                                                                                                                                                                                                                                                                                                                                                 | Applies                    |
 |--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
 | Allow write requests                       | Allows write endpoints. Off by default.                                                                                                                                                                                                                                                                                                                                | Immediately                |

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Backups:** the server copies its database once a day into `backups/` beside it and keeps the newest 7 copies (**Daily backups to keep** in Settings, 0 turns them off). `x-rest-api backup <file>` takes a copy while the server runs, and `x-rest-api restore <file>` checks a copy and puts it back, keeping the replaced database under a new name
+- **Admin password:** Settings changes the password after asking for the current one, and **Sign out other sessions** ends the sessions of every other browser. `x-rest-api reset-admin` removes an admin whose password is lost, so that `/admin/setup` creates a new one; accounts, keys, feeds and settings stay
 
 ### Changed
 - **Breaking:** an API key bound to an account can use only that account. A request that names another one in `X-Account` gets 403; before, it ran as the named account. Deleting an account now disables the keys bound to it, which before lost their binding and stayed enabled. Check **API keys** for a key that shows no bound account and should have one

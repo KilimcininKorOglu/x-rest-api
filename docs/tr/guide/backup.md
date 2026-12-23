@@ -58,8 +58,9 @@ Yedeği veritabanının üzerine kopyalayarak geri yüklemeyin. SQLite eski `x-r
 
 ## Kaybedebileceğiniz veriler
 
-Günlük yedekler açıksa geri yükleme en fazla yaklaşık bir günlük değişikliği kaybettirir. Geri yüklemeden sonra üç şeyi kontrol edin:
+Günlük yedekler açıksa geri yükleme en fazla yaklaşık bir günlük değişikliği kaybettirir. Geri yüklemeden sonra dört şeyi kontrol edin:
 
 - **Accounts** sayfasındaki hesaplar hâlâ çalışıyor mu? **Test cookies** düğmesini kullanın, çünkü x.com yedekten sonra bir oturumu kapatmış olabilir.
 - Yedekten sonra sildiğiniz API key'ler geri gelir. Onları yeniden silin.
 - Yedekten sonra Settings sayfasında yaptığınız değişiklikler kaybolur.
+- Admin şifresi, yedekteki şifreye döner. Şifreyi sızdığı için sonradan değiştirdiyseniz yeniden değiştirin.

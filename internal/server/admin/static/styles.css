@@ -198,6 +198,8 @@ input:hover, select:hover { border-color: var(--ink); }
 .check input { flex: none; width: 16px; height: 16px; margin: 4px 0 0; }
 .check + .hint { margin-left: 24px; }
 .actions-row { margin-top: 24px; }
+/* Save settings ends the settings form; the forms below it save on their own. */
+.settings > .actions-row { margin-bottom: 48px; }
 
 fieldset.panel { min-width: 0; }
 fieldset.panel legend {

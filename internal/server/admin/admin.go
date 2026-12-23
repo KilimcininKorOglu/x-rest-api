@@ -94,6 +94,8 @@ func (h *Handler) Router() http.Handler {
 			pr.Post("/query-ids/refresh", h.queryIDsRefresh)
 			getHead(pr, "/settings", h.settingsPage)
 			pr.Post("/settings", h.settingsSave)
+			pr.Post("/password", h.passwordChange)
+			pr.Post("/sessions/end", h.sessionsEnd)
 		})
 	})
 	return r
@@ -218,8 +220,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.setup.spend()
-	h.startSession(w, r, id)
-	http.Redirect(w, r, "/admin", http.StatusFound)
+	h.startSession(w, r, store.AdminUser{ID: id, PasswordHash: string(hash)}, "/admin")
 }
 
 // ---- login / logout --------------------------------------------------------- //
@@ -244,8 +245,7 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}
-	h.startSession(w, r, u.ID)
-	http.Redirect(w, r, "/admin", http.StatusFound)
+	h.startSession(w, r, u, "/admin")
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -262,11 +262,19 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/login", http.StatusFound)
 }
 
-// startSession creates a server-side session and sets the cookie.
-func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, adminID int64) {
+// startSession creates a server-side session for u, sets the cookie and sends
+// the browser to next. When u's password was changed after u was read, it
+// starts none and sends the browser to the sign-in page.
+func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u store.AdminUser, next string) {
 	id := newToken()
-	if err := h.st.CreateSession(id, adminID, time.Now().Add(sessionTTL)); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	err := h.st.CreateSession(id, u, time.Now().Add(sessionTTL))
+	if errors.Is(err, store.ErrAdminChanged) {
+		setFlash(w, r, "err", err.Error()+", sign in again")
+		http.Redirect(w, r, "/admin/login", http.StatusFound)
+		return
+	}
+	if err != nil {
+		fail(w, err)
 		return
 	}
 	// #nosec G124 -- Secure is set at runtime via secureCookie(r); HttpOnly and SameSite are always on.
@@ -274,6 +282,7 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, adminID i
 		Name: sessionCookie, Value: id, Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(sessionTTL), Secure: secureCookie(r),
 	})
+	http.Redirect(w, r, next, http.StatusFound)
 }
 
 // staticFS is the panel's embedded static directory. fs.Sub fails only on an

@@ -159,14 +159,15 @@ func TestAdminAndSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create admin: %v", err)
 	}
-	if err := s.CreateSession("sess1", id, time.Now().Add(time.Hour)); err != nil {
+	u := AdminUser{ID: id, PasswordHash: "hash"}
+	if err := s.CreateSession("sess1", u, time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if got, ok := s.SessionAdminID("sess1"); !ok || got != id {
 		t.Errorf("session lookup failed: %d, %v", got, ok)
 	}
 	// Expired session is rejected.
-	if err := s.CreateSession("sess2", id, time.Now().Add(-time.Hour)); err != nil {
+	if err := s.CreateSession("sess2", u, time.Now().Add(-time.Hour)); err != nil {
 		t.Fatalf("create expired session: %v", err)
 	}
 	if _, ok := s.SessionAdminID("sess2"); ok {
