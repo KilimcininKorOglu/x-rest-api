@@ -374,6 +374,7 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, op string, do readFn)
 // failedOutcome applies the account side effects of a read error and returns
 // how the read goes on.
 func (s *Server) failedOutcome(err error, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
+	s.metrics.upstreamError(op, err)
 	if errors.Is(err, errNotFound) {
 		return outcomeFail
 	}
@@ -685,6 +686,7 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 func (s *Server) syndicationProfile(w http.ResponseWriter, r *http.Request) {
 	tweets, err := s.sess.SyndicationProfile(chi.URLParam(r, "handle"))
 	if err != nil {
+		s.metrics.upstreamError("SyndicationProfile", err)
 		fail(w, r, err)
 		return
 	}

@@ -44,6 +44,7 @@ func (s *Server) tweetOEmbed(w http.ResponseWriter, r *http.Request) {
 	}
 	e, err := s.sess.TweetOEmbed(chi.URLParam(r, "tweetId"), b.options())
 	if err != nil {
+		s.metrics.upstreamError("OEmbed", err)
 		fail(w, r, err)
 		return
 	}

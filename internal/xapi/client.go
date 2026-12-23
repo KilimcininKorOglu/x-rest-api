@@ -81,9 +81,9 @@ func NewClientFor(sess *Session, acct Account) *XClient {
 	return &XClient{sess: sess, acct: acct, http: cl, httpErr: err}
 }
 
-// TransportError is an account request that got no answer from x.com: the
-// account's proxy or network could not be reached, the request timed out, or
-// the account's transport could not be built. The message is the cause's.
+// TransportError is a request that got no answer from x.com: the proxy or
+// network could not be reached, the request timed out, or the account's
+// transport could not be built. The message is the cause's.
 type TransportError struct{ Err error }
 
 func (e *TransportError) Error() string { return e.Err.Error() }

@@ -33,6 +33,7 @@ type Server struct {
 	feedCache   *feedCache
 	accessLog   io.Writer // where the request access log goes; stdout
 	mediaLimit  int64     // largest file POST /v1/media takes, in bytes
+	metrics     metrics   // what /metrics reports
 }
 
 // queryIDRefreshGap is the least time between automatic queryId refreshes. An op
@@ -49,6 +50,15 @@ func NewServer(st *store.Store, sess *xapi.Session) *Server {
 // GraphQL features are stale (error code 336) or does not know a queryId (404
 // "Query not found").
 func (s *Server) SetRefresh(fn func() (int, error)) { s.refresh = fn }
+
+// RefreshQueryIDs runs the refresh callback and counts its result. Every
+// refresh goes through it: the hourly one, the one a stale reply triggers and
+// the admin panel's.
+func (s *Server) RefreshQueryIDs() (int, error) {
+	n, err := s.refresh()
+	s.metrics.refresh(err)
+	return n, err
+}
 
 // RunQueryIDRefreshLoop refreshes queryIds at startup and then every hour while
 // SettingAutoRefreshQueryIDs is on. It runs in its own goroutine; a refresh
@@ -74,7 +84,7 @@ func (s *Server) refreshQueryIDsIfEnabled() {
 	if s.refresh == nil || !s.store.GetSettingBool(store.SettingAutoRefreshQueryIDs, false) {
 		return
 	}
-	n, err := s.refresh()
+	n, err := s.RefreshQueryIDs()
 	if err != nil {
 		log.Printf("queryid refresh (hourly): %v", err)
 		return
@@ -93,7 +103,7 @@ func (s *Server) triggerRefresh() {
 	}
 	go func() {
 		defer s.refreshing.Store(false)
-		n, err := s.refresh()
+		n, err := s.RefreshQueryIDs()
 		if err != nil {
 			log.Printf("queryid refresh (triggered by a stale queryId or features): %v", err)
 			return
@@ -468,7 +478,7 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	}
 
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, s.accessLogger(), middleware.Recoverer)
+	r.Use(s.observeRequests, middleware.RequestID, s.accessLogger(), middleware.Recoverer)
 
 	// Register GET and HEAD together: chi answers an unregistered HEAD with 405,
 	// which breaks a monitor or a proxy that probes with HEAD.
@@ -477,6 +487,8 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 		r.Method(http.MethodHead, pattern, h)
 	}
 	get("/health", noStore(http.HandlerFunc(s.health)))
+	// The numbers show how much each route is used, so they need a key like /v1.
+	get("/metrics", noStore(s.apiKeyAuth(http.HandlerFunc(s.serveMetrics))))
 	get("/openapi.json", httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived))
 	get("/docs", httpcache.Bytes(docsShell(), "text/html; charset=utf-8", httpcache.ShortLived))
 	// The icon sits at the root, so the panel, the docs and a bare tab request

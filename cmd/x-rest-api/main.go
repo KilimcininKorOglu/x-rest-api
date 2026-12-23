@@ -55,12 +55,11 @@ func run() (err error) {
 		return err
 	}
 
-	refresh := refreshQueryIDs(st, sess)
 	srv := server.NewServer(st, sess)
-	srv.SetRefresh(refresh) // auto-refresh queryIds when x.com reports code 336
+	srv.SetRefresh(refreshQueryIDs(st, sess)) // auto-refresh queryIds when x.com reports code 336
 	// The admin panel is built after the server, because its account test runs
 	// through the server's session and rotation pool.
-	adminH := admin.New(st, refresh, srv.ProbeAccount, srv.VerifyCookies)
+	adminH := admin.New(st, srv.RefreshQueryIDs, srv.ProbeAccount, srv.VerifyCookies)
 	if err := adminH.AnnounceSetup(); err != nil {
 		return err
 	}

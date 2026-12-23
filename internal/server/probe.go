@@ -64,6 +64,7 @@ func (s *Server) probeResult(id int64, op string, cli *xapi.XClient, err error) 
 	if err == nil {
 		return false, nil
 	}
+	s.metrics.upstreamError(op, err)
 	if up := asUpstream(err); up != nil && isBanned(up) {
 		s.disableBanned(id, up)
 		return true, err

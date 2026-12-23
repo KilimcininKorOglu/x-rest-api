@@ -140,7 +140,7 @@ type publicReply struct {
 }
 
 // getPublic performs a browser-like GET with no cookie through c. label
-// prefixes a transport error.
+// prefixes the message of the TransportError a request with no answer gives.
 func (s *Session) getPublic(c tls_client.HttpClient, label, url, accept string) (publicReply, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
@@ -153,7 +153,7 @@ func (s *Session) getPublic(c tls_client.HttpClient, label, url, accept string) 
 	}
 	resp, err := c.Do(req)
 	if err != nil {
-		return publicReply{}, fmt.Errorf("%s: %w", label, err)
+		return publicReply{}, &TransportError{Err: fmt.Errorf("%s: %w", label, err)}
 	}
 	body, err := readBody(resp.Body)
 	if err != nil {

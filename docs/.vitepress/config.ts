@@ -21,6 +21,7 @@ function enSidebar(): DefaultTheme.Sidebar {
         { text: 'Using /v1', link: '/guide/v1' },
         { text: 'Admin panel', link: '/guide/admin-panel' },
         { text: 'Backup and restore', link: '/guide/backup' },
+        { text: 'Metrics', link: '/guide/metrics' },
         { text: 'Security', link: '/guide/security' }
       ]
     },
@@ -45,6 +46,7 @@ function trSidebar(): DefaultTheme.Sidebar {
         { text: '/v1 kullanımı', link: '/tr/guide/v1' },
         { text: 'Yönetim paneli', link: '/tr/guide/admin-panel' },
         { text: 'Yedekleme ve geri yükleme', link: '/tr/guide/backup' },
+        { text: 'Metrikler', link: '/tr/guide/metrics' },
         { text: 'Güvenlik', link: '/tr/guide/security' }
       ]
     },

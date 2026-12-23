@@ -64,7 +64,7 @@ func (s *Session) SyndicationProfile(handle string) ([]Tweet, error) {
 		return nil, fmt.Errorf("syndication profile: %q is not an x.com handle: %w", handle, ErrBadInput)
 	}
 	if wait := s.synWait(); wait > 0 {
-		return nil, &UpstreamError{Op: "SyndicationProfile", Status: http.StatusTooManyRequests, RetryAfter: wait,
+		return nil, &UpstreamError{Op: "SyndicationProfile", Status: http.StatusTooManyRequests, RetryAfter: wait, Unsent: true,
 			Body: "x.com refused this page; no request is sent before its rate-limit reset"}
 	}
 	r, err := s.getPublic(s.syn, "syndication profile", synProfileURL+handle, "text/html")

@@ -70,7 +70,7 @@ Only the listen port and the SQLite path come from the environment. Every other 
 
 ## Endpoints
 
-Every `/v1` route needs the Bearer key. `/health`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"message": ...}}`.
+Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"message": ...}}`.
 
 ### Request rules
 
@@ -125,6 +125,7 @@ All `GET`.
 | `/health`                                        | liveness (no auth)                                                                                                                                              |
 | `/openapi.json`                                  | OpenAPI schema, auto-generated from the route table (no auth)                                                                                                   |
 | `/docs`                                          | Swagger UI over `/openapi.json`, vendored (no auth)                                                                                                             |
+| `/metrics`                                       | request, x.com error, account and process metrics in the Prometheus text format; `docs/guide/metrics.md` lists the series and suggested alerts                  |
 | `/v1/users/{handle}`                             | profile (a numeric `{handle}` uses UserByRestId)                                                                                                                |
 | `/v1/users/{handle}/id`                          | resolve one handle or numeric id to `{id, username}`                                                                                                            |
 | `/v1/users/{handle}/tweets`                      | a user's posts                                                                                                                                                  |
