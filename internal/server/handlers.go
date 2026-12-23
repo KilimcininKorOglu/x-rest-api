@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -55,8 +56,12 @@ func asRead[T any](items []T, cursor string, err error) (any, string, error) {
 // errOtherAccount signals a bound key naming an account it is not bound to -> 403.
 var errOtherAccount = errors.New("the API key is bound to another account")
 
+// errUnknownAccount signals an X-Account that names no stored account -> 400.
+var errUnknownAccount = errors.New("no account has the label in X-Account")
+
 // pickAccount selects the account for a request. The X-Account header pins a
-// specific account; a key bound to an account may name only that one.
+// specific account, else errUnknownAccount; a key bound to an account may name
+// only that one.
 // Account-scoped requests (home/bookmarks/writes) fall back to the key's bound
 // account, else errNeedAccount. Otherwise it rotates the pool for op, so an
 // account cooling down on op is skipped while it still serves other ops.
@@ -74,6 +79,9 @@ func (s *Server) pickAccount(r *http.Request, scoped bool, op string) (store.Acc
 		return store.Account{}, true, errNeedAccount
 	}
 	a, err := s.store.GetAccountByLabel(label)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = errUnknownAccount
+	}
 	return a, true, err
 }
 
@@ -599,30 +607,34 @@ func (s *Server) tryPublic(w http.ResponseWriter, r *http.Request, pub func() (a
 }
 
 // readWithoutAccount answers a read no account could be picked for: from the
-// public fallback when it can, else with the error. A key that named an account
-// it may not use gets the refusal, never public data.
+// public fallback when the pool is exhausted, else with the error. A request
+// that named an account it cannot have gets the refusal, never public data.
 func (s *Server) readWithoutAccount(w http.ResponseWriter, r *http.Request, err error, pub func() (any, error)) {
-	if !errors.Is(err, errOtherAccount) && s.tryPublic(w, r, pub) {
+	if _, exhausted := errors.AsType[*noAccountError](err); exhausted && s.tryPublic(w, r, pub) {
 		return
 	}
 	s.failPick(w, r, err)
 }
 
-// failPick maps an account-selection error to a status.
+// failPick maps an account-selection error to a status. An error of the database
+// is logged, because its text says nothing to the caller.
 func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 	recordErr(r, err)
-	if errors.Is(err, errNeedAccount) {
+	none, exhausted := errors.AsType[*noAccountError](err)
+	switch {
+	case errors.Is(err, errNeedAccount):
 		writeError(w, http.StatusBadRequest, "this endpoint needs a specific account: send X-Account or bind the API key to an account")
-		return
-	}
-	if errors.Is(err, errOtherAccount) {
+	case errors.Is(err, errUnknownAccount):
+		writeError(w, http.StatusBadRequest, "no account has the label in X-Account: send the x.com handle of a stored account, without the @")
+	case errors.Is(err, errOtherAccount):
 		writeError(w, http.StatusForbidden, "this API key is bound to another account: leave out X-Account or name the bound account")
-		return
-	}
-	if none, ok := errors.AsType[*noAccountError](err); ok {
+	case exhausted:
 		setRetryAfter(w, none.wait)
+		writeError(w, http.StatusServiceUnavailable, none.Error())
+	default:
+		log.Printf("server: pick an account: %v", err)
+		writeError(w, http.StatusServiceUnavailable, "the server could not read its accounts; try again later")
 	}
-	writeError(w, http.StatusServiceUnavailable, err.Error())
 }
 
 // asUpstream extracts an *xapi.UpstreamError if present.
