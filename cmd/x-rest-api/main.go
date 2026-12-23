@@ -1,6 +1,7 @@
 // Command x-rest-api serves x.com's private GraphQL surfaces as a REST API and an
 // htmx admin panel on one port. Only PORT (and optionally DB_PATH) come from the
 // environment; every other setting lives in SQLite and is managed from /admin.
+// The backup and restore commands copy that database out and back in.
 package main
 
 import (
@@ -25,7 +26,7 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := command(os.Args[1:], os.Stdout); err != nil {
 		log.Fatalf("x-rest-api: %v", err)
 	}
 }
@@ -69,6 +70,7 @@ func run() (err error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go retentionLoop(ctx, st)
+	go backupLoop(ctx, st, cfg.DBPath)
 	go srv.RunQueryIDRefreshLoop(ctx)
 
 	go func() {

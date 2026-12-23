@@ -40,6 +40,14 @@
   </fieldset>
 
   <fieldset class="panel">
+    <legend>Backups</legend>
+    <p class="hint">This applies at the next hourly check.</p>
+    <div class="fields">
+      <div class="field"><label for="backup-keep">Daily backups to keep</label><input id="backup-keep" type="number" name="backup_keep" min="0" inputmode="numeric" value="{{.BackupKeep}}"><p class="hint">The server copies the database to the backups directory beside it once a day and deletes the oldest copies beyond this number. 0 takes no backups. The copies hold plaintext cookies and API keys.</p></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="panel">
     <legend>Upstream transport <span class="tag tag-warn">Applies after a restart</span></legend>
     <div class="fields fields-wide">
       <div class="field"><label for="proxy">Proxy URL</label><input id="proxy" type="text" name="proxy" value="{{.Proxy}}" placeholder="http://user:pass@proxy.example.com:8080" spellcheck="false"></div>

@@ -504,7 +504,7 @@ func (h *Handler) settingsData() (map[string]any, error) {
 		store.SettingEnableWrites, store.SettingPublicFallback, store.SettingEnableSearchFeeds,
 		store.SettingAutoRefreshQueryIDs, store.SettingLogRetention, store.SettingDailyRequestLimit,
 		store.SettingRateLimitReserve, store.SettingProxy, store.SettingUserAgent, store.SettingClientProfile,
-		store.SettingTxID,
+		store.SettingTxID, store.SettingBackupKeep,
 	} {
 		s, err := h.st.GetSetting(key, "")
 		if err != nil {
@@ -521,6 +521,7 @@ func (h *Handler) settingsData() (map[string]any, error) {
 		"LogRetention":        orZero(v[store.SettingLogRetention]),
 		"DailyLimit":          orZero(v[store.SettingDailyRequestLimit]),
 		"Reserve":             orDefault(v[store.SettingRateLimitReserve], strconv.Itoa(store.DefaultRateLimitReserve)),
+		"BackupKeep":          orDefault(v[store.SettingBackupKeep], strconv.Itoa(store.DefaultBackupKeep)),
 		"Proxy":               v[store.SettingProxy],
 		"UserAgent":           v[store.SettingUserAgent],
 		"ClientProfile":       v[store.SettingClientProfile],
@@ -582,6 +583,10 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	backups, err := backupKeep(r)
+	if err != nil {
+		return nil, err
+	}
 	proxy := strings.TrimSpace(r.FormValue("proxy"))
 	if err := xapi.ValidateProxy(proxy); err != nil {
 		return nil, err
@@ -598,6 +603,7 @@ func settingsForm(r *http.Request) ([][2]string, error) {
 		{store.SettingLogRetention, retention},
 		{store.SettingDailyRequestLimit, daily},
 		{store.SettingRateLimitReserve, reserve},
+		{store.SettingBackupKeep, backups},
 		{store.SettingProxy, proxy},
 		{store.SettingUserAgent, r.FormValue("user_agent")},
 		{store.SettingClientProfile, profile},
@@ -631,6 +637,15 @@ func reservePercent(r *http.Request) (string, error) {
 		return "", fmt.Errorf("rate_limit_reserve_pct must be from 0 to 99, got %q", v)
 	}
 	return v, nil
+}
+
+// backupKeep reads the number of daily backups to keep. An empty field means
+// the default: read as 0 it would turn the backups off.
+func backupKeep(r *http.Request) (string, error) {
+	if strings.TrimSpace(r.FormValue("backup_keep")) == "" {
+		return strconv.Itoa(store.DefaultBackupKeep), nil
+	}
+	return wholeNumber(r, "backup_keep")
 }
 
 // checkbox returns "true" when the form field is present, else "false".

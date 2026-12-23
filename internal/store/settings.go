@@ -32,10 +32,34 @@ const (
 	// percent, an account keeps unused: rotation skips the account on the op
 	// once its remaining requests fall to that share (0 = use the whole limit).
 	SettingRateLimitReserve = "rate_limit_reserve_pct"
+	// SettingBackupKeep is how many daily backups stay on disk (0 = take none).
+	SettingBackupKeep = "backup_keep"
 )
 
 // DefaultRateLimitReserve is the reserve percent when the setting is unset.
 const DefaultRateLimitReserve = 10
+
+// DefaultBackupKeep is the number of daily backups kept when the setting is
+// unset.
+const DefaultBackupKeep = 7
+
+// BackupKeep returns the number of daily backups to keep: DefaultBackupKeep
+// when unset, an error for a stored value that is not 0 or a positive whole
+// number.
+func (s *Store) BackupKeep() (int, error) {
+	v, err := s.GetSetting(SettingBackupKeep, "")
+	if err != nil {
+		return 0, err
+	}
+	if v == "" {
+		return DefaultBackupKeep, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("setting %s holds %q, not a whole number of 0 or more", SettingBackupKeep, v)
+	}
+	return n, nil
+}
 
 // RateLimitReserve returns the reserve percent: DefaultRateLimitReserve when
 // unset, an error for a stored value that is not a whole number from 0 to 99

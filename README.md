@@ -15,6 +15,7 @@ Documentation in English and Turkish, with the full `/v1` API reference: https:/
 - [Admin panel](#admin-panel)
 - [Public no-auth fallback](#public-no-auth-fallback-optional)
 - [Docker](#docker)
+- [Backup and restore](#backup-and-restore)
 - [Testing](#testing)
 - [Security notes](#security-notes)
 - [Responsible use](#responsible-use)
@@ -436,6 +437,20 @@ Without compose:
 docker build -t x-rest-api .
 docker run -p 127.0.0.1:8430:8430 -v "$PWD/data:/app/data" x-rest-api
 ```
+
+## Backup and restore
+
+The server copies the database once a day into `backups/` beside it and keeps the newest 7 copies (**Daily backups to keep** in Settings; 0 turns them off). The copies hold plaintext cookies and API keys, and they are on the same disk, so also copy them to another machine.
+
+```bash
+docker compose exec api /app/x-rest-api backup /app/data/backups/manual.db   # while the server runs
+
+docker compose stop api                                                      # restore needs it stopped
+docker compose run --rm api restore /app/data/backups/manual.db
+docker compose up -d api
+```
+
+`restore` checks the backup first and renames the replaced database instead of deleting it. Do not copy a backup over the database by hand: SQLite would apply the old `-wal` file to it. Without Docker, run `./bin/x-rest-api backup <file>` and `./bin/x-rest-api restore <file>` with the server's `DB_PATH`.
 
 ## Testing
 

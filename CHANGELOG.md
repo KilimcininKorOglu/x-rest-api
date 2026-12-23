@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Backups:** the server copies its database once a day into `backups/` beside it and keeps the newest 7 copies (**Daily backups to keep** in Settings, 0 turns them off). `x-rest-api backup <file>` takes a copy while the server runs, and `x-rest-api restore <file>` checks a copy and puts it back, keeping the replaced database under a new name
+
 ## [2.5.0] - 2026-12-13
 
 ### Added
