@@ -41,6 +41,9 @@ check_go() {
 
 # secret_values prints every cookie and API key value this checkout holds, one
 # per line. A missing source is skipped: a clean clone has nothing to leak.
+# The database is read from a copy in the directory $1: sqlite3 -readonly cannot
+# open a WAL database whose -wal and -shm files are gone (the server is stopped),
+# and the live file must not be opened from the host while a container uses it.
 secret_values() {
 	if [ -f cookie.txt ]; then
 		need jq
@@ -48,18 +51,23 @@ secret_values() {
 	fi
 	if [ -f data/x-rest-api.db ]; then
 		need sqlite3
-		sqlite3 -readonly data/x-rest-api.db \
+		cp data/x-rest-api.db "$1/copy.db"
+		if [ -f data/x-rest-api.db-wal ]; then
+			cp data/x-rest-api.db-wal "$1/copy.db-wal"
+		fi
+		sqlite3 "$1/copy.db" \
 			"SELECT auth_token FROM accounts UNION ALL SELECT ct0 FROM accounts UNION ALL SELECT key FROM api_keys;"
 	fi
 }
 
 check_secrets() {
-	local list hits=() f
-	list=$(mktemp)
-	# shellcheck disable=SC2064 # expand $list now, while it is set
-	trap "rm -f '$list'" EXIT
+	local tmp list hits=() f
+	tmp=$(mktemp -d)
+	# shellcheck disable=SC2064 # expand $tmp now, while it is set
+	trap "rm -rf '$tmp'" EXIT
+	list=$tmp/values
 	# Short values would match ordinary text; real tokens and keys are far longer.
-	secret_values | { grep -E '^.{16,}$' || true; } >"$list"
+	secret_values "$tmp" | { grep -E '^.{16,}$' || true; } >"$list"
 	[ -s "$list" ] || return 0
 	while IFS= read -r -d '' f; do
 		if grep -qaFf "$list" <(git show ":$f"); then hits+=("$f"); fi
