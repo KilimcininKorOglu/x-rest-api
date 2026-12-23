@@ -34,34 +34,33 @@ func readFeedItem(t *testing.T, tweet xapi.Tweet) (title, description string) {
 // RSS profile reads every element but the description as plain text, so a
 // reader shows an entity left in it as is.
 func TestRSSTitleIsPlainText(t *testing.T) {
-	for _, text := range []string{"Q&amp;A: 1 &lt; 2", "Q&A: 1 < 2"} {
+	for _, text := range []string{"Q&A: 1 < 2", "write &lt; here"} {
 		title, _ := readFeedItem(t, xapi.Tweet{UserScreenName: "alice", Text: text})
-		if title != "@alice: Q&A: 1 < 2" {
-			t.Errorf("text %q: title %q, want %q", text, title, "@alice: Q&A: 1 < 2")
+		if title != "@alice: "+text {
+			t.Errorf("title %q, want %q", title, "@alice: "+text)
 		}
 	}
 }
 
 // TestRSSDescriptionShowsTweetTextAsText checks a reader that renders the
 // description as HTML, as RSS 2.0 allows, shows what the author typed and runs
-// none of it. x.com sends a short tweet with &amp; &lt; &gt; and a long one
-// raw, so both forms must come out encoded exactly once.
+// none of it, so every value comes out encoded exactly once.
 func TestRSSDescriptionShowsTweetTextAsText(t *testing.T) {
 	cases := []struct {
 		name  string
 		tweet xapi.Tweet
 		want  string
 	}{
-		{"short tweet, encoded by x.com",
-			xapi.Tweet{Text: "Q&amp;A: 1 &lt; 2 &gt; 0"},
+		{"comparison",
+			xapi.Tweet{Text: "Q&A: 1 < 2 > 0"},
 			"<p>Q&amp;A: 1 &lt; 2 &gt; 0</p>"},
-		{"long tweet, raw",
+		{"script",
 			xapi.Tweet{Text: "a & b\n<script>alert(1)</script>"},
 			"<p>a &amp; b<br>\n&lt;script&gt;alert(1)&lt;/script&gt;</p>"},
 		{"encoded entity typed by the author",
-			xapi.Tweet{Text: "write &amp;lt; for a less-than sign"},
+			xapi.Tweet{Text: "write &lt; for a less-than sign"},
 			"<p>write &amp;lt; for a less-than sign</p>"},
-		{"raw URL parameter that looks like an entity",
+		{"URL parameter that looks like an entity",
 			xapi.Tweet{Text: "example.com/?a=1&copy=2"},
 			"<p>example.com/?a=1&amp;copy=2</p>"},
 		{"community note",

@@ -147,7 +147,7 @@ func synTweetToModel(t synTweet) *Tweet {
 		UserScreenName:      t.User.ScreenName,
 		UserName:            t.User.Name,
 		CreatedAt:           t.CreatedAt,
-		Text:                t.Text,
+		Text:                textEntities.Replace(t.Text),
 		Lang:                t.Lang,
 		LikeCount:           t.FavoriteCount,
 		ReplyCount:          t.ConversationCount,

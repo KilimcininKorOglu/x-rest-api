@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -275,13 +276,19 @@ func unwrapTweet(result map[string]any) map[string]any {
 	return result
 }
 
-// tweetText returns the long-form note text when present, else legacy.full_text.
+// textEntities decodes the three HTML entities x.com puts into the text of a
+// short tweet. A full entity decoder would damage the text: it reads the &copy
+// of "?a=1&copy=2" as a copyright sign.
+var textEntities = strings.NewReplacer("&amp;", "&", "&lt;", "<", "&gt;", ">")
+
+// tweetText returns the text as the author typed it: the long-form note text
+// when present, which x.com sends raw, else legacy.full_text, which it encodes.
 func tweetText(t, legacy map[string]any) string {
 	note := asMap(dig(t, "note_tweet", "note_tweet_results", "result"))
 	if txt := asString(note["text"]); txt != "" {
 		return txt
 	}
-	return asString(legacy["full_text"])
+	return textEntities.Replace(asString(legacy["full_text"]))
 }
 
 // tweetAuthor returns the author's screen_name and display name from the tweet's
