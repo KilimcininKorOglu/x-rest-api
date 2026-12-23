@@ -1,7 +1,7 @@
 package xapi
 
 // Runtime query-id refresh. x.com rotates each op's queryId on web releases, so
-// a static ops.json eventually 404s. FetchQueryIDs reads the client bundle and
+// a static ops.json eventually 404s. FetchManifest reads the web client and
 // extracts the live queryId/operationName pairs, which the server persists and
 // feeds back via SetQueryIDs. features/variables stay from ops.json.
 
@@ -18,16 +18,6 @@ var (
 	featSwitchRe = regexp.MustCompile(`operationName:"([^"]+)"[^}]*?featureSwitches:\[([^\]]*)\]`)
 	quotedRe     = regexp.MustCompile(`"([^"]+)"`)
 )
-
-// fetchBundleJS fetches x.com's home page, finds the client bundle URLs, and
-// returns each bundle's JS text. Shared by the queryId and feature-switch scans.
-func (s *Session) fetchBundleJS() ([]string, error) {
-	home, err := s.fetchHome()
-	if err != nil {
-		return nil, fmt.Errorf("queryids: fetch home: %w", err)
-	}
-	return s.bundleJS(home)
-}
 
 // bundleJS returns the JS text of the main and api bundles the home page lists.
 func (s *Session) bundleJS(home string) ([]string, error) {
@@ -51,21 +41,6 @@ func fetchBundles(urls []string, fetch func(string) (string, error)) ([]string, 
 		out = append(out, js)
 	}
 	return out, nil
-}
-
-// FetchQueryIDs fetches x.com's client bundle(s) and returns operationName ->
-// queryId for every pair it finds. Coverage depends on the bundle; callers merge
-// the result over the embedded ops.json rather than replacing it.
-func (s *Session) FetchQueryIDs() (map[string]string, error) {
-	js, err := s.fetchBundleJS()
-	if err != nil {
-		return nil, err
-	}
-	ids := scanQueryIDs(js)
-	if len(ids) == 0 {
-		return nil, fmt.Errorf("queryids: no queryId/operationName pairs found in bundle(s)")
-	}
-	return ids, nil
 }
 
 // FetchManifest returns the queryId overrides and the per-op feature-flag names

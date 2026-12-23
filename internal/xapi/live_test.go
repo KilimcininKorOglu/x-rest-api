@@ -76,15 +76,15 @@ func TestLiveRetweet(t *testing.T) {
 	t.Log("DeleteRetweet: OK (cleaned up)")
 }
 
-// TestLiveQueryIDRefresh checks that the bundle refresh reaches x.com's client
-// bundle and extracts the live write-mutation queryIds. Run with:
+// TestLiveQueryIDRefresh checks that the refresh reaches x.com's web client and
+// extracts the live write-mutation queryIds. Run with:
 //
 //	go test -tags live -run TestLiveQueryIDRefresh -count=1 -v ./internal/xapi/
 func TestLiveQueryIDRefresh(t *testing.T) {
 	sess := newLiveSession(t, loadLiveAccount(t))
-	ids, err := sess.FetchQueryIDs()
+	ids, _, err := sess.FetchManifest()
 	if err != nil {
-		t.Fatalf("FetchQueryIDs: %v", err)
+		t.Fatalf("FetchManifest: %v", err)
 	}
 	t.Logf("fetched %d operationName->queryId pairs", len(ids))
 	for _, op := range []string{"CreateTweet", "CreateRetweet", "CreateBookmark", "FavoriteTweet", "DeleteTweet"} {
