@@ -6,10 +6,10 @@ x-rest-api, x.com'u yönetim panelinde eklediğiniz hesapların cookie'leriyle �
 
 Hesap belirtmeyen bir okuma, sıradaki etkin hesaba gider (round-robin). x.com her GraphQL işlemini ayrı ayrı sınırlar. Bu yüzden sunucu bir hesabı tamamen değil, yalnızca o işlem için kilitler:
 
-| Olay | O işlemdeki kilit süresi |
-|---|---|
-| x.com `429` döndürür | 15 dakika |
-| x.com `404` döndürür | 5 dakika |
+| Olay                              | O işlemdeki kilit süresi            |
+|-----------------------------------|-------------------------------------|
+| x.com `429` döndürür              | 15 dakika                           |
+| x.com `404` döndürür              | 5 dakika                            |
 | `x-rate-limit-remaining` `0` olur | `x-rate-limit-reset` zamanına kadar |
 
 Kilitli hesap yalnızca o işlemde atlanır. Aramada beklemeye alınan bir hesap timeline isteklerine yanıt vermeye devam eder. **Accounts** sayfası her hesabın etkin kilitlerini gösterir.
@@ -38,11 +38,11 @@ Public fallback varsayılan olarak kapalıdır. Settings sayfasından (**enable 
 
 Kaynaklar şu sırayla denenir:
 
-| Sıra | Kaynak | Sunduğu veri |
-|---|---|---|
-| 1 | x.com'un kendi embed endpoint'i (syndication) | Tek bir tweet |
-| 2 | x.com'dan alınan guest token ile guest GraphQL | Tek bir tweet, bir profil |
-| 3 | FxTwitter | Tek bir tweet, bir profil |
+| Sıra | Kaynak                                         | Sunduğu veri              |
+|------|------------------------------------------------|---------------------------|
+| 1    | x.com'un kendi embed endpoint'i (syndication)  | Tek bir tweet             |
+| 2    | x.com'dan alınan guest token ile guest GraphQL | Tek bir tweet, bir profil |
+| 3    | FxTwitter                                      | Tek bir tweet, bir profil |
 
 İlk iki kaynak x.com'un kendi sunucularında kalır. FxTwitter sonda yer alır, çünkü sorguyu üçüncü bir tarafa gönderen tek kaynak odur.
 

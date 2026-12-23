@@ -10,12 +10,12 @@ The first page draws the account pool as a transit map. Each account is a statio
 
 A station's shape gives its state, so it reads without colour:
 
-| Shape | State |
-|---|---|
-| Filled dot | Ready |
-| Ring | Locked on that operation |
+| Shape           | State                                               |
+|-----------------|-----------------------------------------------------|
+| Filled dot      | Ready                                               |
+| Ring            | Locked on that operation                            |
 | Half-filled dot | Daily request cap reached; rests until midnight UTC |
-| Struck ring | Disabled |
+| Struck ring     | Disabled                                            |
 
 A locked station shows the account, the time left and the time it unlocks. Its bar is as long as the time left: every bar on the page uses one scale, the longest running lock rounded up to 15 minutes. Capped and disabled accounts are named on the **All operations** line only. A lock held by a capped or disabled account draws no line, because rotation does not use those accounts for any operation.
 
@@ -57,15 +57,15 @@ The refresh needs no account. It reads the client bundle list from the page `x.c
 
 ## Settings
 
-| Setting | Effect | Applies |
-|---|---|---|
-| Allow write requests | Allows write endpoints. Off by default. | Immediately |
-| Allow the public no-account fallback | See [Public fallback](./accounts#public-fallback). Off by default. | Immediately |
-| Allow new search feeds | Lets `POST /v1/feeds` save a search feed. Off by default because x.com watches `SearchTimeline` for automated polling; saved search feeds keep working. | Immediately |
-| Refresh query IDs automatically every hour | Runs the queryId refresh at startup and then hourly. Off by default; the first refresh downloads x.com's client chunks. | At the next hourly check |
-| Log retention in days | Days to keep request logs. `0` keeps them forever. | At the next hourly cleanup |
-| Daily request cap per account | Reads per account per UTC day. `0` means no cap. | Immediately |
-| Proxy URL | Sends every x.com request through this proxy. | After a restart |
-| User-Agent override | Replaces the default User-Agent. Leave empty to match the TLS profile. The `sec-ch-ua` headers follow its Chrome version and OS; a User-Agent of another browser (Firefox, Edge, Opera) sends no `sec-ch-ua` headers. | After a restart |
-| TLS client profile | The browser fingerprint of x.com requests. Only `chrome_` profiles are accepted, because the User-Agent and `sec-ch-ua` headers name Chrome. Leave empty for the default, which resumes TLS sessions as Chrome does; a profile without `_PSK` in its name never resumes them. Move to a newer Chrome profile when x.com starts answering with Cloudflare `403` blocks. | After a restart |
-| x-client-transaction-id override | Leave empty to generate the header at runtime. | After a restart |
+| Setting                                    | Effect                                                                                                                                                                                                                                                                                                                                                                 | Applies                    |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------|
+| Allow write requests                       | Allows write endpoints. Off by default.                                                                                                                                                                                                                                                                                                                                | Immediately                |
+| Allow the public no-account fallback       | See [Public fallback](./accounts#public-fallback). Off by default.                                                                                                                                                                                                                                                                                                     | Immediately                |
+| Allow new search feeds                     | Lets `POST /v1/feeds` save a search feed. Off by default because x.com watches `SearchTimeline` for automated polling; saved search feeds keep working.                                                                                                                                                                                                                | Immediately                |
+| Refresh query IDs automatically every hour | Runs the queryId refresh at startup and then hourly. Off by default; the first refresh downloads x.com's client chunks.                                                                                                                                                                                                                                                | At the next hourly check   |
+| Log retention in days                      | Days to keep request logs. `0` keeps them forever.                                                                                                                                                                                                                                                                                                                     | At the next hourly cleanup |
+| Daily request cap per account              | Reads per account per UTC day. `0` means no cap.                                                                                                                                                                                                                                                                                                                       | Immediately                |
+| Proxy URL                                  | Sends every x.com request through this proxy.                                                                                                                                                                                                                                                                                                                          | After a restart            |
+| User-Agent override                        | Replaces the default User-Agent. Leave empty to match the TLS profile. The `sec-ch-ua` headers follow its Chrome version and OS; a User-Agent of another browser (Firefox, Edge, Opera) sends no `sec-ch-ua` headers.                                                                                                                                                  | After a restart            |
+| TLS client profile                         | The browser fingerprint of x.com requests. Only `chrome_` profiles are accepted, because the User-Agent and `sec-ch-ua` headers name Chrome. Leave empty for the default, which resumes TLS sessions as Chrome does; a profile without `_PSK` in its name never resumes them. Move to a newer Chrome profile when x.com starts answering with Cloudflare `403` blocks. | After a restart            |
+| x-client-transaction-id override           | Leave empty to generate the header at runtime.                                                                                                                                                                                                                                                                                                                         | After a restart            |

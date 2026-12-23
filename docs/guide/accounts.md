@@ -6,10 +6,10 @@ x-rest-api calls x.com with the cookies of the accounts you add in the admin pan
 
 A read that does not name an account goes to the next enabled account, round-robin. x.com rate-limits each GraphQL operation separately, so the server locks an account per operation, not as a whole:
 
-| Event | Lock on that operation |
-|---|---|
-| x.com answers `429` | 15 minutes |
-| x.com answers `404` | 5 minutes |
+| Event                                | Lock on that operation     |
+|--------------------------------------|----------------------------|
+| x.com answers `429`                  | 15 minutes                 |
+| x.com answers `404`                  | 5 minutes                  |
 | `x-rate-limit-remaining` reaches `0` | Until `x-rate-limit-reset` |
 
 A locked account is skipped for that operation only. An account cooling down on search still serves timelines. The **Accounts** page shows each account's active locks.
@@ -38,11 +38,11 @@ The public fallback is off by default. Turn it on in Settings (**enable public f
 
 The sources are tried in this order:
 
-| Order | Source | Serves |
-|---|---|---|
-| 1 | x.com's own embed endpoint (syndication) | A single tweet |
-| 2 | Guest GraphQL with a guest token from x.com | A single tweet, a profile |
-| 3 | FxTwitter | A single tweet, a profile |
+| Order | Source                                      | Serves                    |
+|-------|---------------------------------------------|---------------------------|
+| 1     | x.com's own embed endpoint (syndication)    | A single tweet            |
+| 2     | Guest GraphQL with a guest token from x.com | A single tweet, a profile |
+| 3     | FxTwitter                                   | A single tweet, a profile |
 
 The first two stay on x.com's own hosts. FxTwitter is last because it is the only source that sends the query to a third party.
 

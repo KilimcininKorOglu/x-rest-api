@@ -10,12 +10,12 @@ Geniş ekranda sayfalar soldaki menüde listelenir. Telefonda sayfalar üstteki 
 
 Bir durağın şekli durumunu gösterir. Bu yüzden durum renk olmadan da okunur:
 
-| Şekil | Durum |
-|---|---|
-| Dolu nokta | Hazır |
-| Halka | O işlemde kilitli |
+| Şekil             | Durum                                                                 |
+|-------------------|-----------------------------------------------------------------------|
+| Dolu nokta        | Hazır                                                                 |
+| Halka             | O işlemde kilitli                                                     |
 | Yarısı dolu nokta | Günlük istek sınırına ulaştı. Hesap UTC gece yarısına kadar dinlenir. |
-| Üstü çizili halka | Devre dışı |
+| Üstü çizili halka | Devre dışı                                                            |
 
 Kilitli bir durak hesabı, kalan süreyi ve kilidin açılacağı saati gösterir. Durağın çubuğu kalan süre kadar uzundur. Sayfadaki bütün çubuklar tek bir ölçek kullanır: en uzun kilidin süresi, 15 dakikanın katına yukarı yuvarlanır. Günlük sınırdaki ve devre dışı hesapların adı yalnızca **All operations** hattında yazar. Günlük sınırdaki veya devre dışı bir hesabın tuttuğu kilit hat çizmez. Çünkü rotasyon bu hesapları hiçbir işlem için kullanmaz.
 
@@ -57,15 +57,15 @@ Yenileme için hesap gerekmez. Yenileme, istemci paketlerinin listesini `x.com/i
 
 ## Settings
 
-| Ayar | Etkisi | Ne zaman uygulanır |
-|---|---|---|
-| Allow write requests | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır. | Hemen |
-| Allow the public no-account fallback | Ayrıntılar için [Public fallback](./accounts#public-fallback) bölümüne bakın. Varsayılan olarak kapalıdır. | Hemen |
-| Allow new search feeds | `POST /v1/feeds` ile search feed kaydetmeyi açar. Varsayılan olarak kapalıdır, çünkü x.com `SearchTimeline`'ı otomatik yoklamaya karşı izler; kayıtlı search feed'leri çalışmaya devam eder. | Hemen |
-| Refresh query IDs automatically every hour | queryId yenilemesini başlangıçta ve sonra her saat çalıştırır. Varsayılan olarak kapalıdır; ilk yenileme x.com'un istemci chunk'larını indirir. | Sonraki saatlik kontrolde |
-| Log retention in days | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez. | Saatlik temizlikte |
-| Daily request cap per account | Hesap başına UTC günündeki okuma sayısı. `0` sınır olmadığı anlamına gelir. | Hemen |
-| Proxy URL | x.com'a giden her isteği bu proxy üzerinden gönderir. | Yeniden başlatmadan sonra |
-| User-Agent override | Varsayılan User-Agent yerine geçer. TLS profiliyle eşleşmesi için boş bırakın. `sec-ch-ua` header'ları bu değerdeki Chrome sürümünü ve işletim sistemini izler. Başka bir tarayıcının User-Agent değeri (Firefox, Edge, Opera) `sec-ch-ua` header'ı göndermez. | Yeniden başlatmadan sonra |
-| TLS client profile | x.com isteklerinin tarayıcı parmak izi. Yalnızca `chrome_` profilleri kabul edilir, çünkü User-Agent ve `sec-ch-ua` header'ları Chrome'u bildirir. Varsayılan için boş bırakın. Varsayılan profil TLS oturumlarını Chrome gibi yeniden kullanır. Adında `_PSK` olmayan bir profil oturumları hiç yeniden kullanmaz. x.com Cloudflare `403` engelleri döndürmeye başlarsa daha yeni bir Chrome profiline geçin. | Yeniden başlatmadan sonra |
-| x-client-transaction-id override | Header'ın çalışma anında üretilmesi için boş bırakın. | Yeniden başlatmadan sonra |
+| Ayar                                       | Etkisi                                                                                                                                                                                                                                                                                                                                                                                                         | Ne zaman uygulanır        |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
+| Allow write requests                       | Yazma endpoint'lerine izin verir. Varsayılan olarak kapalıdır.                                                                                                                                                                                                                                                                                                                                                 | Hemen                     |
+| Allow the public no-account fallback       | Ayrıntılar için [Public fallback](./accounts#public-fallback) bölümüne bakın. Varsayılan olarak kapalıdır.                                                                                                                                                                                                                                                                                                     | Hemen                     |
+| Allow new search feeds                     | `POST /v1/feeds` ile search feed kaydetmeyi açar. Varsayılan olarak kapalıdır, çünkü x.com `SearchTimeline`'ı otomatik yoklamaya karşı izler; kayıtlı search feed'leri çalışmaya devam eder.                                                                                                                                                                                                                   | Hemen                     |
+| Refresh query IDs automatically every hour | queryId yenilemesini başlangıçta ve sonra her saat çalıştırır. Varsayılan olarak kapalıdır; ilk yenileme x.com'un istemci chunk'larını indirir.                                                                                                                                                                                                                                                                | Sonraki saatlik kontrolde |
+| Log retention in days                      | İstek kayıtlarının tutulacağı gün sayısı. `0` kayıtları hiç silmez.                                                                                                                                                                                                                                                                                                                                            | Saatlik temizlikte        |
+| Daily request cap per account              | Hesap başına UTC günündeki okuma sayısı. `0` sınır olmadığı anlamına gelir.                                                                                                                                                                                                                                                                                                                                    | Hemen                     |
+| Proxy URL                                  | x.com'a giden her isteği bu proxy üzerinden gönderir.                                                                                                                                                                                                                                                                                                                                                          | Yeniden başlatmadan sonra |
+| User-Agent override                        | Varsayılan User-Agent yerine geçer. TLS profiliyle eşleşmesi için boş bırakın. `sec-ch-ua` header'ları bu değerdeki Chrome sürümünü ve işletim sistemini izler. Başka bir tarayıcının User-Agent değeri (Firefox, Edge, Opera) `sec-ch-ua` header'ı göndermez.                                                                                                                                                 | Yeniden başlatmadan sonra |
+| TLS client profile                         | x.com isteklerinin tarayıcı parmak izi. Yalnızca `chrome_` profilleri kabul edilir, çünkü User-Agent ve `sec-ch-ua` header'ları Chrome'u bildirir. Varsayılan için boş bırakın. Varsayılan profil TLS oturumlarını Chrome gibi yeniden kullanır. Adında `_PSK` olmayan bir profil oturumları hiç yeniden kullanmaz. x.com Cloudflare `403` engelleri döndürmeye başlarsa daha yeni bir Chrome profiline geçin. | Yeniden başlatmadan sonra |
+| x-client-transaction-id override           | Header'ın çalışma anında üretilmesi için boş bırakın.                                                                                                                                                                                                                                                                                                                                                          | Yeniden başlatmadan sonra |

@@ -43,17 +43,17 @@ curl -H "Authorization: Bearer $KEY" \
 
 Ortamdan yalnızca iki ayar okunur. Diğer bütün ayarlar SQLite içinde durur ve yönetim panelinden değiştirilir.
 
-| Değişken | Varsayılan | Görevi |
-|---|---|---|
-| `PORT` | `8430` | Dinlenen port. Sunucu `0.0.0.0` adresine bağlanır. |
+| Değişken  | Varsayılan           | Görevi                                                                     |
+|-----------|----------------------|----------------------------------------------------------------------------|
+| `PORT`    | `8430`               | Dinlenen port. Sunucu `0.0.0.0` adresine bağlanır.                         |
 | `DB_PATH` | `data/x-rest-api.db` | SQLite dosyası. Düz metin cookie ve key tutar. `0600` izniyle oluşturulur. |
 
 ## Açık endpoint'ler
 
 Bu path'ler API key istemez:
 
-| Path | İçerik |
-|---|---|
-| `/health` | Sunucunun çalıştığını gösteren kontrol |
-| `/openapi.json` | `/v1` için OpenAPI belgesi. Route tablosundan üretilir. |
-| `/docs` | `/openapi.json` üzerinde Swagger UI. Binary'nin içinden sunulur. |
+| Path            | İçerik                                                           |
+|-----------------|------------------------------------------------------------------|
+| `/health`       | Sunucunun çalıştığını gösteren kontrol                           |
+| `/openapi.json` | `/v1` için OpenAPI belgesi. Route tablosundan üretilir.          |
+| `/docs`         | `/openapi.json` üzerinde Swagger UI. Binary'nin içinden sunulur. |

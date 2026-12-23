@@ -43,17 +43,17 @@ curl -H "Authorization: Bearer $KEY" \
 
 Only two settings come from the environment. Every other setting lives in SQLite and is managed in the admin panel.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `8430` | Listen port. The server binds `0.0.0.0`. |
+| Variable  | Default              | Purpose                                                                           |
+|-----------|----------------------|-----------------------------------------------------------------------------------|
+| `PORT`    | `8430`               | Listen port. The server binds `0.0.0.0`.                                          |
 | `DB_PATH` | `data/x-rest-api.db` | SQLite file. It holds plaintext cookies and keys and is created with mode `0600`. |
 
 ## Open endpoints
 
 These paths need no API key:
 
-| Path | Content |
-|---|---|
-| `/health` | Liveness check |
+| Path            | Content                                                    |
+|-----------------|------------------------------------------------------------|
+| `/health`       | Liveness check                                             |
 | `/openapi.json` | OpenAPI document for `/v1`, generated from the route table |
-| `/docs` | Swagger UI over `/openapi.json`, served from the binary |
+| `/docs`         | Swagger UI over `/openapi.json`, served from the binary    |
