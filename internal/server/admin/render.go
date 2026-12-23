@@ -139,9 +139,12 @@ func (h *Handler) renderPartial(w http.ResponseWriter, r *http.Request, page, de
 		fail(w, r, err)
 		return
 	}
-	if err := t.ExecuteTemplate(w, define, data); err != nil {
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, define, data); err != nil {
 		fail(w, r, err)
+		return
 	}
+	sendPage(w, &buf, page)
 }
 
 // baseData merges page data with layout defaults and a one-shot flash message.
