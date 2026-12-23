@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -12,10 +11,8 @@ import (
 	"x-rest-api/internal/xapi"
 )
 
-const (
-	maxExternalIDBytes = 1024     // bounds the linked-calendar event id a caller sends
-	maxCallBodyBytes   = 64 << 10 // bounds an X Calls write body
-)
+// maxExternalIDBytes bounds the linked-calendar event id a caller sends.
+const maxExternalIDBytes = 1024
 
 // callCancelBody is the JSON body of POST /v1/calls/{callId}/cancellations.
 type callCancelBody struct {
@@ -179,16 +176,6 @@ func (b callUpdateBody) patch() (xapi.CallPatch, error) {
 	}, nil
 }
 
-// readCallBody decodes a JSON body of at most maxCallBodyBytes and answers 400
-// when it cannot.
-func readCallBody(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCallBodyBytes)).Decode(v); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body or larger than 64 KiB")
-		return false
-	}
-	return true
-}
-
 // refuse answers 400 with err and reports whether there was one.
 func refuse(w http.ResponseWriter, err error) bool {
 	if err != nil {
@@ -220,7 +207,7 @@ func done(status string) map[string]string { return map[string]string{"status": 
 // createCall schedules an X Calls event.
 func (s *Server) createCall(w http.ResponseWriter, r *http.Request) {
 	var b callCreateBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	call, err := b.request()
@@ -235,7 +222,7 @@ func (s *Server) createCall(w http.ResponseWriter, r *http.Request) {
 // updateCall changes an event's occurrences.
 func (s *Server) updateCall(w http.ResponseWriter, r *http.Request) {
 	var b callUpdateBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
@@ -254,7 +241,7 @@ func (s *Server) updateCall(w http.ResponseWriter, r *http.Request) {
 // cancelCall cancels the event occurrences the body names.
 func (s *Server) cancelCall(w http.ResponseWriter, r *http.Request) {
 	var b callCancelBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
@@ -269,7 +256,7 @@ func (s *Server) cancelCall(w http.ResponseWriter, r *http.Request) {
 // rsvpCall answers an invitation.
 func (s *Server) rsvpCall(w http.ResponseWriter, r *http.Request) {
 	var b callRSVPBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
@@ -288,7 +275,7 @@ func (s *Server) rsvpCall(w http.ResponseWriter, r *http.Request) {
 // setCallReminder sets the account's reminder on an event.
 func (s *Server) setCallReminder(w http.ResponseWriter, r *http.Request) {
 	var b callReminderBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
@@ -307,7 +294,7 @@ func (s *Server) setCallReminder(w http.ResponseWriter, r *http.Request) {
 // setCallMetadata sets the account's own color and hidden flag on an event.
 func (s *Server) setCallMetadata(w http.ResponseWriter, r *http.Request) {
 	var b callMetadataBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	t, err := callTarget(chi.URLParam(r, "callId"), b.Scope, b.OccurrenceStart)
@@ -336,7 +323,7 @@ func (b externalRSVPBody) check() error {
 // rsvpExternalCall answers an event of a linked Google or Outlook calendar.
 func (s *Server) rsvpExternalCall(w http.ResponseWriter, r *http.Request) {
 	var b externalRSVPBody
-	if !readCallBody(w, r, &b) {
+	if !readWrite(w, r, &b) {
 		return
 	}
 	if refuse(w, b.check()) {

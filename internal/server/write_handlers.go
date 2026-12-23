@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -91,8 +90,7 @@ type replySettingsBody struct {
 // it with HTTP 422.
 func (s *Server) setReplySettings(w http.ResponseWriter, r *http.Request) {
 	var body replySettingsBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if _, err := xapi.ReplyMode(body.ReplySettings); err != nil {
@@ -172,8 +170,7 @@ func (s *Server) failWrite(w http.ResponseWriter, r *http.Request, id int64, op 
 
 func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 	var body createTweetBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if err := checkTweetBody(body); err != nil {
@@ -220,8 +217,7 @@ type pollVoteBody struct {
 // the poll's real option count.
 func (s *Server) voteTweet(w http.ResponseWriter, r *http.Request) {
 	var body pollVoteBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if body.Choice < 1 || body.Choice > 4 {
@@ -368,8 +364,7 @@ type folderNameBody struct {
 // account is used. It writes the 400 itself and reports whether to go on.
 func readFolderName(w http.ResponseWriter, r *http.Request) (string, bool) {
 	var body folderNameBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return "", false
 	}
 	name, err := xapi.FolderName(body.Name)
@@ -483,8 +478,7 @@ type listMemberBody struct {
 
 func (s *Server) createList(w http.ResponseWriter, r *http.Request) {
 	var body createListBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if body.Name == "" {
@@ -511,8 +505,7 @@ func (s *Server) deleteList(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) updateList(w http.ResponseWriter, r *http.Request) {
 	var body updateListBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	acct, ok := s.writeGuard(w, r, "UpdateList")
@@ -531,8 +524,7 @@ func (s *Server) updateList(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listAddMember(w http.ResponseWriter, r *http.Request) {
 	var body listMemberBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if !validID(body.UserID) {
@@ -591,8 +583,7 @@ type grokChatBody struct {
 
 func (s *Server) grokChat(w http.ResponseWriter, r *http.Request) {
 	var body grokChatBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWriteUpTo(w, r, &body, maxTextBodyBytes) {
 		return
 	}
 	if len(body.Messages) == 0 {
@@ -639,8 +630,7 @@ func (s *Server) sendUserDM(w http.ResponseWriter, r *http.Request) {
 // check, and sends it through send to the id in the path value named param.
 func (s *Server) postDM(w http.ResponseWriter, r *http.Request, param string, send func(*xapi.XClient, string, string) (*xapi.DirectMessage, error)) {
 	var body sendDMBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if body.Text == "" {
@@ -707,8 +697,7 @@ func (s *Server) cancelFollowRequest(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) {
 	var body usernameBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if body.Username == "" {
@@ -731,8 +720,7 @@ func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 	var body updateProfileBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	acct, ok := s.writeGuard(w, r, "UpdateProfile")
@@ -751,8 +739,7 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) updateProfileImage(w http.ResponseWriter, r *http.Request) {
 	var body imageBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWriteUpTo(w, r, &body, maxImageBodyBytes) {
 		return
 	}
 	if body.ImageBase64 == "" {
@@ -775,8 +762,7 @@ func (s *Server) updateProfileImage(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) updateProfileBanner(w http.ResponseWriter, r *http.Request) {
 	var body bannerBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWriteUpTo(w, r, &body, maxImageBodyBytes) {
 		return
 	}
 	if body.BannerBase64 == "" {
@@ -799,8 +785,7 @@ func (s *Server) updateProfileBanner(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	var body passwordBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if body.CurrentPassword == "" || body.NewPassword == "" {
@@ -938,8 +923,7 @@ type altTextBody struct {
 // before any account is used.
 func (s *Server) setAltText(w http.ResponseWriter, r *http.Request) {
 	var body altTextBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if err := xapi.CheckAltText(body.Text); err != nil {
@@ -984,8 +968,7 @@ type draftBody struct {
 // createDraft saves text as a draft on the account and returns the draft id.
 func (s *Server) createDraft(w http.ResponseWriter, r *http.Request) {
 	var body draftBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if strings.TrimSpace(body.Text) == "" {
@@ -1010,8 +993,7 @@ func (s *Server) createDraft(w http.ResponseWriter, r *http.Request) {
 // any account is used, because x.com refuses it with error 170.
 func (s *Server) editDraft(w http.ResponseWriter, r *http.Request) {
 	var body draftBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if strings.TrimSpace(body.Text) == "" {
@@ -1031,8 +1013,7 @@ func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
 // scheduleTweet schedules a tweet for a future unix time.
 func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 	var body scheduleTweetBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if err := checkSchedule(body, time.Now()); err != nil {
@@ -1057,8 +1038,7 @@ func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 // replaces the whole scheduled tweet, so both are required.
 func (s *Server) editScheduled(w http.ResponseWriter, r *http.Request) {
 	var body scheduleTweetBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWrite(w, r, &body) {
 		return
 	}
 	if err := checkSchedule(body, time.Now()); err != nil {
@@ -1098,8 +1078,7 @@ type createNoteBody struct {
 // createNote posts a long-form (note) tweet from a {text, reply_to} body.
 func (s *Server) createNote(w http.ResponseWriter, r *http.Request) {
 	var body createNoteBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if !readWriteUpTo(w, r, &body, maxTextBodyBytes) {
 		return
 	}
 	if body.Text == "" {

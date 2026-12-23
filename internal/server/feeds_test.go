@@ -256,7 +256,7 @@ func TestFeedCreateRefusesBadBodies(t *testing.T) {
 		`{"kind":"search","handle":"12"}`,
 		`{"kind":"user","handle":"12","count":101}`,
 		`{"kind":"user","handle":"12","count":-1}`,
-		`{"kind":"user","handle":"` + strings.Repeat("a", maxReadBodyBytes) + `"}`,
+		`{"kind":"user","handle":"` + strings.Repeat("a", maxBodyBytes) + `"}`,
 	}
 	g := newFeedRig(t)
 	for _, b := range bodies {

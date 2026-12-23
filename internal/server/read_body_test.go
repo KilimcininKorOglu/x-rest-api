@@ -37,14 +37,23 @@ func serveRead(t *testing.T, rec *opRecorder, patterns []string, url, body strin
 	return w, s
 }
 
-// TestDecodeQuery checks the read body rules: an empty body is the zero value,
-// and a body that is not one JSON object of known fields with the right types
-// is an error.
-func TestDecodeQuery(t *testing.T) {
-	var empty keywordBody
-	if err := decodeQuery(strings.NewReader(""), &empty); err != nil || empty.Q != "" {
-		t.Errorf("empty body: %v, %+v; want no error and the zero value", err, empty)
+// TestEmptyBody checks an empty body means no options for a read and is a 400
+// for a write.
+func TestEmptyBody(t *testing.T) {
+	var b keywordBody
+	w := httptest.NewRecorder()
+	if !readQuery(w, bodyReq(http.MethodPost, "/", ""), &b) || b.Q != "" {
+		t.Errorf("read: refused with %s or decoded %+v; want the zero value", w.Body.String(), b)
 	}
+	w = httptest.NewRecorder()
+	if readWrite(w, bodyReq(http.MethodPost, "/", ""), &b) || w.Code != http.StatusBadRequest {
+		t.Errorf("write: status %d, want it refused with 400", w.Code)
+	}
+}
+
+// TestDecodeBody checks a body that is not one JSON object of known fields with
+// the right types is an error.
+func TestDecodeBody(t *testing.T) {
 	for _, body := range []string{
 		`not json`,
 		`{"q":1}`,
@@ -54,7 +63,7 @@ func TestDecodeQuery(t *testing.T) {
 		`[]`,
 	} {
 		var b keywordBody
-		if err := decodeQuery(strings.NewReader(body), &b); err == nil {
+		if err := decodeBody(strings.NewReader(body), &b); err == nil {
 			t.Errorf("%s: no error; want one", body)
 		}
 	}

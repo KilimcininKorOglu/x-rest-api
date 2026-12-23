@@ -1,8 +1,6 @@
 package server
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -16,8 +14,7 @@ import (
 // 403.
 func (s *Server) createCommunityNote(w http.ResponseWriter, r *http.Request) {
 	var body xapi.NoteInput
-	if err := decodeNoteBody(r, &body, func() (string, error) { return body.TweetID, body.Validate() }); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	if !readNoteBody(w, r, &body, func() (string, error) { return body.TweetID, body.Validate() }) {
 		return
 	}
 	s.noteWrite(w, r, "BirdwatchCreateNote", http.StatusCreated, func(c *xapi.XClient) (any, error) {
@@ -28,8 +25,7 @@ func (s *Server) createCommunityNote(w http.ResponseWriter, r *http.Request) {
 // rateCommunityNote rates the Community Note {noteId}.
 func (s *Server) rateCommunityNote(w http.ResponseWriter, r *http.Request) {
 	var body xapi.RatingInput
-	if err := decodeNoteBody(r, &body, func() (string, error) { return body.TweetID, body.Validate() }); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	if !readNoteBody(w, r, &body, func() (string, error) { return body.TweetID, body.Validate() }) {
 		return
 	}
 	id := chi.URLParam(r, "noteId")
@@ -55,18 +51,18 @@ func (s *Server) deleteCommunityNoteRating(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// decodeNoteBody decodes a note write body into out, then checks it through
+// readNoteBody decodes a note write body into out, then checks it through
 // check, which reads the decoded body and returns its tweet id and the result
-// of its Validate.
-func decodeNoteBody(r *http.Request, out any, check func() (string, error)) error {
-	if err := json.NewDecoder(r.Body).Decode(out); err != nil {
-		return errors.New("invalid JSON body")
+// of its Validate. It answers 400 when either fails.
+func readNoteBody(w http.ResponseWriter, r *http.Request, out any, check func() (string, error)) bool {
+	if !readWrite(w, r, out) {
+		return false
 	}
 	tweetID, err := check()
 	if !validID(tweetID) {
-		return fmt.Errorf("tweet_id must be a numeric id; %q is not one", tweetID)
+		err = fmt.Errorf("tweet_id must be a numeric id; %q is not one", tweetID)
 	}
-	return err
+	return !refuse(w, err)
 }
 
 // noteWrite runs one Community Notes write as the pinned account and writes its

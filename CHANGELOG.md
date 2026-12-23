@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Breaking:** an API key bound to an account can use only that account. A request that names another one in `X-Account` gets 403; before, it ran as the named account. Deleting an account now disables the keys bound to it, which before lost their binding and stayed enabled. Check **API keys** for a key that shows no bound account and should have one
+- **Breaking:** a write refuses a JSON body with an unknown field or with anything after the JSON value, as the reads already do. Before, a misspelled `reply_to` was ignored and the reply went out as a tweet of its own
+- Every write body has a size limit: 64 KiB, 1 MiB for `POST /v1/tweets/long` and `POST /v1/grok/chat`, and 8 MiB for `PUT /v1/me/profile/image` and `PUT /v1/me/profile/banner`. A larger body is 400
 
 ### Security
 - The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected

@@ -74,7 +74,8 @@ Every `/v1` route needs the Bearer key. `/health`, `/openapi.json`, `/docs` and 
 
 ### Request rules
 
-- **No query string.** A `/v1` or `/feeds` request whose URL carries a query string, a bare `?` included, gets 400 `query strings are not accepted`. Inputs go in the path, in headers, or in a JSON body of at most 64 KiB.
+- **No query string.** A `/v1` or `/feeds` request whose URL carries a query string, a bare `?` included, gets 400 `query strings are not accepted`. Inputs go in the path, in headers, or in a JSON body.
+- **A JSON body is at most 64 KiB.** `POST /v1/tweets/long` and `POST /v1/grok/chat` take 1 MiB, and `PUT /v1/me/profile/image` and `PUT /v1/me/profile/banner` take 8 MiB, an image file of about 6 MB. A larger body, an unknown field or anything after the JSON value is 400, and nothing is sent to x.com.
 - **Paging travels in headers.** `X-Count` sets how many items a list read returns: 1 to 200, default 40, unless the API reference gives the route another range. A value that is not a whole number in that range is 400, and the message names the largest value. Each page asks x.com for 100 items and comes back whole, so a reply can hold more items than `X-Count` (up to about 100 at a lower value). The next cursor comes back in the `X-Next-Cursor` header and, in JSON, in `next_cursor`; send it in `X-Cursor` to read the next page.
 - **`Accept` picks the reply form.** A form the route does not offer gets 406; the API reference lists the forms of each route.
 

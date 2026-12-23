@@ -6150,7 +6150,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Chat with Grok (account-scoped)",
+        "summary": "Chat with Grok (account-scoped). The body is at most 1 MiB",
         "tags": [
           "Grok"
         ]
@@ -9739,7 +9739,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Set your banner from base64",
+        "summary": "Set your banner from base64. The body is at most 8 MiB, an image file of about 6 MB",
         "tags": [
           "Me"
         ]
@@ -9803,7 +9803,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Set your avatar from base64",
+        "summary": "Set your avatar from base64. The body is at most 8 MiB, an image file of about 6 MB",
         "tags": [
           "Me"
         ]
@@ -11756,7 +11756,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Post a long-form (note) tweet or reply (requires X Premium)",
+        "summary": "Post a long-form (note) tweet or reply (requires X Premium). The body is at most 1 MiB",
         "tags": [
           "Tweets"
         ]
