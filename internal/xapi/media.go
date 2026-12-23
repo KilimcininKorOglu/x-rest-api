@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/url"
 	"strconv"
@@ -23,18 +24,19 @@ const mediaUploadURL = "https://upload.x.com/i/media/upload.json"
 // mediaChunkSize is the per-APPEND chunk size (x.com caps a chunk at 5 MB).
 const mediaChunkSize = 4 << 20
 
-// UploadMedia uploads media bytes and returns the media_id_string to attach to a
-// tweet. It runs INIT, chunked APPEND, FINALIZE, then waits for processing when
-// the media needs it (video/gif).
-func (c *XClient) UploadMedia(data []byte, mediaType string) (string, error) {
-	if len(data) == 0 {
+// UploadMedia uploads the size bytes of media and returns the media_id_string
+// to attach to a tweet. It runs INIT, chunked APPEND, FINALIZE, then waits for
+// processing when the media needs it (video/gif). It holds one chunk in memory
+// at a time.
+func (c *XClient) UploadMedia(media io.Reader, size int64, mediaType string) (string, error) {
+	if size == 0 {
 		return "", fmt.Errorf("UploadMedia: empty media")
 	}
-	mediaID, err := c.mediaInit(len(data), mediaType)
+	mediaID, err := c.mediaInit(size, mediaType)
 	if err != nil {
 		return "", err
 	}
-	if err := c.mediaAppend(mediaID, data); err != nil {
+	if err := c.mediaAppend(mediaID, media, size); err != nil {
 		return "", err
 	}
 	info, err := c.mediaFinalize(mediaID)
@@ -59,11 +61,11 @@ func mediaIDFrom(out map[string]any) (string, error) {
 }
 
 // mediaInit starts a chunked upload and returns the media_id_string.
-func (c *XClient) mediaInit(size int, mediaType string) (string, error) {
+func (c *XClient) mediaInit(size int64, mediaType string) (string, error) {
 	form := url.Values{
 		"command":     {"INIT"},
 		"media_type":  {mediaType},
-		"total_bytes": {strconv.Itoa(size)},
+		"total_bytes": {strconv.FormatInt(size, 10)},
 	}
 	if cat := mediaCategory(mediaType); cat != "" {
 		form.Set("media_category", cat)
@@ -89,16 +91,22 @@ func mediaCategory(mimeType string) string {
 	return ""
 }
 
-// mediaAppend uploads the media in chunks as multipart requests.
-func (c *XClient) mediaAppend(mediaID string, data []byte) error {
-	for i, off := 0, 0; off < len(data); i, off = i+1, off+mediaChunkSize {
-		end := min(off+mediaChunkSize, len(data))
+// mediaAppend uploads the size bytes of media in chunks as multipart requests.
+// A media that ends early is an error, because INIT named its size.
+func (c *XClient) mediaAppend(mediaID string, media io.Reader, size int64) error {
+	chunk := make([]byte, min(size, mediaChunkSize))
+	for i := 0; size > 0; i++ {
+		chunk = chunk[:min(size, mediaChunkSize)]
+		if _, err := io.ReadFull(media, chunk); err != nil {
+			return fmt.Errorf("MediaAppend: read media: %w", err)
+		}
 		fields := map[string]string{
 			"command": "APPEND", "media_id": mediaID, "segment_index": strconv.Itoa(i),
 		}
-		if _, err := c.mediaMultipart("MediaAppend", fields, data[off:end]); err != nil {
+		if _, err := c.mediaMultipart("MediaAppend", fields, chunk); err != nil {
 			return err
 		}
+		size -= int64(len(chunk))
 	}
 	return nil
 }

@@ -32,6 +32,7 @@ type Server struct {
 	refreshedAt atomic.Int64 // UnixNano of the last successful automatic refresh; 0 before one
 	feedCache   *feedCache
 	accessLog   io.Writer // where the request access log goes; stdout
+	mediaLimit  int64     // largest file POST /v1/media takes, in bytes
 }
 
 // queryIDRefreshGap is the least time between automatic queryId refreshes. An op
@@ -41,7 +42,7 @@ const queryIDRefreshGap = 15 * time.Minute
 
 // NewServer builds the REST API server.
 func NewServer(st *store.Store, sess *xapi.Session) *Server {
-	return &Server{store: st, sess: sess, pool: NewPool(st), feedCache: newFeedCache(), accessLog: os.Stdout}
+	return &Server{store: st, sess: sess, pool: NewPool(st), feedCache: newFeedCache(), accessLog: os.Stdout, mediaLimit: maxMediaBytes}
 }
 
 // SetRefresh wires the queryId refresh callback, triggered when x.com reports the
@@ -336,7 +337,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/me/articles/drafts", "Your own draft long-form Articles (account-scoped)", []xapi.Article{}, nil).raw().paged(listCount), s.myArticles("Draft")),
 		with(route("POST", "/v1/me/analytics", "Account analytics by metric (account-scoped); the body is optional", map[string]any{}, nil).filtered(analyticsBody{}).optional().raw(), s.analytics),
 
-		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia),
+		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file', at most 512 MiB); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia),
 		writeRoute(route("POST", "/v1/media/{mediaId}/alt-text", "Set the alt text of media the account uploaded, before a tweet attaches it: after that x.com answers 200 but the tweet keeps its alt text. text is at most 1000 UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2) and must not be blank", map[string]any{}, nil), altTextBody{}, 200, numericID("mediaId", s.setAltText)),
 		writeRoute(route("POST", "/v1/tweets", "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork. poll attaches a text poll: 2 to 4 non-blank choices of at most 25 characters and duration_minutes from 5 to 10080 (default 1440); a poll needs text and cannot go with media_ids or quote_of, and the reply's card holds the poll. community_id posts the tweet in a community the account belongs to (403 when it does not, 404 for a community x.com does not know) and cannot go with reply_settings; broadcast, which needs community_id, also shows it to the account's followers", xapi.Tweet{}, nil), createTweetBody{}, 201, s.createTweet),
 		writeRoute(route("POST", "/v1/tweets/long", "Post a long-form (note) tweet or reply (requires X Premium). The body is at most 1 MiB", xapi.Tweet{}, nil), createNoteBody{}, 201, s.createNote),

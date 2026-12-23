@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -16,6 +18,10 @@ import (
 
 // maxMediaBytes caps an uploaded media file (x.com's own video limit is ~512 MB).
 const maxMediaBytes = 512 << 20
+
+// maxFormOverhead is the room an upload form has beside its file: the part
+// headers and the alt_text field.
+const maxFormOverhead = 1 << 20
 
 // mediaReadTimeout is how long an authorised upload may take to arrive: the
 // largest file in this time needs about 300 KB/s.
@@ -832,15 +838,31 @@ type scheduleTweetBody struct {
 	ExecuteAt int64  `json:"execute_at"` // unix seconds; when the tweet should post
 }
 
-// readUpload reads an uploaded file up to maxMediaBytes and closes it. A failed
-// close is returned with any read error, so no part of the upload is lost.
-func readUpload(file io.ReadCloser) ([]byte, error) {
-	data, readErr := io.ReadAll(io.LimitReader(file, maxMediaBytes))
-	closeErr := file.Close()
-	if err := errors.Join(readErr, closeErr); err != nil {
-		return nil, err
+// openUpload opens the "file" field of an upload form. It stops reading a form
+// that cannot hold a file within the limit, because net/http writes what it
+// reads to the server's disk. The caller closes the file.
+func (s *Server) openUpload(w http.ResponseWriter, r *http.Request) (multipart.File, *multipart.FileHeader, error) {
+	tooLarge := fmt.Errorf("the file is larger than %d MiB", s.mediaLimit>>20)
+	r.Body = http.MaxBytesReader(w, r.Body, s.mediaLimit+maxFormOverhead)
+	file, hdr, err := r.FormFile("file")
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		return nil, nil, tooLarge
 	}
-	return data, nil
+	if err != nil {
+		return nil, nil, errors.New("missing multipart file field 'file'")
+	}
+	if hdr.Size > s.mediaLimit {
+		return nil, nil, errors.Join(tooLarge, file.Close())
+	}
+	return file, hdr, nil
+}
+
+// closeUpload closes an uploaded file. By then the reply is written and x.com
+// has the media, so a failure is only logged.
+func closeUpload(file io.Closer) {
+	if err := file.Close(); err != nil {
+		log.Printf("server: close an uploaded file: %v", err)
+	}
 }
 
 // uploadMedia uploads a media file (multipart form field "file") and returns its
@@ -855,16 +877,11 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "cannot extend the upload time: "+err.Error())
 		return
 	}
-	file, hdr, err := r.FormFile("file")
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "missing multipart file field 'file'")
+	file, hdr, err := s.openUpload(w, r)
+	if refuse(w, err) {
 		return
 	}
-	data, err := readUpload(file)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "cannot read uploaded file")
-		return
-	}
+	defer closeUpload(file)
 	alt, err := uploadAltText(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -875,7 +892,7 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		mediaType = "application/octet-stream"
 	}
 	cli := s.clientFor(acct)
-	id, err := cli.UploadMedia(data, mediaType)
+	id, err := cli.UploadMedia(file, hdr.Size, mediaType)
 	s.pool.Observe(acct.ID, "MediaUpload", cli.RateLimit())
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "MediaUpload", err)

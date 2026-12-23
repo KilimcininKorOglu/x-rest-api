@@ -10403,7 +10403,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Upload media (multipart field 'file'); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text",
+        "summary": "Upload media (multipart field 'file', at most 512 MiB); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text",
         "tags": [
           "Media"
         ]

@@ -19,7 +19,7 @@ func TestLiveMediaAltText(t *testing.T) {
 	if err := c.SetAltText("1", "x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("SetAltText(unknown media): %v, want ErrNotFound", err)
 	}
-	id, err := c.UploadMedia(makePNG(t), "image/png")
+	id, err := uploadPNG(t, c)
 	if err != nil {
 		t.Fatalf("UploadMedia: %v", err)
 	}

@@ -17,7 +17,7 @@ func TestLiveMediaTags(t *testing.T) {
 	acct := loadLiveAccount(t)
 	c := NewClientFor(newLiveSession(t, acct), acct)
 	meID, otherID := liveTagIDs(t, c)
-	id, err := c.UploadMedia(makePNG(t), "image/png")
+	id, err := uploadPNG(t, c)
 	if err != nil {
 		t.Fatalf("UploadMedia: %v", err)
 	}

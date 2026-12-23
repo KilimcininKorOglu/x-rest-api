@@ -39,7 +39,7 @@ func TestLiveMedia(t *testing.T) {
 	acct := loadLiveAccount(t)
 	c := NewClientFor(newLiveSession(t, acct), acct)
 
-	mediaID, err := c.UploadMedia(makePNG(t), "image/png")
+	mediaID, err := uploadPNG(t, c)
 	if err != nil {
 		t.Fatalf("UploadMedia: %v", err)
 	}
@@ -94,6 +94,13 @@ func TestLiveQueryIDRefresh(t *testing.T) {
 			t.Logf("  %-16s MISSING", op)
 		}
 	}
+}
+
+// uploadPNG uploads the PNG of makePNG and returns its media id.
+func uploadPNG(t *testing.T, c *XClient) (string, error) {
+	t.Helper()
+	img := makePNG(t)
+	return c.UploadMedia(bytes.NewReader(img), int64(len(img)), "image/png")
 }
 
 // makePNG returns a small solid-color PNG for the media upload test.
