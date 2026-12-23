@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -37,6 +38,7 @@ type Handler struct {
 	// exists, because the handle is the label a new account is stored under. It
 	// goes through the proxy the account is added with.
 	verify func(authToken, ct0, proxy string) (string, error)
+	setup  setupCode
 }
 
 // New builds the admin handler. refresh triggers a live queryId refresh, probe
@@ -159,7 +161,22 @@ func (h *Handler) setupForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}
+	// The admin may have been removed while the server runs, after the code of
+	// its start was used.
+	h.setup.announce()
 	h.render(w, r, "setup", map[string]any{"Title": "Setup", "Nav": false})
+}
+
+// AnnounceSetup writes the setup code to the log when no admin exists yet.
+func (h *Handler) AnnounceSetup() error {
+	n, err := h.st.CountAdmins()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		h.setup.announce()
+	}
+	return nil
 }
 
 func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
@@ -172,6 +189,11 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if n > 0 {
 		http.Error(w, "admin already exists", http.StatusForbidden)
+		return
+	}
+	if !h.setup.matches(strings.TrimSpace(r.FormValue("setup_code"))) {
+		setFlash(w, r, "err", "wrong setup code: copy it from the server log")
+		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
 	user := r.FormValue("username")
@@ -195,6 +217,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	h.setup.spend()
 	h.startSession(w, r, id)
 	http.Redirect(w, r, "/admin", http.StatusFound)
 }

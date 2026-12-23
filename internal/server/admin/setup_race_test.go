@@ -2,41 +2,36 @@ package admin
 
 import (
 	"fmt"
-	"net/http"
-	"net/url"
 	"sync"
 	"testing"
 )
 
 // TestConcurrentSetupCreatesOneAdmin checks setup requests that arrive together
-// create one admin: a second one would be an account the operator does not
-// know of, with full access to the panel.
+// with the right code create one admin and sign one caller in: a second admin
+// would be an account the operator does not know of, with full access to the
+// panel.
 func TestConcurrentSetupCreatesOneAdmin(t *testing.T) {
 	const requests = 8
 	st := openStore(t)
 	h := New(st, nil, nil, nil)
-	codes := make([]int, requests)
+	code, _ := openSetup(t, h)
+	signedIn := make([]bool, requests)
 	var wg sync.WaitGroup
 	for i := range requests {
 		wg.Go(func() {
-			form := url.Values{"username": {fmt.Sprintf("admin%d", i)}, "password": {"pw"}, "password2": {"pw"}, "csrf": {preToken}}
-			codes[i] = post(h, "/setup", form, &http.Cookie{Name: csrfCookie, Value: preToken}).Code
+			signedIn[i] = signsIn(submitSetup(h, fmt.Sprintf("admin%d", i), code))
 		})
 	}
 	wg.Wait()
 
-	n, err := st.CountAdmins()
-	if err != nil {
-		t.Fatalf("CountAdmins: %v", err)
+	wantAdmins(t, st, 1)
+	n := 0
+	for _, in := range signedIn {
+		if in {
+			n++
+		}
 	}
 	if n != 1 {
-		t.Errorf("admins = %d, want 1", n)
-	}
-	got := map[int]int{}
-	for _, c := range codes {
-		got[c]++
-	}
-	if got[http.StatusFound] != 1 || got[http.StatusForbidden] != requests-1 {
-		t.Errorf("answers by status %v, want one 302 and the rest 403", got)
+		t.Errorf("%d callers signed in, want 1", n)
 	}
 }

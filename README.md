@@ -44,7 +44,7 @@ PORT=8430 ./bin/x-rest-api
 
 Then open `http://localhost:8430/admin`:
 
-1. The first visit shows a setup wizard. Create the admin account.
+1. The first visit shows a setup wizard. Enter the setup code from the server log (`docker compose logs api` with Docker) and create the admin account. The code proves that you run the server.
 2. Add one or more x.com accounts by their `auth_token` and `ct0` cookies (DevTools -> Application -> Cookies -> x.com). x.com refuses a user name and password sign-in from the server, so accounts are added by their cookies.
 3. Create an API key, optionally with write permission and a bound account.
 4. Call the API with `Authorization: Bearer <key>`.

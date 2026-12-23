@@ -150,9 +150,9 @@ func TestCSRFRefusesSetupWithoutMatchingToken(t *testing.T) {
 func TestCSRFAcceptsSetupWithMatchingPreToken(t *testing.T) {
 	st := openStore(t)
 	h := New(st, nil, nil, nil)
-	form := url.Values{"username": {"example_admin"}, "password": {"pw"}, "password2": {"pw"}, "csrf": {preToken}}
+	code, _ := openSetup(t, h)
 
-	rec := post(h, "/setup", form, &http.Cookie{Name: csrfCookie, Value: preToken})
+	rec := submitSetup(h, "example_admin", code)
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusFound)

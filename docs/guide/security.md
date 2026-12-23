@@ -12,6 +12,10 @@ The admin panel and the API share one port, and the server terminates no TLS. Th
 
 The server sends no CORS headers, so a web page on another origin cannot call it from a browser.
 
+## First-run setup
+
+A server without an admin shows its setup page to everyone who can reach it. The page therefore asks for a setup code. The server writes the code to its log at startup, and only someone who can read that log can create the admin. The code works for one setup, and a restart creates a new one. A server that already has an admin writes no code.
+
 ## Admin panel sessions
 
 - Signing in sets the `admin_session` cookie for 12 hours. It is `HttpOnly` and `SameSite=Lax`, and it is `Secure` when the request arrives over TLS or through a proxy that sends `X-Forwarded-Proto: https`.

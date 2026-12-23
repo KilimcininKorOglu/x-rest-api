@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Breaking:** an API key bound to an account can use only that account. A request that names another one in `X-Account` gets 403; before, it ran as the named account. Deleting an account now disables the keys bound to it, which before lost their binding and stayed enabled. Check **API keys** for a key that shows no bound account and should have one
 
+### Security
+- The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected
+
 ## [2.5.0] - 2026-12-13
 
 ### Added

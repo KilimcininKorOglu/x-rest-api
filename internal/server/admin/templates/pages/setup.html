@@ -5,7 +5,8 @@
   <p class="hint">No admin exists yet. This account signs in to the panel; it is not an x.com account.</p>
   <form method="post" action="/admin/setup" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <div class="field"><label for="username">Username</label><input id="username" type="text" name="username" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="setup-code">Setup code</label><input id="setup-code" type="text" name="setup_code" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus><p class="hint">The server wrote it to its log. With Docker, run <code>docker compose logs api</code>.</p></div>
+    <div class="field"><label for="username">Username</label><input id="username" type="text" name="username" autocomplete="username" required></div>
     <div class="field"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="new-password" required></div>
     <div class="field"><label for="password2">Confirm password</label><input id="password2" type="password" name="password2" autocomplete="new-password" required></div>
     <div class="actions-row"><button type="submit">Create admin</button></div>

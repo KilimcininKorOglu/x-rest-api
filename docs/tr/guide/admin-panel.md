@@ -1,6 +1,6 @@
 # Yönetim paneli
 
-Yönetim paneli `/admin` adresindedir ve API ile aynı portta çalışır. İlk ziyarette bir kurulum sayfası açılır ve admin hesabını oluşturur. Sonraki her ziyarette bu hesabın kullanıcı adı ve şifresi sorulur. Panel arayüzü İngilizcedir. Bu sayfa paneldeki adları aynen kullanır.
+Yönetim paneli `/admin` adresindedir ve API ile aynı portta çalışır. İlk ziyarette bir kurulum sayfası açılır ve admin hesabını oluşturur. Sayfa, sunucu logundaki kurulum kodunu ister. Ayrıntılar için [Güvenlik](./security#ilk-kurulum) sayfasına bakın. Sonraki her ziyarette bu hesabın kullanıcı adı ve şifresi sorulur. Panel arayüzü İngilizcedir. Bu sayfa paneldeki adları aynen kullanır.
 
 Geniş ekranda sayfalar soldaki menüde listelenir. Telefonda sayfalar üstteki **Menu** düğmesinin altındadır. Tablolar da telefonda her satır için bir karta dönüşür.
 

@@ -1,6 +1,6 @@
 # Admin panel
 
-The admin panel is at `/admin`, on the same port as the API. The first visit shows a setup page that creates the admin account. Every later visit asks for its username and password.
+The admin panel is at `/admin`, on the same port as the API. The first visit shows a setup page that creates the admin account. It asks for the setup code from the server log, see [Security](./security#first-run-setup). Every later visit asks for its username and password.
 
 On a wide screen the pages are listed in a rail on the left. On a phone they are under the **Menu** button at the top, and tables turn into one card per row.
 

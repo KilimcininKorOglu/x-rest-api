@@ -61,6 +61,9 @@ func run() (err error) {
 	// The admin panel is built after the server, because its account test runs
 	// through the server's session and rotation pool.
 	adminH := admin.New(st, refresh, srv.ProbeAccount, srv.VerifyCookies)
+	if err := adminH.AnnounceSetup(); err != nil {
+		return err
+	}
 	handler, err := srv.Routes(adminH.Router())
 	if err != nil {
 		return err

@@ -29,7 +29,7 @@ PORT=8430 ./bin/x-rest-api
 
 ## İlk adımlar
 
-1. `http://localhost:8430/admin` adresini açın. İlk ziyarette bir kurulum sihirbazı açılır ve admin hesabını oluşturur.
+1. `http://localhost:8430/admin` adresini açın. İlk ziyarette bir kurulum sihirbazı açılır ve admin hesabını oluşturur. Sihirbaz, sunucunun açılışta loguna yazdığı kurulum kodunu ister. Docker kullanıyorsanız kodu `docker compose logs api` ile okuyun.
 2. Bir veya daha fazla x.com hesabı ekleyin. `auth_token` ve `ct0` cookie'lerini tarayıcınızın geliştirici araçlarından kopyalayın (Application, Cookies, `x.com`).
 3. Bir API key oluşturun. Gerekirse key'e yazma izni verin veya key'i bir hesaba bağlayın. Ayrıntılar için [Kimlik doğrulama](./authentication) sayfasına bakın.
 4. API'yi çağırın:

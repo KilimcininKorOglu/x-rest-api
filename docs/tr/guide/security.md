@@ -12,6 +12,10 @@ Yönetim paneli ve API aynı portu kullanır ve sunucu TLS sonlandırmaz. Docker
 
 Sunucu CORS header'ı göndermez. Bu yüzden başka bir origin'deki web sayfası sunucuyu tarayıcıdan çağıramaz.
 
+## İlk kurulum
+
+Admin hesabı olmayan bir sunucu, kurulum sayfasını ona erişebilen herkese gösterir. Bu yüzden sayfa bir kurulum kodu ister. Sunucu kodu açılışta loguna yazar. Admin hesabını yalnızca bu logu okuyabilen kişi oluşturabilir. Kod tek bir kurulum için geçerlidir ve sunucu yeniden başlayınca yeni bir kod üretilir. Admin hesabı olan sunucu loga kod yazmaz.
+
 ## Yönetim paneli oturumları
 
 - Oturum açınca `admin_session` cookie'si 12 saatliğine ayarlanır. Cookie `HttpOnly` ve `SameSite=Lax` flag'lerini taşır. İstek TLS üzerinden veya `X-Forwarded-Proto: https` gönderen bir proxy üzerinden gelirse cookie `Secure` olur.
