@@ -238,7 +238,7 @@ func (h *Handler) accountTest(w http.ResponseWriter, r *http.Request) {
 	case err != nil && disabled:
 		flashFail(w, r, fmt.Errorf("account disabled: %w", err))
 	case err != nil:
-		flashFail(w, r, fmt.Errorf("test failed (account left enabled): %w", err))
+		flashFail(w, r, fmt.Errorf("test failed, the account was not changed: %w", err))
 	default:
 		setFlash(w, r, "ok", h.syncLabel(r, id, handle))
 	}
