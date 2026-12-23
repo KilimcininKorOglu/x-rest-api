@@ -153,6 +153,30 @@ func TestPasswordRoutesNeedASession(t *testing.T) {
 	}
 }
 
+// TestSetupRefusesTooLongPassword checks a first password over bcrypt's 72 bytes
+// sends the operator back to the form with the reason, creates no admin and
+// leaves the setup code usable.
+func TestSetupRefusesTooLongPassword(t *testing.T) {
+	st := openStore(t)
+	h := New(st, nil, nil, nil)
+	code, _ := openSetup(t, h)
+	long := strings.Repeat("a", 73)
+	form := url.Values{"setup_code": {code}, "username": {"example_admin"}, "password": {long}, "password2": {long}, "csrf": {preToken}}
+
+	rec := post(h, "/setup", form, &http.Cookie{Name: csrfCookie, Value: preToken})
+
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/admin/setup" {
+		t.Fatalf("status %d, body %q; want a redirect to the form", rec.Code, rec.Body.String())
+	}
+	if msg := flashOf(t, rec); !strings.Contains(msg, "72 bytes") {
+		t.Errorf("flash %q does not name the limit", msg)
+	}
+	wantAdmins(t, st, 0)
+	if !signsIn(submitSetup(h, "example_admin", code)) {
+		t.Error("the setup code no longer works")
+	}
+}
+
 // TestResetAdminReopensSetup checks a reset on the database of a running server
 // ends the sessions, and that the server then logs a setup code that creates a
 // new admin.

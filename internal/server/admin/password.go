@@ -52,11 +52,11 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 func newPasswordHash(r *http.Request) (string, error) {
 	pass := r.FormValue("password")
 	if pass == "" || pass != r.FormValue("password2") {
-		return "", errors.New("type the same new password in both fields")
+		return "", errors.New("type the same password in both fields")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.DefaultCost)
 	if errors.Is(err, bcrypt.ErrPasswordTooLong) {
-		return "", errors.New("the new password is too long, use at most 72 bytes")
+		return "", errors.New("the password is too long, use at most 72 bytes")
 	}
 	return string(hash), err
 }

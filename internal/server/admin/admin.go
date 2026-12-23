@@ -199,18 +199,18 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := r.FormValue("username")
-	pass := r.FormValue("password")
-	if user == "" || pass == "" || pass != r.FormValue("password2") {
-		setFlash(w, r, "err", "check the username and matching passwords")
+	if user == "" {
+		setFlash(w, r, "err", "enter a username")
 		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.DefaultCost)
+	hash, err := newPasswordHash(r)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		setFlash(w, r, "err", err.Error())
+		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
-	id, err := h.st.CreateAdmin(user, string(hash))
+	id, err := h.st.CreateAdmin(user, hash)
 	if errors.Is(err, store.ErrAdminExists) {
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
@@ -220,7 +220,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.setup.spend()
-	h.startSession(w, r, store.AdminUser{ID: id, PasswordHash: string(hash)}, "/admin")
+	h.startSession(w, r, store.AdminUser{ID: id, PasswordHash: hash}, "/admin")
 }
 
 // ---- login / logout --------------------------------------------------------- //
