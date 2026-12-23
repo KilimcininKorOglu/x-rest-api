@@ -46,9 +46,7 @@ func TestSignInStartsASession(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.Router().ServeHTTP(rec, req)
 
-		if rec.Header().Get("Location") != "/admin" {
-			t.Errorf("%s: status %d Location %q, want 302 to /admin", proto, rec.Code, rec.Header().Get("Location"))
-		}
+		wantRedirect(t, rec, "/admin")
 		c := sessionCookieOf(t, rec)
 		wantSafeCookie(t, c, proto == "https")
 		if id, ok := st.SessionAdminID(c.Value); !ok || id != admin.ID {
@@ -57,6 +55,14 @@ func TestSignInStartsASession(t *testing.T) {
 		if page := get(h, "/accounts", c, nil); page.Code != http.StatusOK {
 			t.Errorf("%s: the new session gets %d on a panel page, want 200", proto, page.Code)
 		}
+	}
+}
+
+// wantRedirect checks rec sends the browser to path with a 302.
+func wantRedirect(t *testing.T, rec *httptest.ResponseRecorder, path string) {
+	t.Helper()
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != path {
+		t.Errorf("status %d Location %q, want 302 to %s", rec.Code, rec.Header().Get("Location"), path)
 	}
 }
 
