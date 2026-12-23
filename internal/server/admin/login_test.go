@@ -2,6 +2,7 @@ package admin
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
 	"testing"
@@ -25,6 +26,59 @@ func comparedCosts(t *testing.T) *[]int {
 	}
 	t.Cleanup(func() { comparePassword = compare })
 	return &costs
+}
+
+// TestSignInStartsASession checks the right password opens the panel with a
+// session of that admin. The cookie follows the OWASP Session Management Cheat
+// Sheet: no script reads it, no other site sends it with a POST, and a browser
+// that came over HTTPS never sends it in the clear.
+func TestSignInStartsASession(t *testing.T) {
+	st := openStore(t)
+	h := passwordStore(t, st)
+	admin, err := st.GetAdminByUsername("example_admin")
+	if err != nil {
+		t.Fatalf("GetAdminByUsername: %v", err)
+	}
+	for _, proto := range []string{"http", "https"} {
+		req := postForm("/login", url.Values{"username": {"example_admin"}, "password": {oldPassword}, "csrf": {preToken}})
+		req.AddCookie(&http.Cookie{Name: csrfCookie, Value: preToken})
+		req.Header.Set("X-Forwarded-Proto", proto)
+		rec := httptest.NewRecorder()
+		h.Router().ServeHTTP(rec, req)
+
+		if rec.Header().Get("Location") != "/admin" {
+			t.Errorf("%s: status %d Location %q, want 302 to /admin", proto, rec.Code, rec.Header().Get("Location"))
+		}
+		c := sessionCookieOf(t, rec)
+		wantSafeCookie(t, c, proto == "https")
+		if id, ok := st.SessionAdminID(c.Value); !ok || id != admin.ID {
+			t.Errorf("%s: session belongs to admin %d (valid %v), want %d", proto, id, ok, admin.ID)
+		}
+		if page := get(h, "/accounts", c, nil); page.Code != http.StatusOK {
+			t.Errorf("%s: the new session gets %d on a panel page, want 200", proto, page.Code)
+		}
+	}
+}
+
+// wantSafeCookie checks the attributes that protect a session cookie.
+func wantSafeCookie(t *testing.T, c *http.Cookie, secure bool) {
+	t.Helper()
+	if !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.Secure != secure {
+		t.Errorf("cookie HttpOnly=%v SameSite=%v Secure=%v; want HttpOnly, Lax and Secure=%v",
+			c.HttpOnly, c.SameSite, c.Secure, secure)
+	}
+}
+
+// sessionCookieOf returns the session cookie a reply sets.
+func sessionCookieOf(t *testing.T, rec *httptest.ResponseRecorder) *http.Cookie {
+	t.Helper()
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == sessionCookie && c.Value != "" {
+			return c
+		}
+	}
+	t.Fatalf("status %d starts no session; body: %s", rec.Code, rec.Body.String())
+	return nil
 }
 
 // TestUnknownUsernameCostsTheSameWork checks a sign-in with an unknown username

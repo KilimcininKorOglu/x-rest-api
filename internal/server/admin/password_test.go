@@ -57,13 +57,7 @@ func wantSession(t *testing.T, st *store.Store, name, id string, want bool) {
 // newSession returns the id of the session a reply starts.
 func newSession(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
-	for _, c := range rec.Result().Cookies() {
-		if c.Name == sessionCookie && c.Value != "" {
-			return c.Value
-		}
-	}
-	t.Fatalf("status %d starts no session; body: %s", rec.Code, rec.Body.String())
-	return ""
+	return sessionCookieOf(t, rec).Value
 }
 
 // TestPasswordChangeEndsEveryOldSession checks the old password and both old
