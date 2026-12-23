@@ -22,6 +22,14 @@ type Param struct {
 	Type     string // "string" (default), "integer", or "boolean"
 }
 
+// FormField is one field of a multipart form: a text, or the bytes of a file.
+type FormField struct {
+	Name     string
+	Desc     string
+	Required bool
+	File     bool
+}
+
 // Route is one operation's metadata. Response and RequestBody hold a sample value
 // of the real type; only its reflect.Type is used, never the value.
 type Route struct {
@@ -34,10 +42,13 @@ type Route struct {
 	// OptionalBody marks a RequestBody whose fields are all optional, so the
 	// operation also takes no body.
 	OptionalBody bool
-	Response     any // success payload placed under "data"; nil for an empty object
-	Status       int // success status, default 200
-	Secured      bool
-	Accountless  bool // the route reads with no x.com account, so X-Account is not documented
+	// Form lists the fields of a multipart/form-data body, which the operation
+	// takes instead of a RequestBody.
+	Form        []FormField
+	Response    any // success payload placed under "data"; nil for an empty object
+	Status      int // success status, default 200
+	Secured     bool
+	Accountless bool // the route reads with no x.com account, so X-Account is not documented
 	// Produces lists the media types the success response comes in, the first
 	// being the default; empty means application/json only.
 	Produces []string
@@ -102,10 +113,32 @@ func operation(reg *registry, rt Route) map[string]any {
 			"content":  jsonContent(reg.schemaFor(reflect.TypeOf(rt.RequestBody))),
 		}
 	}
+	if len(rt.Form) > 0 {
+		op["requestBody"] = map[string]any{
+			"required": true,
+			"content":  map[string]any{"multipart/form-data": map[string]any{"schema": formSchema(rt.Form)}},
+		}
+	}
 	if rt.Secured {
 		op["security"] = []any{map[string]any{"bearerAuth": []any{}}}
 	}
 	return op
+}
+
+// formSchema is the object schema of a multipart form.
+func formSchema(fields []FormField) map[string]any {
+	props, required := map[string]any{}, []string{}
+	for _, f := range fields {
+		schema := map[string]any{"type": "string", "description": f.Desc}
+		if f.File {
+			schema["format"] = "binary"
+		}
+		if f.Required {
+			required = append(required, f.Name)
+		}
+		props[f.Name] = schema
+	}
+	return map[string]any{"type": "object", "properties": props, "required": required}
 }
 
 // parameters merges auto-derived path params, the optional X-Account header

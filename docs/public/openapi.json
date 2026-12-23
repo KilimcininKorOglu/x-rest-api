@@ -11290,6 +11290,30 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "alt_text": {
+                    "description": "Alt text of the media: at most 1000 UTF-16 code units, not blank.",
+                    "type": "string"
+                  },
+                  "file": {
+                    "description": "The media file, at most 512 MiB. The Content-Type of its part is the media type x.com gets.",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
