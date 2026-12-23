@@ -125,20 +125,20 @@ func (c *XClient) LatestTweet(handleOrID string) (*Tweet, error) {
 	return &tweets[0], nil
 }
 
-// LatestTweets returns the most recent tweet of each user (handle or numeric id),
-// one UserTweets call per user. Users with no tweets are skipped.
-func (c *XClient) LatestTweets(users []string) ([]Tweet, error) {
-	out := make([]Tweet, 0, len(users))
-	for _, u := range clampIDs(users) {
-		t, err := c.LatestTweet(u)
-		if err != nil {
-			return nil, err
-		}
-		if t != nil {
-			out = append(out, *t)
+// SplitUsers normalizes a mixed list of users (numeric ids, handles with or
+// without an @, and profile URLs) and tells the ids from the handles, keeping
+// the order. An entry that names no user, such as a URL of another site, is
+// dropped.
+func SplitUsers(users []string) (ids, handles []string) {
+	for _, u := range users {
+		switch n := normalizeHandle(u); {
+		case isDigits(n):
+			ids = append(ids, n)
+		case n != "":
+			handles = append(handles, n)
 		}
 	}
-	return out, nil
+	return ids, handles
 }
 
 // TweetsByIDs fetches multiple tweets in one call (TweetResultsByRestIds).

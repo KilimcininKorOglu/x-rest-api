@@ -290,45 +290,91 @@ func (s *Server) serveRead(w http.ResponseWriter, r *http.Request, scoped bool, 
 // when the account pool is exhausted or an authed read is rejected (401/403) and
 // the operator enabled it. pub is nil for endpoints FxTwitter cannot serve.
 func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped bool, op string, do readFn, pub func() (any, error)) {
-	var lastErr error
+	a := s.rotateRead(r, scoped, op, do)
+	if a.outcome == outcomeDone {
+		writeResult(w, r, a.payload, a.cursor)
+		return
+	}
+	s.failRead(w, r, a, pub)
+}
+
+// readAttempt is what one try of a read gave: the payload and next cursor when
+// outcome is outcomeDone, else err.
+type readAttempt struct {
+	payload any
+	cursor  string
+	err     error
+	outcome readOutcome
+}
+
+// rotateRead runs a read, moving to another account for as long as the outcome
+// asks for one, at most maxReadAttempts times. It writes no response.
+func (s *Server) rotateRead(r *http.Request, scoped bool, op string, do readFn) readAttempt {
+	var a readAttempt
 	for range maxReadAttempts {
-		acct, pinned, err := s.pickAccount(r, scoped, op)
-		if err != nil {
-			s.readWithoutAccount(w, r, err, pub)
-			return
+		if a = s.attemptRead(r, scoped, op, do); a.outcome != outcomeRetry {
+			break
 		}
-		setAccount(r, acct.ID)
-		cli := xapi.NewClientFor(s.sess, toXAPI(acct))
-		payload, cur, err := do(cli)
-		s.pool.Observe(acct.ID, op, cli.RateLimit())
-		if err == nil {
-			s.markAccountUsed(acct.ID)
-			writeResult(w, r, payload, cur)
-			return
-		}
-		if errors.Is(err, errNotFound) {
-			recordErr(r, err)
-			writeError(w, http.StatusNotFound, notFoundText(err))
-			return
-		}
-		if up := asUpstream(err); up != nil {
-			if retry := s.handleUpstream(w, r, up, acct.ID, op, pinned, cli.RateLimit(), pub); retry {
-				lastErr = err
-				continue
-			}
-			return
-		}
-		if s.rotateOnTransport(err, acct.ID, op, pinned) {
-			lastErr = err
-			continue
-		}
-		fail(w, r, err)
-		return
 	}
-	if s.tryPublic(w, r, pub) {
-		return
+	return a
+}
+
+// attemptRead runs a read once, on the account pickAccount gives, and applies
+// what the reply means for that account. It writes no response.
+func (s *Server) attemptRead(r *http.Request, scoped bool, op string, do readFn) readAttempt {
+	acct, pinned, err := s.pickAccount(r, scoped, op)
+	if err != nil {
+		return readAttempt{err: err, outcome: outcomeNoAccount}
 	}
-	fail(w, r, lastErr)
+	setAccount(r, acct.ID)
+	cli := xapi.NewClientFor(s.sess, toXAPI(acct))
+	payload, cur, err := do(cli)
+	s.pool.Observe(acct.ID, op, cli.RateLimit())
+	if err != nil {
+		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, op, pinned, cli.RateLimit())}
+	}
+	s.markAccountUsed(acct.ID)
+	return readAttempt{payload: payload, cursor: cur, outcome: outcomeDone}
+}
+
+// failedOutcome applies the account side effects of a read error and returns
+// how the read goes on.
+func (s *Server) failedOutcome(err error, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
+	if errors.Is(err, errNotFound) {
+		return outcomeFail
+	}
+	if up := asUpstream(err); up != nil {
+		return s.applyUpstreamEffect(up, accountID, op, pinned, rl)
+	}
+	if s.rotateOnTransport(err, accountID, op, pinned) {
+		return outcomeRetry
+	}
+	return outcomeFail
+}
+
+// failRead answers a read that did not succeed: from the public fallback when
+// no account was left to try or x.com refused the read (401/403), else with the
+// error.
+func (s *Server) failRead(w http.ResponseWriter, r *http.Request, a readAttempt, pub func() (any, error)) {
+	switch {
+	case a.outcome == outcomeNoAccount:
+		s.readWithoutAccount(w, r, a.err, pub)
+	case errors.Is(a.err, errNotFound):
+		recordErr(r, a.err)
+		writeError(w, http.StatusNotFound, notFoundText(a.err))
+	case a.outcome == outcomeHTMLBlock:
+		recordErr(r, a.err)
+		writeError(w, http.StatusBadGateway, "upstream returned an anti-bot/HTML block; try again later")
+	case (a.outcome == outcomeRetry || isRefusal(a.err)) && s.tryPublic(w, r, pub):
+	default:
+		fail(w, r, a.err)
+	}
+}
+
+// isRefusal reports whether x.com refused the read with a 401 or 403.
+func isRefusal(err error) bool {
+	up := asUpstream(err)
+	return up != nil && (up.Status == http.StatusUnauthorized || up.Status == http.StatusForbidden)
 }
 
 // rotateOnTransport reports whether a read should move to the next account
@@ -482,22 +528,24 @@ func (s *Server) disableBanned(id int64, up *xapi.UpstreamError) {
 	}
 }
 
-// upstreamOutcome is the terminal disposition of an upstream error after its pool
-// and account side effects have been applied.
-type upstreamOutcome int
+// readOutcome is how one try of a read ended, after its pool and account side
+// effects have been applied.
+type readOutcome int
 
 const (
-	outcomeRetry     upstreamOutcome = iota // rotate to another account
-	outcomeFail                             // write the upstream error
-	outcomeHTMLBlock                        // write a 502 anti-bot/HTML block
+	outcomeRetry     readOutcome = iota // rotate to another account
+	outcomeFail                         // write the error
+	outcomeHTMLBlock                    // write a 502 anti-bot/HTML block
+	outcomeNoAccount                    // no account could be picked
+	outcomeDone                         // the read succeeded
 )
 
 // applyUpstreamEffect performs the pool/account side effects for an upstream error
 // (disable a banned account, cool a rate-limited op, refresh stale features) and
 // returns how the caller should finish: retry to rotate, fail to write the error,
-// or a dedicated HTML-block response. It writes no response; handleUpstream
-// renders the body.
-func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) upstreamOutcome {
+// or a dedicated HTML-block response. It writes no response; failRead renders
+// the body.
+func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
 	switch classifyUpstream(up, rl) {
 	case kindBan:
 		s.disableBanned(accountID, up)
@@ -519,26 +567,6 @@ func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op
 		return outcomeHTMLBlock
 	}
 	return outcomeFail
-}
-
-// handleUpstream classifies an upstream error and either handles it terminally
-// (writing the response) or returns retry=true to rotate to another account. A
-// ban disables the account; a rate limit cools it for the op; stale features
-// trigger a queryId refresh; a transient error retries.
-func (s *Server) handleUpstream(w http.ResponseWriter, r *http.Request, up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit, pub func() (any, error)) bool {
-	switch s.applyUpstreamEffect(up, accountID, op, pinned, rl) {
-	case outcomeRetry:
-		return true
-	case outcomeHTMLBlock:
-		recordErr(r, up)
-		writeError(w, http.StatusBadGateway, "upstream returned an anti-bot/HTML block; try again later")
-		return false
-	}
-	if (up.Status == 401 || up.Status == 403) && s.tryPublic(w, r, pub) {
-		return false
-	}
-	fail(w, r, up)
-	return false
 }
 
 // tryPublic runs the public fallback when enabled; returns true if it answered.
@@ -1011,29 +1039,6 @@ func (s *Server) usersByIDs(w http.ResponseWriter, r *http.Request) {
 		}
 		u, err := c.UsersByIDs(ids)
 		return u, "", err
-	})
-}
-
-// usersLatest returns the most recent tweet of each user. ids and handles are
-// both accepted, together at most 100 (UserTweets resolves either); one lookup
-// per user.
-func (s *Server) usersLatest(w http.ResponseWriter, r *http.Request) {
-	var b lookupBody
-	if !readQuery(w, r, &b) {
-		return
-	}
-	users := append(trimmed(b.IDs), trimmed(b.Handles)...)
-	switch {
-	case len(users) == 0:
-		writeError(w, http.StatusBadRequest, "provide ids or handles")
-		return
-	case len(users) > maxLookup:
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("ids and handles take at most %d users together", maxLookup))
-		return
-	}
-	s.serveRead(w, r, false, "UserTweets", func(c *xapi.XClient) (any, string, error) {
-		t, err := c.LatestTweets(users)
-		return t, "", err
 	})
 }
 

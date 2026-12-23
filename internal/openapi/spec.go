@@ -43,6 +43,9 @@ type Route struct {
 	Produces []string
 	// NextCursor documents the X-Next-Cursor response header of a paged read.
 	NextCursor bool
+	// UnreadUsers documents the X-Unread-Users response header and the
+	// unread_users field of a batch read that can answer a part of its users.
+	UnreadUsers bool
 }
 
 // Media types Produces may name beside application/json. CSV and RSS bodies
@@ -160,13 +163,10 @@ func responses(reg *registry, rt Route) map[string]any {
 	}
 	success := map[string]any{
 		"description": "Success",
-		"content":     successContent(rt.Produces, dataSchema),
+		"content":     successContent(rt, dataSchema),
 	}
-	if rt.NextCursor {
-		success["headers"] = map[string]any{"X-Next-Cursor": map[string]any{
-			"description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
-			"schema":      map[string]any{"type": "string"},
-		}}
+	if h := successHeaders(rt); len(h) > 0 {
+		success["headers"] = h
 	}
 	return map[string]any{
 		strconv.Itoa(status): success,
@@ -177,10 +177,41 @@ func responses(reg *registry, rt Route) map[string]any {
 	}
 }
 
+// successHeaders documents the response headers a successful reply can carry.
+func successHeaders(rt Route) map[string]any {
+	h := map[string]any{}
+	if rt.NextCursor {
+		h["X-Next-Cursor"] = map[string]any{
+			"description": "Cursor of the next page; absent once the list ends. Send it back as X-Cursor.",
+			"schema":      map[string]any{"type": "string"},
+		}
+	}
+	if rt.UnreadUsers {
+		h["X-Unread-Users"] = map[string]any{
+			"description": "Users the reply does not cover, comma-separated, because the accounts ran out of requests or x.com failed; absent when every user was read. Send them again as handles or ids.",
+			"schema":      map[string]any{"type": "string"},
+		}
+	}
+	return h
+}
+
+// jsonProperties are the top-level fields of a JSON success reply.
+func jsonProperties(rt Route, dataSchema map[string]any) map[string]any {
+	props := map[string]any{"data": dataSchema}
+	if rt.UnreadUsers {
+		props["unread_users"] = map[string]any{
+			"type": "array", "items": map[string]any{"type": "string"},
+			"description": "The users of X-Unread-Users; absent when every user was read.",
+		}
+	}
+	return props
+}
+
 // successContent lists one content entry per media type the route produces:
 // JSON wraps the payload as {"data": ...}, the raw type wraps x.com's reply the
 // same way, and CSV and RSS are text.
-func successContent(produces []string, dataSchema map[string]any) map[string]any {
+func successContent(rt Route, dataSchema map[string]any) map[string]any {
+	produces := rt.Produces
 	if len(produces) == 0 {
 		produces = []string{"application/json"}
 	}
@@ -195,7 +226,7 @@ func successContent(produces []string, dataSchema map[string]any) map[string]any
 				"data": map[string]any{"type": "object", "description": "x.com's reply as is"},
 			}}
 		default:
-			schema = map[string]any{"type": "object", "properties": map[string]any{"data": dataSchema}}
+			schema = map[string]any{"type": "object", "properties": jsonProperties(rt, dataSchema)}
 		}
 		out[m] = map[string]any{"schema": schema}
 	}

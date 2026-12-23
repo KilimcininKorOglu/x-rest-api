@@ -164,6 +164,10 @@ func (r apiRoute) cursored(desc string) apiRoute { r.Cursor = desc; return r }
 // reply forms of its payload.
 func (r apiRoute) filtered(body any) apiRoute { r.RequestBody = body; return r }
 
+// partial marks a batch read that can answer a part of its users and name the
+// rest (writePartial).
+func (r apiRoute) partial() apiRoute { r.UnreadUsers = true; return r }
+
 // optional marks a filtered read whose body fields are all optional.
 func (r apiRoute) optional() apiRoute { r.OptionalBody = true; return r }
 
@@ -231,7 +235,7 @@ func (s *Server) v1Routes() []apiRoute {
 
 		with(route("POST", "/v1/users/lookup", "Look up many profiles by numeric ids or by handles, not both; the raw reply is given for ids only", []xapi.XUser{}, nil).filtered(lookupBody{}).raw(), s.usersByIDs),
 		with(route("POST", "/v1/users/identities", "Bulk resolve ids to usernames or handles to ids ({id, username}); send ids or handles, not both", []xapi.UserIdentity{}, nil).filtered(lookupBody{}), s.usersResolve),
-		with(route("POST", "/v1/users/latest-tweets", "Most recent tweet of each user, by ids and handles together (at most 100 users; one read per user)", tweets, nil).filtered(lookupBody{}), s.usersLatest),
+		with(route("POST", "/v1/users/latest-tweets", "Most recent tweet of each user, by ids and handles together (at most 100 users; one x.com request per user, one after another). An unknown user is skipped. When the accounts run out of requests, the reply holds the users read so far and names the rest in X-Unread-Users", tweets, nil).filtered(lookupBody{}).partial(), s.usersLatest),
 
 		with(route("GET", "/v1/tweets/{tweetId}", "Focal tweet with its reply thread; 404 when x.com withholds the tweet (the message is x.com's sentence, which follows the serving account's access)", xapi.TweetThread{}, nil).raw(), numericID("tweetId", s.getTweet)),
 		with(route("GET", "/v1/tweets/{tweetId}/single", "A single tweet without its thread", xapi.Tweet{}, nil).raw(), numericID("tweetId", s.getTweetResult)),

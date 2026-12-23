@@ -77,6 +77,18 @@ func writeResult(w http.ResponseWriter, r *http.Request, data any, cursor string
 	}
 }
 
+// writePartial writes what a batch read got before it had to stop, like
+// writeResult, and names the users it did not read: in the X-Unread-Users header
+// in every format, comma-separated, and in unread_users in JSON.
+func writePartial(w http.ResponseWriter, r *http.Request, data any, unread []string) {
+	w.Header().Set("X-Unread-Users", strings.Join(unread, ","))
+	if formatOf(r).media != mediaJSON {
+		writeResult(w, r, data, "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": listOrValue(data), "unread_users": unread})
+}
+
 // writeRaw wraps x.com's unparsed reply as {"data": ...} under the raw media type.
 func writeRaw(w http.ResponseWriter, data any) {
 	w.Header().Set("content-type", mediaRaw+"; charset=utf-8")

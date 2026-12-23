@@ -14207,6 +14207,13 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "unread_users": {
+                      "description": "The users of X-Unread-Users; absent when every user was read.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     }
                   },
                   "type": "object"
@@ -14223,7 +14230,15 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "X-Unread-Users": {
+                "description": "Users the reply does not cover, comma-separated, because the accounts ran out of requests or x.com failed; absent when every user was read. Send them again as handles or ids.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -14241,7 +14256,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Most recent tweet of each user, by ids and handles together (at most 100 users; one read per user)",
+        "summary": "Most recent tweet of each user, by ids and handles together (at most 100 users; one x.com request per user, one after another). An unknown user is skipped. When the accounts run out of requests, the reply holds the users read so far and names the rest in X-Unread-Users",
         "tags": [
           "Users"
         ]
