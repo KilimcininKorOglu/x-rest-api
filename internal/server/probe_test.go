@@ -4,8 +4,10 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	fhttp "github.com/bogdanfinn/fhttp"
 	tls_client "github.com/bogdanfinn/tls-client"
@@ -18,7 +20,8 @@ const viewerReply = `{"data":{"viewer":{"user_results":{"result":{"__typename":"
 
 // probeFake answers the Viewer GraphQL read with viewer (viewerReply with 200
 // when viewerStatus is 0) and the verify_credentials read with status and
-// creds, and counts the verify_credentials reads.
+// creds, and counts the verify_credentials reads. Every reply says that 40
+// requests are left.
 type probeFake struct {
 	tls_client.HttpClient
 	status       int
@@ -37,7 +40,25 @@ func (f *probeFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
 		f.verifyCalls++
 		status, body = f.status, f.creds
 	}
-	return &fhttp.Response{StatusCode: status, Header: fhttp.Header{}, Body: io.NopCloser(strings.NewReader(body))}, nil
+	h := fhttp.Header{}
+	h.Set("x-rate-limit-limit", "50")
+	h.Set("x-rate-limit-remaining", "40")
+	h.Set("x-rate-limit-reset", strconv.FormatInt(time.Now().Add(10*time.Minute).Unix(), 10))
+	return &fhttp.Response{StatusCode: status, Header: h, Body: io.NopCloser(strings.NewReader(body))}, nil
+}
+
+// TestProbeKeepsRateLimitedAccount checks a rate limit during the account test
+// (code 88, here with requests left) fails the test but leaves the account on,
+// because its cookies are good.
+func TestProbeKeepsRateLimitedAccount(t *testing.T) {
+	r := probeAccount(t, &probeFake{viewerStatus: http.StatusTooManyRequests,
+		viewer: `{"errors":[{"code":88,"message":"Rate limit exceeded."}]}`})
+	if r.err == nil || r.disabled {
+		t.Errorf("ProbeAccount disabled=%v err=%v; want the upstream error and no disable", r.disabled, r.err)
+	}
+	if !r.acct.Enabled || r.acct.ErrorMsg != "" {
+		t.Errorf("account %+v; want it left enabled with no reason", r.acct)
+	}
 }
 
 // TestProbeStopsOnViewerAuthFailure checks cookies x.com refuses on the Viewer

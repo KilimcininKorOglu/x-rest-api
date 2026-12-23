@@ -27,12 +27,14 @@ const userTweetsLimit = 50
 // latestFake is x.com for POST /v1/users/latest-tweets. A UserTweets request
 // answers one tweet whose id is the user's id with a 9 in front, or no tweet
 // for a user in empty, and uses up one of the account's requests; an account
-// with none left gets 429. A UsersByScreenNames request knows the handles in
-// known and answers an empty entry for any other.
+// with none left gets 429, and one in daily gets 429 code 88 with requests left. A
+// UsersByScreenNames request knows the handles in known and answers an empty
+// entry for any other.
 type latestFake struct {
 	tls_client.HttpClient
 	t       *testing.T
 	left    map[string]int    // UserTweets requests left per auth_token
+	daily   map[string]bool   // auth_tokens at x.com's hidden 24-hour limit
 	known   map[string]string // user id per lower-case handle
 	empty   map[string]bool   // user ids without a tweet
 	reads   []string          // user id of every UserTweets request
@@ -69,6 +71,10 @@ func (f *latestFake) userTweets(token, id string) *fhttp.Response {
 	h := fhttp.Header{}
 	h.Set("x-rate-limit-limit", strconv.Itoa(userTweetsLimit))
 	h.Set("x-rate-limit-reset", strconv.FormatInt(time.Now().Add(10*time.Minute).Unix(), 10))
+	if f.daily[token] {
+		h.Set("x-rate-limit-remaining", "40")
+		return latestReply(http.StatusTooManyRequests, h, `{"errors":[{"code":88,"message":"Rate limit exceeded."}]}`)
+	}
 	if f.left[token] == 0 {
 		h.Set("x-rate-limit-remaining", "0")
 		return latestReply(http.StatusTooManyRequests, h, "Rate limit exceeded\n")

@@ -476,7 +476,7 @@ func classifyUpstream(up *xapi.UpstreamError, rl *xapi.RateLimit) upstreamKind {
 	switch {
 	case up.HTML:
 		return kindHTMLBlock
-	case isBanned(up, rl):
+	case isBanned(up):
 		return kindBan
 	case up.Code == 336 || up.QueryNotFound():
 		return kindFeaturesStale
@@ -490,18 +490,12 @@ func classifyUpstream(up *xapi.UpstreamError, rl *xapi.RateLimit) upstreamKind {
 
 // isBanned reports whether the error means bad/expired cookies, denied access or
 // a suspended account (code 64, which x.com answers to every request of it), so
-// the account must be disabled rather than merely cooled down. Code 88 counts
-// as a ban only while budget remains, because a real rate limit exhausts it.
-func isBanned(up *xapi.UpstreamError, rl *xapi.RateLimit) bool {
-	switch {
-	case up.Code == 32 || up.Code == 326 || up.Code == codeSuspended:
-		return true
-	case up.Code == 88 && rl != nil && rl.Remaining > 0:
-		return true
-	case up.Status == 403 && up.Msg == "OK":
-		return true
-	}
-	return false
+// the account must be disabled rather than merely cooled down. Code 88 is never
+// a ban, even while the 15-minute budget is not used up: x.com also has a 24-hour
+// limit that no header shows, and the account works again after it.
+func isBanned(up *xapi.UpstreamError) bool {
+	return up.Code == 32 || up.Code == 326 || up.Code == codeSuspended ||
+		(up.Status == 403 && up.Msg == "OK")
 }
 
 // isRateLimited reports whether the op should cool down for this account. A 404

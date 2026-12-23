@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A 429 or a 503 carries `Retry-After` when the wait is known: the time to x.com's reset, or until the first account comes free. Feed addresses send it too. Before, only the syndication timeline did
 - An `X-Account` that names no stored account gets 400. Before, it got a 503 with a database error, or public data when the public fallback was on
 - **Breaking:** a disabled account serves no request. A read or write that names it in `X-Account` or through a bound key gets 403, and nothing is sent to x.com. Before, only the rotation skipped it, so a banned account stayed in use
+- A rate limit (code 88) no longer disables an account whose 15-minute budget is not used up. The account rests on that operation for 15 minutes and the next account takes the request. An account disabled earlier with the reason `x.com code 88` stays off until you enable it in the panel
 - `POST /v1/media` refuses a file over 512 MiB with a 400. Before, the server cut the file at 512 MiB and uploaded the broken part under a 201
 
 ### Security

@@ -22,9 +22,11 @@ Settings sayfasındaki **Daily request cap per account** ayarı, bir hesabın UT
 
 ## Otomatik devre dışı bırakma
 
-x.com cookie'lerin hatalı veya süresi dolmuş olduğunu bildirdiğinde sunucu hesabı devre dışı bırakır. Neden panelde görünür. Bu durum şu yanıtları kapsar: `32` ve `326` hata kodları, limit hâlâ dolmamışken gelen `88` kodu ve gövdesi `OK` olan bir `403`. Cookie'leri yenileyin ve hesabı tekrar etkinleştirin. O zamana kadar bu hesabı `X-Account` ile veya bağlı bir key ile kullanan istek `403` alır ve x.com'a hiçbir şey gönderilmez. Paneldeki **Test cookies** düğmesi çalışmaya devam eder.
+x.com cookie'lerin hatalı veya süresi dolmuş olduğunu bildirdiğinde sunucu hesabı devre dışı bırakır. Neden panelde görünür. Bu durum `32` ve `326` hata kodlarını ve gövdesi `OK` olan bir `403` yanıtını kapsar. Cookie'leri yenileyin ve hesabı tekrar etkinleştirin. O zamana kadar bu hesabı `X-Account` ile veya bağlı bir key ile kullanan istek `403` alır ve x.com'a hiçbir şey gönderilmez. Paneldeki **Test cookies** düğmesi çalışmaya devam eder.
 
 `bounce_location` değeri `https://twitter.com/account/access` olan bir `326` hatası, x.com'un hesabı kilitlediğini ve tarayıcıda bir doğrulama istediğini gösterir. Hesabı tekrar kullanmadan önce bu doğrulamayı tarayıcıda tamamlayın.
+
+Limit hatası (`88` kodu) hesabı hiçbir zaman devre dışı bırakmaz. Hesabın 15 dakikalık limiti dolmamış olsa da bu kural geçerlidir, çünkü x.com'un hiçbir header'da görünmeyen 24 saatlik bir limiti de vardır. Hesap o işlemde 15 dakika dinlenir ve isteği sıradaki hesap yanıtlar.
 
 Eski feature flag'leri bildiren `336` hatası bir query id yenilemesini başlatır. Ayrıntılar için [Yönetim paneli](./admin-panel#query-ids) sayfasına bakın.
 
