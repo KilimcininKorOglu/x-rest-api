@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	fhttp "github.com/bogdanfinn/fhttp"
 	tls_client "github.com/bogdanfinn/tls-client"
@@ -230,6 +231,12 @@ func sendReadOnly(s *Server, url, body string) *httptest.ResponseRecorder {
 	return w
 }
 
+// uploadRecorder is a recorder that takes the read deadline an upload sets on
+// its connection.
+type uploadRecorder struct{ *httptest.ResponseRecorder }
+
+func (uploadRecorder) SetReadDeadline(time.Time) error { return nil }
+
 // sendUpload posts a multipart upload with a file and the alt_text values.
 func sendUpload(t *testing.T, s *Server, alts ...string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -259,7 +266,7 @@ func sendUpload(t *testing.T, s *Server, alts ...string) *httptest.ResponseRecor
 	ri.apiKey = &store.APIKey{CanWrite: true}
 	req.Header.Set("X-Account", "alice")
 	w := httptest.NewRecorder()
-	router.ServeHTTP(w, req)
+	router.ServeHTTP(uploadRecorder{w}, req)
 	return w
 }
 

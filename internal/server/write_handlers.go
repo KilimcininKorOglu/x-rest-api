@@ -18,6 +18,10 @@ import (
 // maxMediaBytes caps an uploaded media file (x.com's own video limit is ~512 MB).
 const maxMediaBytes = 512 << 20
 
+// mediaReadTimeout is how long an authorised upload may take to arrive: the
+// largest file in this time needs about 300 KB/s.
+const mediaReadTimeout = 30 * time.Minute
+
 // createTweetBody is the JSON body for POST /v1/tweets.
 type createTweetBody struct {
 	Text     string   `json:"text"`
@@ -860,6 +864,10 @@ func readUpload(file io.ReadCloser) ([]byte, error) {
 func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	acct, ok := s.writeGuard(w, r, "MediaUpload")
 	if !ok {
+		return
+	}
+	if err := http.NewResponseController(w).SetReadDeadline(time.Now().Add(mediaReadTimeout)); err != nil {
+		writeError(w, http.StatusInternalServerError, "cannot extend the upload time: "+err.Error())
 		return
 	}
 	file, hdr, err := r.FormFile("file")

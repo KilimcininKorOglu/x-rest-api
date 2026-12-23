@@ -64,11 +64,7 @@ func run() (err error) {
 	if err != nil {
 		return err
 	}
-	httpSrv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           handler,
-		ReadHeaderTimeout: 10 * time.Second,
-	}
+	httpSrv := newHTTPServer(cfg.Addr, handler, clientTimeouts)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
