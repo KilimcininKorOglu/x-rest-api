@@ -143,6 +143,22 @@ func TestHomePageLoadsThroughAccountProxy(t *testing.T) {
 	}
 }
 
+// TestDeadProxyErrorHidesPassword checks the real client's error for a proxy
+// it cannot reach does not repeat the password: the panel shows and logs it.
+func TestDeadProxyErrorHidesPassword(t *testing.T) {
+	s, err := NewSession("", "", "pinned", "")
+	if err != nil {
+		t.Fatalf("new session: %v", err)
+	}
+	for _, scheme := range []string{"http", "https", "socks4", "socks5", "socks5h"} {
+		proxy := scheme + "://alice:secret@127.0.0.1:1"
+		_, err := NewClientFor(s, Account{AuthToken: "cookie-a", CT0: "cookie-b", Proxy: proxy}).Me()
+		if err == nil || strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "cookie-") {
+			t.Errorf("%s: Me err = %v, want an error without the password or a cookie", scheme, err)
+		}
+	}
+}
+
 // TestBuildErrorHidesProxyPassword checks a client that cannot be built fails
 // with an error that does not repeat the proxy password: the TLS client puts
 // the whole URL into its parse errors, and the error reaches the caller.

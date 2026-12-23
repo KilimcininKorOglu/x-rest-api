@@ -113,7 +113,7 @@ func (h *Handler) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n, err := h.st.CountAdmins()
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			fail(w, r, err)
 			return
 		}
 		if n == 0 {
@@ -156,7 +156,7 @@ func (h *Handler) signedIn(r *http.Request) bool {
 func (h *Handler) setupForm(w http.ResponseWriter, r *http.Request) {
 	n, err := h.st.CountAdmins()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	if n > 0 {
@@ -186,7 +186,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	// create an admin while the database is unreadable.
 	n, err := h.st.CountAdmins()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	if n > 0 {
@@ -206,17 +206,18 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := newPasswordHash(r)
 	if err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
 	id, err := h.st.CreateAdmin(user, hash)
 	if errors.Is(err, store.ErrAdminExists) {
+		logFailure(r, err)
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(w, r, err)
 		return
 	}
 	h.setup.spend()
@@ -228,7 +229,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) loginForm(w http.ResponseWriter, r *http.Request) {
 	n, err := h.st.CountAdmins()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	if n == 0 {
@@ -255,7 +256,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		// The browser drops its cookie either way, but a session row that
 		// survives stays valid for anyone holding the token, so say so.
 		if err := h.st.DeleteSession(c.Value); err != nil {
-			fail(w, fmt.Errorf("signed out in this browser, but the server session could not be ended: %w", err))
+			fail(w, r, fmt.Errorf("signed out in this browser, but the server session could not be ended: %w", err))
 			return
 		}
 	}
@@ -269,12 +270,12 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u store.A
 	id := newToken()
 	err := h.st.CreateSession(id, u, time.Now().Add(sessionTTL))
 	if errors.Is(err, store.ErrAdminChanged) {
-		setFlash(w, r, "err", err.Error()+", sign in again")
+		flashFail(w, r, fmt.Errorf("%w, sign in again", err))
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	// #nosec G124 -- Secure is set at runtime via secureCookie(r); HttpOnly and SameSite are always on.

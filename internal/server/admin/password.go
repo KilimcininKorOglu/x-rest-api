@@ -15,7 +15,7 @@ import (
 func (h *Handler) passwordChange(w http.ResponseWriter, r *http.Request) {
 	u, err := h.changePassword(r)
 	if err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/settings", http.StatusFound)
 		return
 	}
@@ -65,11 +65,11 @@ func newPasswordHash(r *http.Request) (string, error) {
 func (h *Handler) sessionsEnd(w http.ResponseWriter, r *http.Request) {
 	u, err := h.currentAdmin(r)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	if err := h.st.EndSessions(u.ID); err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	setFlash(w, r, "ok", "every other session is signed out")

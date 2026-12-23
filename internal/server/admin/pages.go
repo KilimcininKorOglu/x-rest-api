@@ -3,6 +3,7 @@ package admin
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strconv"
@@ -23,7 +24,8 @@ var logPageSizes = []int{25, 50, 100, 200}
 // fail answers a page whose data could not be read. A page built from a failed
 // read would show empty tables that look like "no accounts" or "no keys", so the
 // error is shown instead.
-func fail(w http.ResponseWriter, err error) {
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	logFailure(r, err)
 	http.Error(w, err.Error(), http.StatusInternalServerError)
 }
 
@@ -53,7 +55,7 @@ func (h *Handler) labelMaps() (map[int64]string, map[int64]string, error) {
 func (h *Handler) dashboard(w http.ResponseWriter, r *http.Request) {
 	data, err := h.dashboardData()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	h.render(w, r, "dashboard", data)
@@ -82,10 +84,10 @@ func (h *Handler) dashboardData() (map[string]any, error) {
 func (h *Handler) railmapPartial(w http.ResponseWriter, r *http.Request) {
 	data, err := h.poolData(time.Now())
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
-	h.renderPartial(w, "dashboard", "pool", data)
+	h.renderPartial(w, r, "dashboard", "pool", data)
 }
 
 // poolData reads what the rotation map and its summary strip show at now.
@@ -141,7 +143,7 @@ func proxyVia(proxy string) string {
 func (h *Handler) accountsPage(w http.ResponseWriter, r *http.Request) {
 	accs, locks, limit, err := h.poolState()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	now := time.Now()
@@ -234,20 +236,21 @@ func (h *Handler) accountTest(w http.ResponseWriter, r *http.Request) {
 	handle, disabled, err := h.probe(id)
 	switch {
 	case err != nil && disabled:
-		setFlash(w, r, "err", "account disabled: "+err.Error())
+		flashFail(w, r, fmt.Errorf("account disabled: %w", err))
 	case err != nil:
-		setFlash(w, r, "err", "test failed (account left enabled): "+err.Error())
+		flashFail(w, r, fmt.Errorf("test failed (account left enabled): %w", err))
 	default:
-		setFlash(w, r, "ok", h.syncLabel(id, handle))
+		setFlash(w, r, "ok", h.syncLabel(r, id, handle))
 	}
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
 // syncLabel stores the handle the probe reported and returns the flash message.
 // The label tracks the handle, so an account renamed on x.com is picked up here.
-func (h *Handler) syncLabel(id int64, handle string) string {
+func (h *Handler) syncLabel(r *http.Request, id int64, handle string) string {
 	msg := "cookies valid, signed in as @" + handle
 	if err := h.st.SetAccountLabel(id, handle); err != nil {
+		logFailure(r, err)
 		return msg + " (label unchanged: " + err.Error() + ")"
 	}
 	return msg
@@ -267,12 +270,12 @@ func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) keysPage(w http.ResponseWriter, r *http.Request) {
 	keys, err := h.st.ListAPIKeys()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	accs, err := h.st.ListAccounts()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	accLabels := make(map[int64]string, len(accs))
@@ -300,13 +303,13 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	bound, err := boundAccount(r)
 	if err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
 	}
 	key := newToken()
 	if _, err := h.st.CreateAPIKey(name, key, r.FormValue("can_write") != "", bound); err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
 	}
@@ -356,7 +359,7 @@ func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) feedsPage(w http.ResponseWriter, r *http.Request) {
 	feeds, err := h.st.ListFeeds()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	h.render(w, r, "feeds", map[string]any{"Title": "Feeds", "Active": "feeds", "Feeds": feeds})
@@ -376,7 +379,7 @@ func (h *Handler) feedDelete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) logsPage(w http.ResponseWriter, r *http.Request) {
 	data, err := h.logData(r)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	h.render(w, r, "logs", data)
@@ -385,10 +388,10 @@ func (h *Handler) logsPage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) logsTable(w http.ResponseWriter, r *http.Request) {
 	data, err := h.logData(r)
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
-	h.renderPartial(w, "logs", "logstable", data)
+	h.renderPartial(w, r, "logs", "logstable", data)
 }
 
 func (h *Handler) logData(r *http.Request) (map[string]any, error) {
@@ -461,7 +464,7 @@ func pageNumbers(cur, last int) []int {
 func (h *Handler) queryIDsPage(w http.ResponseWriter, r *http.Request) {
 	ids, err := h.st.ListQueryIDs()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	h.render(w, r, "query-ids", map[string]any{
@@ -478,7 +481,7 @@ func (h *Handler) queryIDsRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := h.refresh()
 	if err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 	} else {
 		setFlash(w, r, "ok", "refreshed "+strconv.Itoa(n)+" query IDs from x.com")
 	}
@@ -490,7 +493,7 @@ func (h *Handler) queryIDsRefresh(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) settingsPage(w http.ResponseWriter, r *http.Request) {
 	data, err := h.settingsData()
 	if err != nil {
-		fail(w, err)
+		fail(w, r, err)
 		return
 	}
 	h.render(w, r, "settings", data)
@@ -545,7 +548,7 @@ func orDefault(s, def string) string {
 
 func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
 	if err := h.saveSettings(r); err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 	} else {
 		setFlash(w, r, "ok", "settings saved (transport changes apply on restart)")
 	}
@@ -699,9 +702,22 @@ func atoi(s string) int {
 	return n
 }
 
+// logFailure logs an error the panel shows: the browser drops it after one page
+// view. The path names the action and its target id; EscapedPath keeps a line
+// break in the path out of the log.
+func logFailure(r *http.Request, err error) {
+	log.Printf("admin: %s %s: %v", r.Method, r.URL.EscapedPath(), err)
+}
+
+// flashFail logs err and shows it on the next page.
+func flashFail(w http.ResponseWriter, r *http.Request, err error) {
+	logFailure(r, err)
+	setFlash(w, r, "err", err.Error())
+}
+
 func flashErr(w http.ResponseWriter, r *http.Request, err error, okMsg string) {
 	if err != nil {
-		setFlash(w, r, "err", err.Error())
+		flashFail(w, r, err)
 		return
 	}
 	setFlash(w, r, "ok", okMsg)

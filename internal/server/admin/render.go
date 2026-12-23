@@ -113,12 +113,12 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, da
 	base := h.baseData(w, r, data)
 	t, err := template.New("").Funcs(funcMap).ParseFS(assets, "templates/layout.html", "templates/pages/"+page+".html")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(w, r, err)
 		return
 	}
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout", base); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(w, r, err)
 		return
 	}
 	sendPage(w, &buf, page)
@@ -133,14 +133,14 @@ func sendPage(w io.Writer, buf *bytes.Buffer, page string) {
 }
 
 // renderPartial executes a single named template (for htmx swaps).
-func (h *Handler) renderPartial(w http.ResponseWriter, page, define string, data map[string]any) {
+func (h *Handler) renderPartial(w http.ResponseWriter, r *http.Request, page, define string, data map[string]any) {
 	t, err := template.New("").Funcs(funcMap).ParseFS(assets, "templates/pages/"+page+".html")
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(w, r, err)
 		return
 	}
 	if err := t.ExecuteTemplate(w, define, data); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(w, r, err)
 	}
 }
 
