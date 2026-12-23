@@ -239,9 +239,24 @@ func (h *Handler) loginForm(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, "login", map[string]any{"Title": "Sign in", "Nav": false})
 }
 
+// comparePassword checks a password against a bcrypt hash. Tests replace it to
+// see the work a sign-in does.
+var comparePassword = bcrypt.CompareHashAndPassword
+
+// noAdminHash stands in for the hash of a username that does not exist. It is
+// the hash of a discarded random password, with the cost newPasswordHash uses.
+const noAdminHash = "$2y$10$uRe6BCBIRGnIzAXKzrXjweNaQBgCkK9RddxzNZdZtSMu43WZlG27S"
+
+// loginSubmit signs an admin in. It checks the password against a hash even
+// when the username does not exist, because a faster answer would tell which
+// usernames do.
 func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	u, err := h.st.GetAdminByUsername(r.FormValue("username"))
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(r.FormValue("password"))) != nil {
+	if err != nil {
+		u.PasswordHash = noAdminHash
+	}
+	mismatch := comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("password")))
+	if err != nil || mismatch != nil {
 		setFlash(w, r, "err", "invalid credentials")
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
