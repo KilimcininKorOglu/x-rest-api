@@ -30,6 +30,18 @@ func readFeedItem(t *testing.T, tweet xapi.Tweet) (title, description string) {
 	return feed.Items[0].Title, feed.Items[0].Description
 }
 
+// TestRSSTitleIsPlainText checks the title carries what the author typed: the
+// RSS profile reads every element but the description as plain text, so a
+// reader shows an entity left in it as is.
+func TestRSSTitleIsPlainText(t *testing.T) {
+	for _, text := range []string{"Q&amp;A: 1 &lt; 2", "Q&A: 1 < 2"} {
+		title, _ := readFeedItem(t, xapi.Tweet{UserScreenName: "alice", Text: text})
+		if title != "@alice: Q&A: 1 < 2" {
+			t.Errorf("text %q: title %q, want %q", text, title, "@alice: Q&A: 1 < 2")
+		}
+	}
+}
+
 // TestRSSDescriptionShowsTweetTextAsText checks a reader that renders the
 // description as HTML, as RSS 2.0 allows, shows what the author typed and runs
 // none of it. x.com sends a short tweet with &amp; &lt; &gt; and a long one

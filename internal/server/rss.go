@@ -107,9 +107,10 @@ func rssItems(tweets []xapi.Tweet) []rssItem {
 }
 
 // rssItemTitle is a one-line title: the author handle plus the collapsed tweet
-// text, or a media placeholder when the tweet has no text.
+// text, or a media placeholder when the tweet has no text. A title is plain
+// text, so it holds no HTML entity.
 func rssItemTitle(t *xapi.Tweet) string {
-	text := strings.Join(strings.Fields(t.Text), " ")
+	text := strings.Join(strings.Fields(xEntities.Replace(t.Text)), " ")
 	if text == "" && t.Media != nil {
 		text = "Media"
 	}
