@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A rate limit (code 88) no longer disables an account whose 15-minute budget is not used up. The account rests on that operation for 15 minutes and the next account takes the request. An account disabled earlier with the reason `x.com code 88` stays off until you enable it in the panel
 - `POST /v1/media` refuses a file over 512 MiB with a 400. Before, the server cut the file at 512 MiB and uploaded the broken part under a 201
 - **Breaking:** the `text` of a tweet is what its author typed, in JSON, CSV and RSS. Before, a short tweet came with `&amp;`, `&lt;` and `&gt;` as x.com sends it, while a long one came without. A client that puts `text` into HTML must escape it. The raw reply form is unchanged
+- **Breaking:** in CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet opens it as text. Before, a tweet or a profile name could run as a formula in the reader's spreadsheet. A script that needs the text unchanged reads JSON
 
 ### Security
 - The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected

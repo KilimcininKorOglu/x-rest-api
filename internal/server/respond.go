@@ -168,11 +168,25 @@ func csvColumns(t reflect.Type) ([]string, []csvField) {
 	return cols, fields
 }
 
-// csvCell renders one field value: scalars directly, anything nested as JSON.
+// formulaStarts are the characters that make a spreadsheet read a cell as a
+// formula, as OWASP lists them under CSV Injection.
+const formulaStarts = "=+-@\t\r\n＝＋－＠"
+
+// csvText returns s so that a spreadsheet opens it as text: a cell that would
+// start a formula, after any leading spaces, gets a leading apostrophe.
+func csvText(s string) string {
+	if strings.IndexAny(strings.TrimLeft(s, " "), formulaStarts) == 0 {
+		return "'" + s
+	}
+	return s
+}
+
+// csvCell renders one field value: text through csvText, other scalars
+// directly, anything nested as JSON.
 func csvCell(v reflect.Value) string {
 	switch v.Kind() {
 	case reflect.String:
-		return v.String()
+		return csvText(v.String())
 	case reflect.Bool:
 		return strconv.FormatBool(v.Bool())
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:

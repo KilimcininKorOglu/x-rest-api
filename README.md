@@ -86,6 +86,8 @@ Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/openapi.json`
   | `application/rss+xml`                 | RSS, tweet lists only                     |
   | `application/vnd.x-rest-api.raw+json` | x.com's unparsed reply as `{"data": ...}` |
 
+  In CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet does not run it as a formula. JSON carries the text unchanged.
+
   A raw reply has no `X-Next-Cursor`: take the next cursor from x.com's reply, the `Bottom` cursor entry on timelines and `slice_info.next_cursor` on slice lists such as community members. When x.com reports an error and returns no data, the answer is 403 for a permission error and 502 otherwise. Routes marked "raw" have no flat model and answer x.com's reply for both `application/json` and the raw media type.
 - **Reads that take more than ids are `POST` with a JSON body**: searches, bulk lookups, jobs, oEmbed, analytics and X Calls windows. They are reads: they rotate accounts like any read and need no write permission.
 - **`POST /v1/users/latest-tweets` can answer a part of its users.** It sends one x.com request per user, one after another, so 100 users take over a minute; give the client a timeout of two minutes or more. x.com allows an account 50 of these requests per 15 minutes. When the accounts run out of requests or x.com fails midway, the reply is a 200 with the tweets read so far, and the users left are named in the `X-Unread-Users` header (comma-separated) and, in JSON, in `unread_users`. Send those again later as `handles` or `ids`. A user x.com does not know, or one with no tweets, is skipped and not named. When nobody could be read, the reply is an error.
