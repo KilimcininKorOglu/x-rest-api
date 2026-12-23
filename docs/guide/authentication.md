@@ -18,7 +18,7 @@ Create keys in the admin panel under **API Keys**. The panel shows a new key onc
 Each key has two options:
 
 - **Write.** The key may call write endpoints (post, like, follow, delete and so on). A key without it gets `403` `this API key is not allowed to write`.
-- **Bound account.** Account-scoped reads and writes use this account when the request does not name one.
+- **Bound account.** Account-scoped reads and writes use this account. The key cannot use another one: a request that names a different account in `X-Account` gets `403` `this API key is bound to another account: leave out X-Account or name the bound account`. Ordinary reads that name no account still rotate over all accounts. When you delete the account, the panel disables the keys bound to it. If you enable such a key again, it has no bound account and can name any account.
 
 ## Choosing the account
 

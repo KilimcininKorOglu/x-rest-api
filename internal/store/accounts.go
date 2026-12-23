@@ -130,10 +130,15 @@ func (s *Store) SetAccountLabel(id int64, label string) error {
 	return err
 }
 
-// DeleteAccount removes an account and its per-op locks. The locks also cascade
-// via the foreign key, but the explicit delete keeps cleanup independent of the
-// foreign_keys pragma.
+// DeleteAccount removes an account and its per-op locks, and disables the API
+// keys bound to it. The foreign key clears their binding, and an enabled key
+// without one may act as any account. They are disabled first, so a failed
+// delete leaves no such key. The locks also cascade via the foreign key, but
+// the explicit delete keeps cleanup independent of the foreign_keys pragma.
 func (s *Store) DeleteAccount(id int64) error {
+	if _, err := s.db.Exec(`UPDATE api_keys SET enabled = 0 WHERE bound_account_id = ?`, id); err != nil {
+		return err
+	}
 	if _, err := s.db.Exec(`DELETE FROM account_locks WHERE account_id = ?`, id); err != nil {
 		return err
 	}

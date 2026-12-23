@@ -52,24 +52,43 @@ func asRead[T any](items []T, cursor string, err error) (any, string, error) {
 	return items, cursor, err
 }
 
-// pickAccount selects the account for a request. X-Account header pins a specific
-// account. Account-scoped requests (home/bookmarks/writes) fall back to the key's
-// bound account, else errNeedAccount. Otherwise it rotates the pool for op, so an
+// errOtherAccount signals a bound key naming an account it is not bound to -> 403.
+var errOtherAccount = errors.New("the API key is bound to another account")
+
+// pickAccount selects the account for a request. The X-Account header pins a
+// specific account; a key bound to an account may name only that one.
+// Account-scoped requests (home/bookmarks/writes) fall back to the key's bound
+// account, else errNeedAccount. Otherwise it rotates the pool for op, so an
 // account cooling down on op is skipped while it still serves other ops.
 func (s *Server) pickAccount(r *http.Request, scoped bool, op string) (store.Account, bool, error) {
-	if label := strings.TrimSpace(r.Header.Get("X-Account")); label != "" {
-		a, err := s.store.GetAccountByLabel(label)
+	label := strings.TrimSpace(r.Header.Get("X-Account"))
+	if label == "" && !scoped {
+		a, err := s.pool.Next(op)
+		return a, false, err
+	}
+	if ri := getReqInfo(r); ri != nil && ri.apiKey != nil && ri.apiKey.BoundAccountID != nil {
+		a, err := s.boundAccount(*ri.apiKey.BoundAccountID, label)
 		return a, true, err
 	}
-	if scoped {
-		if ri := getReqInfo(r); ri != nil && ri.apiKey != nil && ri.apiKey.BoundAccountID != nil {
-			a, err := s.store.GetAccount(*ri.apiKey.BoundAccountID)
-			return a, true, err
-		}
+	if label == "" {
 		return store.Account{}, true, errNeedAccount
 	}
-	a, err := s.pool.Next(op)
-	return a, false, err
+	a, err := s.store.GetAccountByLabel(label)
+	return a, true, err
+}
+
+// boundAccount returns the account a key is bound to, or errOtherAccount when
+// label names another one. It never looks label up, so the caller cannot find
+// out which accounts exist.
+func (s *Server) boundAccount(id int64, label string) (store.Account, error) {
+	a, err := s.store.GetAccount(id)
+	if err != nil {
+		return store.Account{}, err
+	}
+	if label != "" && label != a.Label {
+		return store.Account{}, errOtherAccount
+	}
+	return a, nil
 }
 
 // readFn runs one read against a client and returns the payload plus the next
@@ -275,10 +294,7 @@ func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped boo
 	for range maxReadAttempts {
 		acct, pinned, err := s.pickAccount(r, scoped, op)
 		if err != nil {
-			if s.tryPublic(w, r, pub) {
-				return
-			}
-			s.failPick(w, r, err)
+			s.readWithoutAccount(w, r, err, pub)
 			return
 		}
 		setAccount(r, acct.ID)
@@ -540,11 +556,25 @@ func (s *Server) tryPublic(w http.ResponseWriter, r *http.Request, pub func() (a
 	return true
 }
 
+// readWithoutAccount answers a read no account could be picked for: from the
+// public fallback when it can, else with the error. A key that named an account
+// it may not use gets the refusal, never public data.
+func (s *Server) readWithoutAccount(w http.ResponseWriter, r *http.Request, err error, pub func() (any, error)) {
+	if !errors.Is(err, errOtherAccount) && s.tryPublic(w, r, pub) {
+		return
+	}
+	s.failPick(w, r, err)
+}
+
 // failPick maps an account-selection error to a status.
 func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 	recordErr(r, err)
 	if errors.Is(err, errNeedAccount) {
 		writeError(w, http.StatusBadRequest, "this endpoint needs a specific account: send X-Account or bind the API key to an account")
+		return
+	}
+	if errors.Is(err, errOtherAccount) {
+		writeError(w, http.StatusForbidden, "this API key is bound to another account: leave out X-Account or name the bound account")
 		return
 	}
 	writeError(w, http.StatusServiceUnavailable, err.Error())

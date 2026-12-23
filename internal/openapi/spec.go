@@ -112,7 +112,7 @@ func parameters(rt Route) []map[string]any {
 	if !rt.Accountless {
 		out = append(out, map[string]any{
 			"name": "X-Account", "in": "header", "required": false,
-			"description": "Pin the request to a specific account label instead of rotating.",
+			"description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
 			"schema":      map[string]any{"type": "string"},
 		})
 	}

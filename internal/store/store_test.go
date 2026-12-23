@@ -111,6 +111,30 @@ func TestPerOpLockingClearedOnDelete(t *testing.T) {
 	}
 }
 
+// TestDeleteAccountDisablesBoundKeys checks a key bound to a deleted account
+// stops working: enabled and without its account it could act as every other
+// one. A key that was not bound to the account stays enabled.
+func TestDeleteAccountDisablesBoundKeys(t *testing.T) {
+	s, id1 := twoAccountStore(t)
+	for key, bound := range map[string]*int64{"k-bound": &id1, "k-free": nil} {
+		if _, err := s.CreateAPIKey(key, key, true, bound); err != nil {
+			t.Fatalf("create key: %v", err)
+		}
+	}
+	if err := s.DeleteAccount(id1); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	for key, want := range map[string]bool{"k-bound": false, "k-free": true} {
+		k, err := s.GetAPIKeyByKey(key)
+		if err != nil {
+			t.Fatalf("get %s: %v", key, err)
+		}
+		if k.Enabled != want {
+			t.Errorf("%s enabled = %v after the delete, want %v", key, k.Enabled, want)
+		}
+	}
+}
+
 func TestAPIKeyLookup(t *testing.T) {
 	s := openTemp(t)
 	if _, err := s.CreateAPIKey("k1", "secret123", true, nil); err != nil {

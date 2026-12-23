@@ -2962,7 +2962,7 @@
     }
   },
   "info": {
-    "description": "The native x-rest-api surface over x.com. Every operation needs `Authorization: Bearer \u003ckey\u003e`, a key created in the admin panel. A success wraps the payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads take `X-Cursor` and `X-Count` request headers and return the next cursor in the `X-Next-Cursor` header (and `next_cursor` in JSON). `Accept` picks the reply form each operation lists: `application/json` (the default), `text/csv` for lists, `application/rss+xml` for tweet lists, `application/vnd.x-rest-api.raw+json` for the unparsed x.com reply; any other is a 406. Send `X-Account: \u003chandle\u003e` to pin a read to one account; account-scoped reads and every write need it or a key bound to an account.",
+    "description": "The native x-rest-api surface over x.com. Every operation needs `Authorization: Bearer \u003ckey\u003e`, a key created in the admin panel. A success wraps the payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads take `X-Cursor` and `X-Count` request headers and return the next cursor in the `X-Next-Cursor` header (and `next_cursor` in JSON). `Accept` picks the reply form each operation lists: `application/json` (the default), `text/csv` for lists, `application/rss+xml` for tweet lists, `application/vnd.x-rest-api.raw+json` for the unparsed x.com reply; any other is a 406. Send `X-Account: \u003chandle\u003e` to pin a read to one account; account-scoped reads and every write need it or a key bound to an account. A bound key that names another account gets a 403.",
     "title": "x-rest-api",
     "version": "latest"
   },
@@ -2980,7 +2980,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3050,7 +3050,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3101,7 +3101,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3162,7 +3162,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3232,7 +3232,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3294,7 +3294,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3348,7 +3348,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3412,7 +3412,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3501,7 +3501,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3589,7 +3589,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3661,7 +3661,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3733,7 +3733,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3805,7 +3805,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3877,7 +3877,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -3941,7 +3941,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4031,7 +4031,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4150,7 +4150,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4228,7 +4228,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4337,7 +4337,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4446,7 +4446,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4550,7 +4550,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4610,7 +4610,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4672,7 +4672,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4776,7 +4776,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4877,7 +4877,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -4947,7 +4947,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5017,7 +5017,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5113,7 +5113,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5175,7 +5175,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5258,7 +5258,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5318,7 +5318,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5388,7 +5388,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5448,7 +5448,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5518,7 +5518,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5578,7 +5578,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5654,7 +5654,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5715,7 +5715,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5791,7 +5791,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -5852,7 +5852,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6099,7 +6099,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6160,7 +6160,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6219,7 +6219,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6288,7 +6288,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6391,7 +6391,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6442,7 +6442,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6512,7 +6512,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6572,7 +6572,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6640,7 +6640,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6712,7 +6712,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6814,7 +6814,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6894,7 +6894,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -6956,7 +6956,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7016,7 +7016,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7078,7 +7078,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7182,7 +7182,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7242,7 +7242,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7304,7 +7304,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7405,7 +7405,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7467,7 +7467,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7540,7 +7540,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7612,7 +7612,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7708,7 +7708,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7804,7 +7804,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7889,7 +7889,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -7990,7 +7990,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8068,7 +8068,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8137,7 +8137,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8197,7 +8197,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8304,7 +8304,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8381,7 +8381,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8449,7 +8449,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8503,7 +8503,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8564,7 +8564,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8636,7 +8636,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8696,7 +8696,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8760,7 +8760,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8844,7 +8844,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8904,7 +8904,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -8958,7 +8958,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9042,7 +9042,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9096,7 +9096,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9197,7 +9197,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9298,7 +9298,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9383,7 +9383,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9468,7 +9468,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9557,7 +9557,7 @@
       "put": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9621,7 +9621,7 @@
       "patch": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9685,7 +9685,7 @@
       "put": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9749,7 +9749,7 @@
       "put": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9813,7 +9813,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9874,7 +9874,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -9944,7 +9944,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10004,7 +10004,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10068,7 +10068,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10127,7 +10127,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10212,7 +10212,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10297,7 +10297,7 @@
       "put": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10361,7 +10361,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10421,7 +10421,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10491,7 +10491,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10561,7 +10561,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10620,7 +10620,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10682,7 +10682,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10779,7 +10779,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10849,7 +10849,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -10958,7 +10958,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11067,7 +11067,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11156,7 +11156,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11231,7 +11231,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11298,7 +11298,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11357,7 +11357,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11408,7 +11408,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11478,7 +11478,7 @@
       "get": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11565,7 +11565,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11644,7 +11644,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11705,7 +11705,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11766,7 +11766,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11851,7 +11851,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -11970,7 +11970,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12030,7 +12030,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12100,7 +12100,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12160,7 +12160,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12222,7 +12222,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12289,7 +12289,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12348,7 +12348,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12457,7 +12457,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12517,7 +12517,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12579,7 +12579,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12650,7 +12650,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12710,7 +12710,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12772,7 +12772,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12876,7 +12876,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -12935,7 +12935,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13065,7 +13065,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13125,7 +13125,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13187,7 +13187,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13296,7 +13296,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13387,7 +13387,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13470,7 +13470,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13542,7 +13542,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13602,7 +13602,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13664,7 +13664,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13768,7 +13768,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13838,7 +13838,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13921,7 +13921,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -13988,7 +13988,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14047,7 +14047,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14108,7 +14108,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14177,7 +14177,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14251,7 +14251,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14331,7 +14331,7 @@
       "post": {
         "parameters": [
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14445,7 +14445,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14515,7 +14515,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14585,7 +14585,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14689,7 +14689,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14798,7 +14798,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14858,7 +14858,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -14920,7 +14920,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15008,7 +15008,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15068,7 +15068,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15130,7 +15130,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15192,7 +15192,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15296,7 +15296,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15400,7 +15400,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15504,7 +15504,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15613,7 +15613,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15672,7 +15672,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15781,7 +15781,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15885,7 +15885,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -15997,7 +15997,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16056,7 +16056,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16165,7 +16165,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16274,7 +16274,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16334,7 +16334,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16396,7 +16396,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16505,7 +16505,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16614,7 +16614,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16723,7 +16723,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16832,7 +16832,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -16941,7 +16941,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -17045,7 +17045,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -17112,7 +17112,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -17171,7 +17171,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -17343,7 +17343,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,
@@ -17447,7 +17447,7 @@
             }
           },
           {
-            "description": "Pin the request to a specific account label instead of rotating.",
+            "description": "Pin the request to a specific account label instead of rotating. A key bound to an account may name only that account.",
             "in": "header",
             "name": "X-Account",
             "required": false,

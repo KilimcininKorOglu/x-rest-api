@@ -22,7 +22,7 @@
           <option value="">None</option>
           {{range .Accounts}}<option value="{{.ID}}">@{{.Label}}</option>{{end}}
         </select>
-        <p class="hint">Writes and account-scoped reads use this account.</p>
+        <p class="hint">Writes and account-scoped reads use this account, and the key cannot name another one. Other reads still rotate.</p>
       </div>
     </div>
     <label class="check"><input type="checkbox" name="can_write"> Allow write requests</label>

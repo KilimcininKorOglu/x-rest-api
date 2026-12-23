@@ -18,7 +18,7 @@ Key'leri yönetim panelindeki **API Keys** sayfasında oluşturursunuz. Panel ye
 Her key'in iki seçeneği vardır:
 
 - **Write.** Key yazma endpoint'lerini çağırabilir: gönderi paylaşma, beğenme, takip etme, silme ve benzerleri. Bu izni olmayan key `403` `this API key is not allowed to write` yanıtını alır.
-- **Bound account.** İstek bir hesap belirtmediğinde, hesaba özel okumalar ve yazma işlemleri bu hesapla çalışır.
+- **Bound account.** Hesaba özel okumalar ve yazma işlemleri bu hesapla çalışır. Key başka bir hesabı kullanamaz: `X-Account` header'ında farklı bir hesap belirten istek `403` `this API key is bound to another account: leave out X-Account or name the bound account` yanıtını alır. Hesap belirtmeyen sıradan okumalar yine bütün hesaplar arasında rotasyona girer. Hesabı sildiğinizde panel, bu hesaba bağlı key'leri devre dışı bırakır. Böyle bir key'i yeniden etkinleştirirseniz key'in bağlı hesabı olmaz ve key her hesabı kullanabilir.
 
 ## Hesap seçimi
 

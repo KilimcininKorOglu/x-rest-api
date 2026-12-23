@@ -73,7 +73,8 @@ const v1Description = "The native x-rest-api surface over x.com. Every operation
 	"operation lists: `application/json` (the default), `text/csv` for lists, " +
 	"`application/rss+xml` for tweet lists, `application/vnd.x-rest-api.raw+json` for the " +
 	"unparsed x.com reply; any other is a 406. Send `X-Account: <handle>` to pin a read to one account; " +
-	"account-scoped reads and every write need it or a key bound to an account."
+	"account-scoped reads and every write need it or a key bound to an account. A bound key " +
+	"that names another account gets a 403."
 
 // v1Spec builds the /v1 OpenAPI document from the route table, labelled with
 // ver and pointed at serverURL.
