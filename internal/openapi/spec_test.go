@@ -1,6 +1,7 @@
 package openapi
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 )
@@ -41,6 +42,51 @@ func TestSuccessListsProducedMedia(t *testing.T) {
 	if one["headers"] != nil {
 		t.Errorf("one headers %v; want none", one["headers"])
 	}
+}
+
+// TestNextCursorFieldIsDocumented checks the JSON body of a paged read documents
+// the next_cursor string the server adds beside data. The raw body, whose cursor
+// stays inside x.com's reply, and a read without pages do not have it.
+func TestNextCursorFieldIsDocumented(t *testing.T) {
+	doc := Build("t", "d", "v", "https://example.com", []Route{
+		{Method: "GET", Path: "/v1/list", NextCursor: true, Produces: []string{"application/json", MediaRaw}},
+		{Method: "GET", Path: "/v1/one"},
+	})
+	for _, c := range []struct{ path, media, want string }{
+		{"/v1/list", "application/json", "string"},
+		{"/v1/list", MediaRaw, ""},
+		{"/v1/one", "application/json", ""},
+	} {
+		if got := bodyFieldType(t, successOf(t, doc, c.path), c.media, "next_cursor"); got != c.want {
+			t.Errorf("%s %s: next_cursor type %q, want %q", c.path, c.media, got, c.want)
+		}
+	}
+}
+
+// bodyFieldType returns the documented type of a top-level field of the response
+// body in media, "" when the field is not documented.
+func bodyFieldType(t *testing.T, resp map[string]any, media, field string) string {
+	t.Helper()
+	b, err := json.Marshal(resp)
+	if err != nil {
+		t.Fatalf("encode response: %v", err)
+	}
+	var r struct {
+		Content map[string]struct {
+			Schema struct {
+				Properties map[string]struct {
+					Type string `json:"type"`
+				} `json:"properties"`
+			} `json:"schema"`
+		} `json:"content"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if len(r.Content[media].Schema.Properties) == 0 {
+		t.Fatalf("no %s body in %s", media, b)
+	}
+	return r.Content[media].Schema.Properties[field].Type
 }
 
 // checkListSuccess checks the paged list's success response: four media

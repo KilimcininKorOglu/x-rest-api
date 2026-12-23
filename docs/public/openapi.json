@@ -4090,6 +4090,10 @@
                     "data": {
                       "additionalProperties": {},
                       "type": "object"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4199,6 +4203,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4402,6 +4410,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4519,6 +4531,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4636,6 +4652,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4886,6 +4906,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -4998,6 +5022,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -5263,6 +5291,10 @@
                         "$ref": "#/components/schemas/CommunityNoteEntry"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -5876,6 +5908,10 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Conversation"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -6029,6 +6065,10 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Inbox"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -6194,6 +6234,10 @@
                         "$ref": "#/components/schemas/Trend"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -6696,6 +6740,10 @@
                         "$ref": "#/components/schemas/Job"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -7158,6 +7206,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -7564,6 +7616,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -7814,6 +7870,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8154,6 +8214,10 @@
                         "$ref": "#/components/schemas/Article"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8258,6 +8322,10 @@
                         "$ref": "#/components/schemas/Article"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8362,6 +8430,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8455,6 +8527,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8553,6 +8629,10 @@
                     "data": {
                       "additionalProperties": {},
                       "type": "object"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -8795,6 +8875,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -9413,6 +9497,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -9635,6 +9723,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -9798,6 +9890,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -9907,6 +10003,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -10016,6 +10116,10 @@
                         "$ref": "#/components/schemas/List"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -10109,6 +10213,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -10200,6 +10308,10 @@
                     "data": {
                       "additionalProperties": {},
                       "type": "object"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -10941,6 +11053,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -11034,6 +11150,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -11558,6 +11678,10 @@
                     "data": {
                       "additionalProperties": {},
                       "type": "object"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -11743,6 +11867,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -11860,6 +11988,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -11975,6 +12107,10 @@
                     "data": {
                       "additionalProperties": {},
                       "type": "object"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -12859,6 +12995,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -13402,6 +13542,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -13874,6 +14018,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -14337,6 +14485,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -14862,6 +15014,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -15626,6 +15782,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -15894,6 +16054,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -16006,6 +16170,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -16565,6 +16733,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -16677,6 +16849,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -16789,6 +16965,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -16901,6 +17081,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17085,6 +17269,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17202,6 +17390,10 @@
                         "$ref": "#/components/schemas/List"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17314,6 +17506,10 @@
                         "$ref": "#/components/schemas/List"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17501,6 +17697,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17618,6 +17818,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17873,6 +18077,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -17990,6 +18198,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18107,6 +18319,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18224,6 +18440,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18341,6 +18561,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18458,6 +18682,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18712,6 +18940,10 @@
                         "$ref": "#/components/schemas/Tweet"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"
@@ -18900,6 +19132,10 @@
                         "$ref": "#/components/schemas/XUser"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "The cursor of X-Next-Cursor; absent once the list ends.",
+                      "type": "string"
                     }
                   },
                   "type": "object"

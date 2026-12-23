@@ -41,7 +41,8 @@ type Route struct {
 	// Produces lists the media types the success response comes in, the first
 	// being the default; empty means application/json only.
 	Produces []string
-	// NextCursor documents the X-Next-Cursor response header of a paged read.
+	// NextCursor documents the X-Next-Cursor response header and the next_cursor
+	// field of a paged read.
 	NextCursor bool
 	// UnreadUsers documents the X-Unread-Users response header and the
 	// unread_users field of a batch read that can answer a part of its users.
@@ -202,6 +203,12 @@ func successHeaders(rt Route) map[string]any {
 // jsonProperties are the top-level fields of a JSON success reply.
 func jsonProperties(rt Route, dataSchema map[string]any) map[string]any {
 	props := map[string]any{"data": dataSchema}
+	if rt.NextCursor {
+		props["next_cursor"] = map[string]any{
+			"type":        "string",
+			"description": "The cursor of X-Next-Cursor; absent once the list ends.",
+		}
+	}
 	if rt.UnreadUsers {
 		props["unread_users"] = map[string]any{
 			"type": "array", "items": map[string]any{"type": "string"},
