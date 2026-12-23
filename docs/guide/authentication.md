@@ -8,10 +8,10 @@ Authorization: Bearer <key>
 
 Create keys in the admin panel under **API Keys**. The panel shows a new key once and lets you view it later.
 
-| Response | Cause |
-|---|---|
+| Response                                 | Cause                                                       |
+|------------------------------------------|-------------------------------------------------------------|
 | `401` `missing Authorization Bearer key` | The header is missing or is not in the form `Bearer <key>`. |
-| `401` `invalid or disabled API key` | The key does not exist or is disabled. |
+| `401` `invalid or disabled API key`      | The key does not exist or is disabled.                      |
 
 ## Key options
 
@@ -34,7 +34,7 @@ A request runs as one x.com account. The server picks it in this order:
 2. For an account-scoped request, the key's bound account.
 3. For an ordinary read, the next account in the rotation. See [Accounts and rotation](./accounts).
 
-Account-scoped reads act on the logged-in account's own data: everything under `/v1/me` (home timeline, bookmarks, notifications, drafts, analytics and the profile at `/v1/me`), DMs and X Calls. Every write is account-scoped too. Without `X-Account` or a bound key, these return:
+Account-scoped reads act on the logged-in account's own data: everything under `/v1/me` (home timeline, bookmarks, notifications, drafts, analytics and the profile at `/v1/me`), DMs, X Calls, the hidden replies under a tweet (`/v1/tweets/{tweetId}/hidden`) and the followers of a user that the account follows (`/v1/users/{handle}/followers-you-know`). Every write is account-scoped too. Without `X-Account` or a bound key, these return:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }

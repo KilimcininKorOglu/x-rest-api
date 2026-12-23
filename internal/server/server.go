@@ -238,7 +238,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/tweets/{tweetId}/replies", "Direct replies to a tweet in x.com's default ranking (relevance); 404 like /v1/tweets/{tweetId} when x.com does not serve the tweet", tweets, nil).raw(), numericID("tweetId", s.tweetReplies)),
 		with(route("GET", "/v1/tweets/{tweetId}/replies/{sort}", "Direct replies to a tweet ranked by {sort}: relevance, recency or likes (any other value is a 400); 404 like /v1/tweets/{tweetId} when x.com does not serve the tweet", tweets, nil).raw(), numericID("tweetId", s.tweetReplies)),
 		list("/v1/tweets/{tweetId}/quotes", "Tweets quoting a tweet", numericID("tweetId", s.tweetQuotes)),
-		list("/v1/tweets/{tweetId}/hidden", "Hidden replies under a tweet", numericID("tweetId", s.hiddenReplies)),
+		list("/v1/tweets/{tweetId}/hidden", "Hidden replies under a tweet (account-scoped)", numericID("tweetId", s.hiddenReplies)),
 		with(route("GET", "/v1/tweets/{tweetId}/notes", "Community notes on a tweet, including proposals", xapi.CommunityNotes{}, nil).raw(), numericID("tweetId", s.tweetNotes)),
 		with(accountless(route("POST", "/v1/tweets/{tweetId}/oembed", "x.com's oEmbed embed HTML for a tweet, read with no account; 404 when x.com has no tweet to embed. x.com embeds the original tweet for a repost id. Every body field is optional; an empty body takes x.com's defaults.", xapi.OEmbed{}, nil)).filtered(oembedBody{}).optional(), numericID("tweetId", s.tweetOEmbed)),
 		with(route("GET", "/v1/community-notes/timeline", "Tweets on the Community Notes home page: recent tweets with a note rated helpful", []xapi.Tweet{}, nil).raw(), s.notesTimeline),

@@ -8,10 +8,10 @@ Authorization: Bearer <key>
 
 Key'leri yönetim panelindeki **API Keys** sayfasında oluşturursunuz. Panel yeni key'i bir kez gösterir. Key'i daha sonra da görüntüleyebilirsiniz.
 
-| Yanıt | Neden |
-|---|---|
+| Yanıt                                    | Neden                                           |
+|------------------------------------------|-------------------------------------------------|
 | `401` `missing Authorization Bearer key` | Header yok veya `Bearer <key>` biçiminde değil. |
-| `401` `invalid or disabled API key` | Key yok veya devre dışı. |
+| `401` `invalid or disabled API key`      | Key yok veya devre dışı.                        |
 
 ## Key seçenekleri
 
@@ -34,7 +34,7 @@ Her istek tek bir x.com hesabıyla çalışır. Sunucu hesabı şu sırayla seç
 2. Hesaba özel bir istekte key'in bağlı olduğu hesabı kullanır.
 3. Sıradan bir okumada rotasyondaki sıradaki hesabı kullanır. Ayrıntılar için [Hesaplar ve rotasyon](./accounts) sayfasına bakın.
 
-Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar `/v1/me` altındaki her şeyi (ana sayfa timeline'ı, bookmark'lar, bildirimler, taslaklar, analitik ve `/v1/me` adresindeki profil), DM'leri ve X Calls'u kapsar. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
+Hesaba özel okumalar, oturum açmış hesabın kendi verisini okur. Bunlar `/v1/me` altındaki her şeyi (ana sayfa timeline'ı, bookmark'lar, bildirimler, taslaklar, analitik ve `/v1/me` adresindeki profil), DM'leri, X Calls'u, bir tweet'in altındaki gizli yanıtları (`/v1/tweets/{tweetId}/hidden`) ve bir kullanıcının takipçilerinden hesabın takip ettiklerini (`/v1/users/{handle}/followers-you-know`) kapsar. Bütün yazma işlemleri de hesaba özeldir. `X-Account` header'ı veya bağlı bir key yoksa bu istekler şu yanıtı döndürür:
 
 ```json
 { "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }

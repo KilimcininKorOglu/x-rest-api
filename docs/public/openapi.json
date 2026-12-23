@@ -12439,7 +12439,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Hidden replies under a tweet",
+        "summary": "Hidden replies under a tweet (account-scoped)",
         "tags": [
           "Tweets"
         ]
