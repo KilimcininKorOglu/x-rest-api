@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `POST /v1/users/latest-tweets` can answer a part of its users. When the accounts run out of requests midway, the reply is a 200 with the tweets read so far, and the users left are named in the `X-Unread-Users` header and in `unread_users`. Before, the whole batch started again on the next account and ended in an error, so more than 50 users never worked. An unknown handle is now skipped, as an unknown id already was; before, it made the whole request a 404
 - A 429 or a 503 carries `Retry-After` when the wait is known: the time to x.com's reset, or until the first account comes free. Feed addresses send it too. Before, only the syndication timeline did
 - An `X-Account` that names no stored account gets 400. Before, it got a 503 with a database error, or public data when the public fallback was on
+- **Breaking:** a disabled account serves no request. A read or write that names it in `X-Account` or through a bound key gets 403, and nothing is sent to x.com. Before, only the rotation skipped it, so a banned account stayed in use
 - `POST /v1/media` refuses a file over 512 MiB with a 400. Before, the server cut the file at 512 MiB and uploaded the broken part under a 201
 
 ### Security

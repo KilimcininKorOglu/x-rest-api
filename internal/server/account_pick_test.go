@@ -3,8 +3,11 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
+
+	"x-rest-api/internal/store"
 )
 
 // publicTweet is a reply of the credential-free embed surface for tweet 30.
@@ -12,11 +15,14 @@ var publicTweet = map[string]string{"tweet-result": `{"id_str":"30","text":"publ
 
 // pickRequests is one request of each way a route picks its account: a read the
 // public fallback can serve, an account-scoped read, a batch read and a write.
-var pickRequests = []struct{ method, target, body string }{
-	{http.MethodGet, "/v1/tweets/30", ""},
-	{http.MethodGet, "/v1/tweets/30/hidden", ""},
-	{http.MethodPost, "/v1/users/latest-tweets", `{"ids":["1001"]}`},
-	{http.MethodPost, "/v1/tweets/30/like", ""},
+var pickRequests = []struct {
+	method, target, body string
+	scoped               bool // needs one account, so a bound key names it
+}{
+	{http.MethodGet, "/v1/tweets/30", "", false},
+	{http.MethodGet, "/v1/tweets/30/hidden", "", true},
+	{http.MethodPost, "/v1/users/latest-tweets", `{"ids":["1001"]}`, false},
+	{http.MethodPost, "/v1/tweets/30/like", "", true},
 }
 
 // sendAs sends a request with an API key and an X-Account header.
@@ -48,6 +54,71 @@ func TestUnknownAccountIsTheCallersMistake(t *testing.T) {
 		if used := usedAccounts(t, st); len(rec.ops) != 0 || len(used) != 0 {
 			t.Errorf("%s %s sent %v with %v, want no request", rq.method, rq.target, rec.ops, used)
 		}
+	}
+}
+
+// enable turns the account on again, as the panel does.
+func enable(t *testing.T, st *store.Store, label string) {
+	t.Helper()
+	a, err := st.GetAccountByLabel(label)
+	if err != nil {
+		t.Fatalf("get account %s: %v", label, err)
+	}
+	if err := st.UpdateAccount(a.ID, a.Label, a.AuthToken, a.CT0, true); err != nil {
+		t.Fatalf("enable %s: %v", label, err)
+	}
+}
+
+// TestDisabledAccountIsNotUsed checks an account that is turned off serves no
+// request that names it, by X-Account or by the key's binding: the answer is
+// 403, nothing is sent, and neither another account nor the public fallback
+// takes its place. The same request goes out once the account is on again.
+func TestDisabledAccountIsNotUsed(t *testing.T) {
+	for _, rq := range pickRequests {
+		callers := [][2]string{{"k-any", "alice"}, {"k-alice", "alice"}}
+		if rq.scoped {
+			callers = append(callers, [2]string{"k-alice", ""})
+		}
+		for _, c := range callers {
+			t.Run(rq.method+" "+rq.target+" as "+c[0]+" naming "+c[1], func(t *testing.T) {
+				rec := &opRecorder{t: t, anyRequest: true, byOp: publicTweet}
+				h, st := boundKeyRouter(t, rec)
+				disable(t, &Server{store: st}, "alice")
+				w := sendAs(h, c[0], c[1], rq.method, rq.target, rq.body)
+				expectRetryAfter(t, w, http.StatusForbidden, 0)
+				if !strings.Contains(w.Body.String(), "disabled") {
+					t.Errorf("body %s does not say the account is disabled", w.Body)
+				}
+				if used := usedAccounts(t, st); len(rec.ops) != 0 || len(used) != 0 {
+					t.Errorf("sent %v with %v, want no request", rec.ops, used)
+				}
+				rec.ops = nil
+				enable(t, st, "alice")
+				w = sendAs(h, c[0], c[1], rq.method, rq.target, rq.body)
+				if w.Code == http.StatusForbidden || len(rec.ops) == 0 {
+					t.Errorf("status %d after the account is on again, want the request sent", w.Code)
+				}
+			})
+		}
+	}
+}
+
+// TestDisablingAnAccountStopsItsBatch checks turning an account off stops a
+// batch that runs on it: no further request goes out, and the reply names the
+// users left.
+func TestDisablingAnAccountStopsItsBatch(t *testing.T) {
+	f := &latestFake{left: map[string]int{"token": userTweetsLimit, "token-bob": userTweetsLimit}}
+	s := latestServer(t, f, "bob")
+	f.onRead = func() {
+		if len(f.reads) == 2 {
+			disable(t, s, "alice")
+		}
+	}
+	_, body := userIDs(t, 4)
+	a := sendLatest(t, t.Context(), s, body, "X-Account", "alice")
+	a.expectUnread(t, "1004", "1003")
+	if got := a.read(); !slices.Equal(got, []string{"1001", "1002"}) || len(f.reads) != 2 {
+		t.Errorf("read %v with %d requests, want the first two users with two", got, len(f.reads))
 	}
 }
 

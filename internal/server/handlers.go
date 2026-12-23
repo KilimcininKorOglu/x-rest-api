@@ -59,30 +59,42 @@ var errOtherAccount = errors.New("the API key is bound to another account")
 // errUnknownAccount signals an X-Account that names no stored account -> 400.
 var errUnknownAccount = errors.New("no account has the label in X-Account")
 
-// pickAccount selects the account for a request. The X-Account header pins a
-// specific account, else errUnknownAccount; a key bound to an account may name
-// only that one.
-// Account-scoped requests (home/bookmarks/writes) fall back to the key's bound
-// account, else errNeedAccount. Otherwise it rotates the pool for op, so an
-// account cooling down on op is skipped while it still serves other ops.
+// errAccountDisabled signals a request for an account that is turned off, by the
+// operator or after a ban -> 403.
+var errAccountDisabled = errors.New("the account is disabled")
+
+// pickAccount selects the account for a request: the one the request names, or,
+// for a read that names none and is not account-scoped, the next one in the pool
+// for op, so an account cooling down on op is skipped while it still serves other
+// ops. An account that is turned off is errAccountDisabled.
 func (s *Server) pickAccount(r *http.Request, scoped bool, op string) (store.Account, bool, error) {
 	label := strings.TrimSpace(r.Header.Get("X-Account"))
 	if label == "" && !scoped {
 		a, err := s.pool.Next(op)
 		return a, false, err
 	}
+	a, err := s.namedAccount(r, label)
+	if err == nil && !a.Enabled {
+		return store.Account{}, true, errAccountDisabled
+	}
+	return a, true, err
+}
+
+// namedAccount returns the account a request names: the one with this X-Account
+// label, else errUnknownAccount, or the key's bound account, else errNeedAccount.
+// A key bound to an account may name only that one.
+func (s *Server) namedAccount(r *http.Request, label string) (store.Account, error) {
 	if ri := getReqInfo(r); ri != nil && ri.apiKey != nil && ri.apiKey.BoundAccountID != nil {
-		a, err := s.boundAccount(*ri.apiKey.BoundAccountID, label)
-		return a, true, err
+		return s.boundAccount(*ri.apiKey.BoundAccountID, label)
 	}
 	if label == "" {
-		return store.Account{}, true, errNeedAccount
+		return store.Account{}, errNeedAccount
 	}
 	a, err := s.store.GetAccountByLabel(label)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = errUnknownAccount
 	}
-	return a, true, err
+	return a, err
 }
 
 // boundAccount returns the account a key is bound to, or errOtherAccount when
@@ -628,6 +640,8 @@ func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusBadRequest, "no account has the label in X-Account: send the x.com handle of a stored account, without the @")
 	case errors.Is(err, errOtherAccount):
 		writeError(w, http.StatusForbidden, "this API key is bound to another account: leave out X-Account or name the bound account")
+	case errors.Is(err, errAccountDisabled):
+		writeError(w, http.StatusForbidden, "the account is disabled: check it in the admin panel and enable it")
 	case exhausted:
 		setRetryAfter(w, none.wait)
 		writeError(w, http.StatusServiceUnavailable, none.Error())

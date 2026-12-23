@@ -109,6 +109,25 @@ func TestProbeKeepsActiveAccount(t *testing.T) {
 	}
 }
 
+// TestProbeReachesDisabledAccount checks the account test still asks x.com for
+// an account that is turned off, because the operator tests new cookies before
+// turning it on. A pass does not turn it on.
+func TestProbeReachesDisabledAccount(t *testing.T) {
+	s := statusServer(t, &probeFake{status: http.StatusOK, creds: `{"screen_name":"alice","suspended":false}`})
+	disable(t, s, "alice")
+	handle, disabled, err := s.ProbeAccount(accountID(t, s, "alice"))
+	if err != nil || disabled || handle != "alice" {
+		t.Errorf("ProbeAccount = %q, %v, %v; want \"alice\", false, nil", handle, disabled, err)
+	}
+	a, err := s.store.GetAccountByLabel("alice")
+	if err != nil {
+		t.Fatalf("get account: %v", err)
+	}
+	if a.Enabled {
+		t.Error("the account test turned the account on")
+	}
+}
+
 // TestProbeSuspensionCodeDisables checks a suspension check x.com refuses with
 // code 64 disables the account through the ban rule.
 func TestProbeSuspensionCodeDisables(t *testing.T) {

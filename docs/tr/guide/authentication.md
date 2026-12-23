@@ -31,7 +31,7 @@ Her istek tek bir x.com hesabıyla çalışır. Sunucu hesabı şu sırayla seç
      http://localhost:8430/v1/me/home
    ```
 
-   Kayıtlı hiçbir hesaba ait olmayan bir etiket `400` alır. Bu kural hesap kullanan bütün route'larda geçerlidir.
+   Kayıtlı hiçbir hesaba ait olmayan bir etiket `400` alır. Bu kural hesap kullanan bütün route'larda geçerlidir. Devre dışı bir hesap `403` `the account is disabled: check it in the admin panel and enable it` yanıtını alır. Hesabı bağlı bir key kullandığında da yanıt aynıdır.
 
 2. Hesaba özel bir istekte key'in bağlı olduğu hesabı kullanır.
 3. Sıradan bir okumada rotasyondaki sıradaki hesabı kullanır. Ayrıntılar için [Hesaplar ve rotasyon](./accounts) sayfasına bakın.

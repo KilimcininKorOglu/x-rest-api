@@ -31,7 +31,7 @@ A request runs as one x.com account. The server picks it in this order:
      http://localhost:8430/v1/me/home
    ```
 
-   A label that no stored account has gets `400`, on every route that uses an account.
+   A label that no stored account has gets `400`, on every route that uses an account. A disabled account gets `403` `the account is disabled: check it in the admin panel and enable it`, also when a bound key uses it.
 
 2. For an account-scoped request, the key's bound account.
 3. For an ordinary read, the next account in the rotation. See [Accounts and rotation](./accounts).

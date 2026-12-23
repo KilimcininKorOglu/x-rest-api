@@ -22,7 +22,7 @@ Settings sayfasındaki **Daily request cap per account** ayarı, bir hesabın UT
 
 ## Otomatik devre dışı bırakma
 
-x.com cookie'lerin hatalı veya süresi dolmuş olduğunu bildirdiğinde sunucu hesabı devre dışı bırakır. Neden panelde görünür. Bu durum şu yanıtları kapsar: `32` ve `326` hata kodları, limit hâlâ dolmamışken gelen `88` kodu ve gövdesi `OK` olan bir `403`. Cookie'leri yenileyin ve hesabı tekrar etkinleştirin.
+x.com cookie'lerin hatalı veya süresi dolmuş olduğunu bildirdiğinde sunucu hesabı devre dışı bırakır. Neden panelde görünür. Bu durum şu yanıtları kapsar: `32` ve `326` hata kodları, limit hâlâ dolmamışken gelen `88` kodu ve gövdesi `OK` olan bir `403`. Cookie'leri yenileyin ve hesabı tekrar etkinleştirin. O zamana kadar bu hesabı `X-Account` ile veya bağlı bir key ile kullanan istek `403` alır ve x.com'a hiçbir şey gönderilmez. Paneldeki **Test cookies** düğmesi çalışmaya devam eder.
 
 `bounce_location` değeri `https://twitter.com/account/access` olan bir `326` hatası, x.com'un hesabı kilitlediğini ve tarayıcıda bir doğrulama istediğini gösterir. Hesabı tekrar kullanmadan önce bu doğrulamayı tarayıcıda tamamlayın.
 

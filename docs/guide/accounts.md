@@ -22,7 +22,7 @@ When no account is available, the response is `503`. Its `Retry-After` header gi
 
 ## Automatic disabling
 
-When x.com reports bad or expired cookies, the server disables the account and shows the reason in the panel. This covers error codes `32` and `326`, code `88` with budget left, and a `403` with the body `OK`. Replace the cookies and enable the account again.
+When x.com reports bad or expired cookies, the server disables the account and shows the reason in the panel. This covers error codes `32` and `326`, code `88` with budget left, and a `403` with the body `OK`. Replace the cookies and enable the account again. Until then a request that names the account, with `X-Account` or through a bound key, gets `403` and nothing is sent to x.com. **Test cookies** in the panel still works.
 
 Error code `326` with a `bounce_location` of `https://twitter.com/account/access` means x.com locked the account and wants a browser check. Clear that check in a browser before you use the account again.
 
