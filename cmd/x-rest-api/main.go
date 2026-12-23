@@ -93,11 +93,19 @@ func run() (err error) {
 	return httpSrv.Shutdown(shutCtx)
 }
 
+// manifestSession is the part of xapi.Session a refresh uses: it reads x.com's
+// web client and takes the result.
+type manifestSession interface {
+	FetchManifest() (map[string]string, map[string][]string, error)
+	SetQueryIDs(map[string]string)
+	SetFeatureSwitches(map[string][]string)
+}
+
 // refreshQueryIDs returns a closure that pulls live queryIds from the x.com
 // bundle, persists them, and applies them to the running session. A mutex
 // serialises the manual, hourly and request-triggered refreshes, which share
 // the session's chunk cache.
-func refreshQueryIDs(st *store.Store, sess *xapi.Session) func() (int, error) {
+func refreshQueryIDs(st *store.Store, sess manifestSession) func() (int, error) {
 	var mu sync.Mutex
 	return func() (int, error) {
 		mu.Lock()

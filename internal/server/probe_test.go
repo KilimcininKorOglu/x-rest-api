@@ -79,6 +79,30 @@ func TestProbeStopsOnViewerAuthFailure(t *testing.T) {
 	}
 }
 
+// TestVerifyCookiesNamesTheHandle checks the cookies of an account that is about
+// to be added give the handle x.com reports for them, and that cookies x.com
+// refuses, or a reply without a handle, are an error: the handle becomes the
+// account's label.
+func TestVerifyCookiesNamesTheHandle(t *testing.T) {
+	cases := []struct {
+		name   string
+		fake   *probeFake
+		handle string
+	}{
+		{"accepted", &probeFake{}, "alice"},
+		{"refused", &probeFake{viewerStatus: http.StatusUnauthorized,
+			viewer: `{"errors":[{"code":32,"message":"Could not authenticate you."}]}`}, ""},
+		{"no handle", &probeFake{viewerStatus: http.StatusOK,
+			viewer: strings.Replace(viewerReply, `"screen_name":"alice"`, `"screen_name":""`, 1)}, ""},
+	}
+	for _, c := range cases {
+		got, err := statusServer(t, c.fake).VerifyCookies("at-0002", "ct0-0002", "")
+		if got != c.handle || (err != nil) != (c.handle == "") {
+			t.Errorf("%s: VerifyCookies = %q, %v; want %q", c.name, got, err, c.handle)
+		}
+	}
+}
+
 // probeResultOf is what one ProbeAccount call answered and left in the store.
 type probeResultOf struct {
 	handle   string
