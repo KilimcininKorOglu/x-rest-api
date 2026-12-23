@@ -173,6 +173,10 @@ func responses(reg *registry, rt Route) map[string]any {
 		"default": map[string]any{
 			"description": "Error",
 			"content":     jsonContent(map[string]any{"$ref": "#/components/schemas/Error"}),
+			"headers": map[string]any{"Retry-After": map[string]any{
+				"description": "Seconds to wait before the next try, on a 429 or 503; absent when the wait is unknown or another account is free now.",
+				"schema":      map[string]any{"type": "integer"},
+			}},
 		},
 	}
 }

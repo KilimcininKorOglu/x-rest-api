@@ -14,7 +14,7 @@ A read that does not name an account goes to the next enabled account, round-rob
 
 A locked account is skipped for that operation only. An account cooling down on search still serves timelines. The **Accounts** page shows each account's active locks.
 
-When no account is available, the response is `503`.
+When no account is available, the response is `503`. Its `Retry-After` header gives the seconds until the first account comes free.
 
 ## Daily cap
 

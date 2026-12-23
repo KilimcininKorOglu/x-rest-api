@@ -20,6 +20,7 @@ const (
 type feedResult struct {
 	status      int
 	contentType string
+	retryAfter  string // Retry-After of a failed read, "" when the wait is unknown
 	body        []byte
 }
 
@@ -44,6 +45,9 @@ func (f feedResult) write(w http.ResponseWriter) {
 		w.Header().Set("Cache-Control", "max-age=300")
 	} else {
 		w.Header().Set("Cache-Control", "no-store")
+	}
+	if f.retryAfter != "" {
+		w.Header().Set("Retry-After", f.retryAfter)
 	}
 	w.WriteHeader(f.status)
 	if _, err := w.Write(f.body); err != nil {
@@ -155,5 +159,6 @@ func (b *bufferedResponse) result() feedResult {
 	if b.status == 0 {
 		b.status = http.StatusOK
 	}
-	return feedResult{status: b.status, contentType: b.header.Get("Content-Type"), body: b.body.Bytes()}
+	return feedResult{status: b.status, contentType: b.header.Get("Content-Type"),
+		retryAfter: b.header.Get("Retry-After"), body: b.body.Bytes()}
 }

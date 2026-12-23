@@ -122,7 +122,8 @@ func (s *Session) TweetOEmbed(id string, o OEmbedOptions) (*OEmbed, error) {
 	if r.status < 200 || r.status >= 300 {
 		// x.com sends an HTML page with an error status, so the body is not
 		// passed on to the caller.
-		return nil, &UpstreamError{Op: "OEmbed", Status: r.status, Body: "publish.x.com sent no embed"}
+		return nil, &UpstreamError{Op: "OEmbed", Status: r.status, Body: "publish.x.com sent no embed",
+			RetryAfter: retryAfter(r.status, r.header)}
 	}
 	var e OEmbed
 	if err := json.Unmarshal(r.body, &e); err != nil {

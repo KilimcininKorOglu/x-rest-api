@@ -196,11 +196,7 @@ func (c *XClient) doUpload(op string, req *http.Request) (map[string]any, error)
 		return nil, fmt.Errorf("%s: read body: %w", op, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		code, msg := parseXErrors(body)
-		return nil, &UpstreamError{
-			Op: op, Status: resp.StatusCode, Body: truncate(body, 300),
-			Code: code, Msg: msg, HTML: isHTMLBlock(resp.Header, body),
-		}
+		return nil, statusError(op, resp, body)
 	}
 	return decodeUpload(op, body)
 }

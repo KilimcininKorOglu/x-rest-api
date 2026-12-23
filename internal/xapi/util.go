@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,43 @@ type UpstreamError struct {
 
 func (e *UpstreamError) Error() string {
 	return fmt.Sprintf("%s: upstream status %d: %s", e.Op, e.Status, e.Body)
+}
+
+// statusError is the UpstreamError for a reply with a non-2xx status.
+func statusError(op string, resp *http.Response, body []byte) *UpstreamError {
+	code, msg := parseXErrors(body)
+	return &UpstreamError{
+		Op: op, Status: resp.StatusCode, Body: truncate(body, 300),
+		Code: code, Msg: msg, HTML: isHTMLBlock(resp.Header, body),
+		RetryAfter: retryAfter(resp.StatusCode, resp.Header),
+	}
+}
+
+// maxRetryAfter is the longest wait passed on, in seconds. x.com's windows are
+// 15 minutes to a day, so a longer value is a broken header.
+const maxRetryAfter = 24 * 60 * 60
+
+// retryAfter is how long x.com asks to wait after a 429: Retry-After when it
+// gives seconds, else the time to x-rate-limit-reset. It is 0 for any other
+// status and when neither header names a future time.
+func retryAfter(status int, h http.Header) time.Duration {
+	if status != http.StatusTooManyRequests {
+		return 0
+	}
+	if wait := secondsPast(h.Get("Retry-After"), 0); wait > 0 {
+		return wait
+	}
+	return secondsPast(h.Get("x-rate-limit-reset"), time.Now().Unix())
+}
+
+// secondsPast is how far v, a whole number of seconds, lies past base: 0 when it
+// is not a number or not past base, and maxRetryAfter at most.
+func secondsPast(v string, base int64) time.Duration {
+	sec, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || sec <= base {
+		return 0
+	}
+	return time.Duration(min(sec-base, maxRetryAfter)) * time.Second
 }
 
 // QueryNotFound reports x.com's answer to a GraphQL request whose queryId it does

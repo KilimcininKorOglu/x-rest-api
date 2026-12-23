@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** a write refuses a JSON body with an unknown field or with anything after the JSON value, as the reads already do. Before, a misspelled `reply_to` was ignored and the reply went out as a tweet of its own
 - Every write body has a size limit: 64 KiB, 1 MiB for `POST /v1/tweets/long` and `POST /v1/grok/chat`, and 8 MiB for `PUT /v1/me/profile/image` and `PUT /v1/me/profile/banner`. A larger body is 400
 - **Breaking:** `POST /v1/users/latest-tweets` can answer a part of its users. When the accounts run out of requests midway, the reply is a 200 with the tweets read so far, and the users left are named in the `X-Unread-Users` header and in `unread_users`. Before, the whole batch started again on the next account and ended in an error, so more than 50 users never worked. An unknown handle is now skipped, as an unknown id already was; before, it made the whole request a 404
+- A 429 or a 503 carries `Retry-After` when the wait is known: the time to x.com's reset, or until the first account comes free. Feed addresses send it too. Before, only the syndication timeline did
 - `POST /v1/media` refuses a file over 512 MiB with a 400. Before, the server cut the file at 512 MiB and uploaded the broken part under a 201
 
 ### Security

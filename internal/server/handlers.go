@@ -313,10 +313,24 @@ func (s *Server) rotateRead(r *http.Request, scoped bool, op string, do readFn) 
 	var a readAttempt
 	for range maxReadAttempts {
 		if a = s.attemptRead(r, scoped, op, do); a.outcome != outcomeRetry {
-			break
+			return a
 		}
 	}
+	s.setPoolWait(asUpstream(a.err), op)
 	return a
+}
+
+// setPoolWait makes the wait of a rotating read's last refusal the pool's: a
+// repeat goes to whichever account is free first, not to the one that refused.
+func (s *Server) setPoolWait(up *xapi.UpstreamError, op string) {
+	if up == nil || upstreamStatus(up) != http.StatusTooManyRequests {
+		return
+	}
+	wait, err := s.pool.Wait(lockOp(op, up))
+	if err != nil {
+		log.Printf("server: wait for an account on %s: %v", op, err)
+	}
+	up.RetryAfter = wait
 }
 
 // attemptRead runs a read once, on the account pickAccount gives, and applies
@@ -604,6 +618,9 @@ func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, errOtherAccount) {
 		writeError(w, http.StatusForbidden, "this API key is bound to another account: leave out X-Account or name the bound account")
 		return
+	}
+	if none, ok := errors.AsType[*noAccountError](err); ok {
+		setRetryAfter(w, none.wait)
 	}
 	writeError(w, http.StatusServiceUnavailable, err.Error())
 }

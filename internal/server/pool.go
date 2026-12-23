@@ -29,7 +29,64 @@ type Pool struct {
 // NewPool builds a rotation pool backed by the store.
 func NewPool(st *store.Store) *Pool { return &Pool{st: st} }
 
-// Next returns the next account available for op, round-robin.
+// noAccountError reports that no account can serve op now. wait is how long until
+// the first one can; 0 when none comes free by itself.
+type noAccountError struct {
+	op   string
+	wait time.Duration
+}
+
+func (e *noAccountError) Error() string {
+	return fmt.Sprintf("no available accounts for %s (all disabled, cooling down, or over the daily cap)", e.op)
+}
+
+// Wait is how long until an enabled account can serve op: until the earliest end
+// of a lock on op or of the daily cap. It is 0 when an account is free now and
+// when no account is enabled.
+func (p *Pool) Wait(op string) (time.Duration, error) {
+	accts, err := p.st.ListAccounts()
+	if err != nil {
+		return 0, err
+	}
+	locks, err := p.st.ActiveLocksByAccount()
+	if err != nil {
+		return 0, err
+	}
+	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
+	if err != nil {
+		return 0, err
+	}
+	now := time.Now()
+	first := now
+	found := false
+	for _, a := range accts {
+		if !a.Enabled {
+			continue
+		}
+		if free := freeAt(a, locks[a.ID], op, limit, now); !found || free.Before(first) {
+			first, found = free, true
+		}
+	}
+	return first.Sub(now), nil
+}
+
+// freeAt is when the account can serve op again: now, or the later end of its
+// lock on op and of the UTC day whose request cap it used up.
+func freeAt(a store.Account, locks []store.AccountLock, op string, limit int, now time.Time) time.Time {
+	free := now
+	if store.OverDailyCap(a, limit, now) {
+		free = now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
+	}
+	for _, l := range locks {
+		if l.Op == op && l.UnlockUntil.After(free) {
+			free = l.UnlockUntil
+		}
+	}
+	return free
+}
+
+// Next returns the next account available for op, round-robin, or a
+// noAccountError when there is none.
 func (p *Pool) Next(op string) (store.Account, error) {
 	avail, err := p.st.ListAvailableAccountsForOp(op)
 	if err != nil {
@@ -40,7 +97,11 @@ func (p *Pool) Next(op string) (store.Account, error) {
 		return store.Account{}, err
 	}
 	if len(avail) == 0 {
-		return store.Account{}, fmt.Errorf("no available accounts for %s (all disabled, cooling down, or over the daily cap)", op)
+		wait, err := p.Wait(op)
+		if err != nil {
+			return store.Account{}, err
+		}
+		return store.Account{}, &noAccountError{op: op, wait: wait}
 	}
 	p.mu.Lock()
 	a := avail[p.idx%len(avail)]

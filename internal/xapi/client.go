@@ -214,11 +214,7 @@ func decodeGraphQL(resp *http.Response, op string) (map[string]any, int, error) 
 		return nil, resp.StatusCode, fmt.Errorf("%s: read body: %w", op, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		code, msg := parseXErrors(body)
-		return nil, resp.StatusCode, &UpstreamError{
-			Op: op, Status: resp.StatusCode, Body: truncate(body, 300),
-			Code: code, Msg: msg, HTML: isHTMLBlock(resp.Header, body),
-		}
+		return nil, resp.StatusCode, statusError(op, resp, body)
 	}
 	var out map[string]any
 	if err := json.Unmarshal(body, &out); err != nil {
@@ -302,11 +298,7 @@ func (c *XClient) doRaw(op string, req *http.Request) ([]byte, error) {
 		return nil, fmt.Errorf("%s: read body: %w", op, err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		code, msg := parseXErrors(body)
-		return nil, &UpstreamError{
-			Op: op, Status: resp.StatusCode, Body: truncate(body, 300),
-			Code: code, Msg: msg, HTML: isHTMLBlock(resp.Header, body),
-		}
+		return nil, statusError(op, resp, body)
 	}
 	return body, nil
 }
