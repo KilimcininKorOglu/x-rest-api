@@ -27,6 +27,10 @@ func (s *Store) SaveManifest(ids map[string]string, flags map[string][]string) e
 			if err != nil {
 				return err
 			}
+			// A release that gives op no flags leaves it out of flags.
+			if _, err := tx.Exec(`DELETE FROM feature_flags WHERE operation = ?`, op); err != nil {
+				return err
+			}
 		}
 		for op, names := range flags {
 			list, err := json.Marshal(names)

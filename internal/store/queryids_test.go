@@ -1,6 +1,9 @@
 package store
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // TestQueryIDsAreSavedTogether checks a save that fails midway keeps none of its
 // ids: a part of them would mix the queryIds of two x.com releases, and the next
@@ -22,6 +25,24 @@ func TestQueryIDsAreSavedTogether(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("stored queryIds after the failed save = %v, want none", got)
+	}
+}
+
+// TestAReleaseWithoutFlagsClearsThem checks an operation found again with a
+// queryId but without flags loses the flags of the older release, while one the
+// refresh did not find keeps its own.
+func TestAReleaseWithoutFlagsClearsThem(t *testing.T) {
+	s := openTemp(t)
+	old := map[string][]string{"SearchTimeline": {"flag_a"}, "CallQuery": {"flag_c"}}
+	if err := s.SaveManifest(map[string]string{"SearchTimeline": "old1", "CallQuery": "old2"}, old); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
+	}
+	if err := s.SaveManifest(map[string]string{"SearchTimeline": "new1"}, nil); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
+	}
+	got, err := s.AllFeatureFlags()
+	if want := map[string][]string{"CallQuery": {"flag_c"}}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("flags = %v, %v; want %v", got, err, want)
 	}
 }
 
