@@ -1,6 +1,8 @@
 package server
 
 import (
+	"database/sql"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -92,6 +94,8 @@ func refuseQuery(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // apiKeyAuth requires a valid, enabled Bearer key and records it on the request.
+// A key the database could not be asked about is a 503, not a 401: the caller
+// must repeat the request, not give up its key.
 func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw := strings.TrimSpace(r.Header.Get("Authorization"))
@@ -101,6 +105,11 @@ func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 			return
 		}
 		key, err := s.store.GetAPIKeyByKey(strings.TrimSpace(raw[len(p):]))
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			log.Printf("server: look up an API key: %v", err)
+			writeError(w, http.StatusServiceUnavailable, "the server could not read its API keys; try again later")
+			return
+		}
 		if err != nil || !key.Enabled {
 			writeError(w, http.StatusUnauthorized, "invalid or disabled API key")
 			return

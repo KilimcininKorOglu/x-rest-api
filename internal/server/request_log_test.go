@@ -18,6 +18,25 @@ func loggedRows(t *testing.T, g *feedRig) []store.RequestLog {
 	return logs
 }
 
+// TestUnreadableKeysAreNoRefusal checks a valid key is not called invalid when
+// the database cannot be read: the caller gets a 503 without the database's
+// text, and nothing is sent to x.com.
+func TestUnreadableKeysAreNoRefusal(t *testing.T) {
+	g := newFeedRig(t)
+	if err := g.s.store.Close(); err != nil {
+		t.Fatalf("close store: %v", err)
+	}
+	for _, target := range []string{"/v1/users/12/tweets", "/metrics"} {
+		w := g.send(http.MethodGet, target, "", "Authorization", "Bearer k-alice")
+		if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), "sql") {
+			t.Errorf("%s: status %d body %s, want 503 without the database error", target, w.Code, w.Body)
+		}
+	}
+	if len(g.rec.ops) != 0 {
+		t.Errorf("x.com was asked for %v, want nothing", g.rec.ops)
+	}
+}
+
 // TestRequestsWithoutAValidKeyFillNoLog checks a caller with no valid key cannot
 // grow the database: its requests show in the access log alone.
 func TestRequestsWithoutAValidKeyFillNoLog(t *testing.T) {
