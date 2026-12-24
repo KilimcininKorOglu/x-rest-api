@@ -81,11 +81,8 @@ func (s *Server) resolveHandles(r *http.Request, handles []string) ([]xapi.UserI
 }
 
 // latestTweet reads the most recent tweet of the user with this id, nil when
-// x.com has none. It asks nothing once the caller has closed the connection.
+// x.com has none.
 func (s *Server) latestTweet(r *http.Request, id string) (*xapi.Tweet, readAttempt) {
-	if err := r.Context().Err(); err != nil {
-		return nil, readAttempt{err: err, outcome: outcomeFail}
-	}
 	var tw *xapi.Tweet
 	a := s.rotateRead(r, false, "UserTweets", func(c *xapi.XClient) (any, string, error) {
 		var err error

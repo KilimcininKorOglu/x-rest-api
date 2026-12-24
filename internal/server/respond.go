@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
@@ -211,10 +212,17 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]any{"error": map[string]string{"message": msg}})
 }
 
+// statusCallerGone is the status of a read whose caller closed the connection.
+// Nobody receives it: it keeps such a read out of the server errors in the
+// request log and the metrics. No standard code exists for this; 499 is the
+// one common proxies log.
+const statusCallerGone = 499
+
 // fail maps a client/upstream error to an HTTP status, writes it, and records the
 // upstream status and message on the request for logging. Upstream non-2xx statuses
 // are mirrored (so callers see rate limits); a missing transaction id is a 400;
-// anything else is a 502.
+// a caller that closed the connection is statusCallerGone; anything else is a
+// 502.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	up, isUp := errors.AsType[*xapi.UpstreamError](err)
 	_, isTx := errors.AsType[*xapi.TxRequiredError](err)
@@ -236,6 +244,8 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 	case isUp:
 		setRetryAfter(w, up.RetryAfter)
 		writeError(w, upstreamStatus(up), err.Error())
+	case errors.Is(err, context.Canceled):
+		writeError(w, statusCallerGone, "the caller closed the connection")
 	default:
 		writeError(w, http.StatusBadGateway, err.Error())
 	}

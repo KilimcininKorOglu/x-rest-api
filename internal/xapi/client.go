@@ -2,6 +2,7 @@ package xapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -65,6 +66,7 @@ type XClient struct {
 	rateLimits map[string]*RateLimit // of the last reply of each op that named them
 	http       tls_client.HttpClient // the account's own transport
 	httpErr    error                 // why the account's transport could not be built
+	ctx        context.Context       // ends the requests of the client
 }
 
 // RateLimit holds the x-rate-limit-* headers of one upstream response.
@@ -78,7 +80,15 @@ type RateLimit struct {
 // transport that cannot be built fails every call of the client.
 func NewClientFor(sess *Session, acct Account) *XClient {
 	cl, err := sess.accountClient(acct)
-	return &XClient{sess: sess, acct: acct, rateLimits: map[string]*RateLimit{}, http: cl, httpErr: err}
+	return &XClient{sess: sess, acct: acct, rateLimits: map[string]*RateLimit{}, http: cl, httpErr: err, ctx: context.Background()}
+}
+
+// WithContext makes the account requests of c end with ctx, and returns c. Bind
+// a read to its caller this way, never a write: x.com may have carried out a
+// write that was cut, and a caller that repeats it carries it out twice.
+func (c *XClient) WithContext(ctx context.Context) *XClient {
+	c.ctx = ctx
+	return c
 }
 
 // TransportError is a request that got no answer from x.com: the proxy or
@@ -98,7 +108,7 @@ func (c *XClient) do(req *http.Request) (*http.Response, error) {
 		return nil, &TransportError{Err: c.httpErr}
 	}
 	c.sess.setFetchHeaders(req)
-	resp, err := c.http.Do(req)
+	resp, err := c.http.Do(req.WithContext(c.ctx))
 	if err != nil {
 		return nil, &TransportError{Err: err}
 	}

@@ -43,6 +43,7 @@ Counters start at 0 when the server starts.
 
 - `route` is the pattern of the route, such as `/v1/users/{handle}`, never the requested path. A request that is refused before its route is known, for example one without a key, has the route `/v1/*`. A path that no route has is `unmatched`.
 - `method` is `other` when no route can have the method.
+- `status` of a request is `499` when the client closed the connection before the read was done. The server then stops the read at x.com.
 - `status` of an x.com error is the HTTP status that x.com sent. It is `none` when x.com did not answer, and `200` when x.com reported the error in a successful reply. One read can try up to three accounts, so one request can add several x.com errors and still succeed. Requests of the public fallback are not counted.
 - The ready accounts minus the locks of an operation are the accounts that can serve this operation now.
 

@@ -43,6 +43,7 @@ Counter'lar sunucu başladığında 0'dan başlar.
 
 - `route`, istenen path değil route şablonudur. Örnek: `/v1/users/{handle}`. Route'u belli olmadan reddedilen istek (örneğin key'i olmayan istek) `/v1/*` olarak görünür. Hiçbir route'a uymayan path `unmatched` olur.
 - `method`, hiçbir route'un kullanmadığı bir method için `other` olur.
+- İstemci okuma bitmeden bağlantıyı kapatırsa isteğin `status` değeri `499` olur. Sunucu bu durumda x.com'daki okumayı durdurur.
 - x.com hatasındaki `status`, x.com'un gönderdiği HTTP durum kodudur. x.com yanıt vermediyse `none` olur. x.com hatayı başarılı bir yanıtın içinde bildirdiyse `200` olur. Bir okuma en fazla üç hesabı dener. Bu yüzden tek istek birkaç x.com hatası ekleyip yine de başarılı olabilir. Public fallback istekleri sayılmaz.
 - Hazır hesap sayısından bir işlemin kilit sayısını çıkarın. Sonuç, o işlemi o anda yapabilen hesap sayısıdır.
 

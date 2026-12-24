@@ -359,16 +359,23 @@ func (s *Server) setPoolWait(up *xapi.UpstreamError, ops []string) {
 
 // attemptRead runs a read once, on the account pickAccount gives, and applies
 // what the reply means for that account. ops starts with the read's primary op.
-// It writes no response.
+// It writes no response. The read ends when the caller closes the connection;
+// that says nothing about the account, so it has no effect on it.
 func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do readFn) readAttempt {
+	if err := r.Context().Err(); err != nil {
+		return readAttempt{err: err, outcome: outcomeFail}
+	}
 	acct, pinned, err := s.pickAccount(r, scoped, ops...)
 	if err != nil {
 		return readAttempt{err: err, outcome: outcomeNoAccount}
 	}
 	setAccount(r, acct.ID)
-	cli := xapi.NewClientFor(s.sess, toXAPI(acct))
+	cli := xapi.NewClientFor(s.sess, toXAPI(acct)).WithContext(r.Context())
 	payload, cur, err := do(cli)
 	s.observe(acct.ID, cli)
+	if gone := r.Context().Err(); gone != nil && err != nil && asUpstream(err) == nil {
+		return readAttempt{err: gone, outcome: outcomeFail}
+	}
 	if err != nil {
 		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, ops[0], pinned, cli.RateLimits())}
 	}
