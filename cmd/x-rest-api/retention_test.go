@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"log"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -92,6 +95,49 @@ func TestRetentionDeletesOnlyOldLogs(t *testing.T) {
 						t.Errorf("logs after %v = %v, want %v", c.after, got, c.want)
 					}
 				})
+			})
+		})
+	}
+}
+
+// TestRetentionReportsABadSetting checks a stored retention that is not a whole
+// number of 0 or more is named in the log and deletes nothing, while the pass
+// still removes expired locks.
+func TestRetentionReportsABadSetting(t *testing.T) {
+	for _, days := range []string{"abc", "-2"} {
+		t.Run(days, func(t *testing.T) {
+			db := filepath.Join(t.TempDir(), "t.db")
+			saveRetention(t, db, days)
+			addLogAt(t, db, "/v1/old", "1999-12-20 00:00:00")
+			var buf bytes.Buffer
+			out := log.Writer()
+			log.SetOutput(&buf)
+			defer log.SetOutput(out)
+			synctest.Test(t, func(t *testing.T) {
+				st := openDB(t, db)
+				id, err := st.CreateAccount("alice", "at-0001", "ct0-0001", true)
+				if err != nil {
+					t.Fatalf("CreateAccount: %v", err)
+				}
+				if err := st.LockAccountOp(id, "UserTweets", time.Now().Add(time.Minute)); err != nil {
+					t.Fatalf("LockAccountOp: %v", err)
+				}
+				runRetention(t, st, 90*time.Minute, func() {
+					if got := loggedPaths(t, st); !slices.Equal(got, []string{"/v1/old"}) {
+						t.Errorf("logs = %v, want the old one kept", got)
+					}
+				})
+			})
+			if !strings.Contains(buf.String(), store.SettingLogRetention) {
+				t.Errorf("log = %q, want it to name %s", buf.String(), store.SettingLogRetention)
+			}
+			withRawDB(t, db, func(d *sql.DB) error {
+				var n int
+				err := d.QueryRow(`SELECT COUNT(*) FROM account_locks`).Scan(&n)
+				if n != 0 {
+					t.Errorf("%d lock rows, want the expired one gone", n)
+				}
+				return err
 			})
 		})
 	}

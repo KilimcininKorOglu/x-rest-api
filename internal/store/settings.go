@@ -61,6 +61,17 @@ func (s *Store) BackupKeep() (int, error) {
 	return n, nil
 }
 
+// LogRetention returns the days request logs are kept: 0, which keeps them
+// forever, when unset, an error for a stored value that is not 0 or a positive
+// whole number.
+func (s *Store) LogRetention() (int, error) {
+	n, err := s.SettingInt(SettingLogRetention)
+	if err == nil && n < 0 {
+		return 0, fmt.Errorf("setting %s holds %d, not a whole number of 0 or more", SettingLogRetention, n)
+	}
+	return n, err
+}
+
 // RateLimitReserve returns the reserve percent: DefaultRateLimitReserve when
 // unset, an error for a stored value that is not a whole number from 0 to 99
 // (100 or more would lock an account on every reply).
@@ -92,9 +103,9 @@ func (s *Store) GetSetting(key, def string) (string, error) {
 	return v, nil
 }
 
-// SettingInt returns an integer setting, 0 when it is unset. Unlike
-// GetSettingInt it reports a read error and a stored value that is not a
-// number, for callers where a silent 0 changes behavior (0 is "no cap").
+// SettingInt returns an integer setting, 0 when it is unset. A read error and a
+// stored value that is not a number are errors, because a silent 0 changes
+// behavior (0 is "no cap").
 func (s *Store) SettingInt(key string) (int, error) {
 	v, err := s.GetSetting(key, "")
 	if err != nil || v == "" {
@@ -123,19 +134,6 @@ func (s *Store) GetSettingBool(key string, def bool) bool {
 		return def
 	}
 	return v == "true" || v == "1"
-}
-
-// GetSettingInt returns an integer setting.
-func (s *Store) GetSettingInt(key string, def int) int {
-	v, err := s.GetSetting(key, "")
-	if err != nil || v == "" {
-		return def
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil {
-		return def
-	}
-	return n
 }
 
 // AllSettings returns every stored setting.

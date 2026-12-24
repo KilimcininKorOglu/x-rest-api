@@ -164,6 +164,18 @@ func homeAccount(st *store.Store) func() (xapi.Account, error) {
 	}
 }
 
+// pruneLogs deletes the request logs older than the retention setting. A setting
+// that cannot be read deletes nothing and is an error: read as 0 it would keep
+// the logs forever without a trace.
+func pruneLogs(st *store.Store) error {
+	days, err := st.LogRetention()
+	if err != nil {
+		return err
+	}
+	_, err = st.DeleteLogsOlderThan(days)
+	return err
+}
+
 // retentionLoop periodically prunes old request logs per the retention setting.
 func retentionLoop(ctx context.Context, st *store.Store) {
 	t := time.NewTicker(time.Hour)
@@ -173,7 +185,7 @@ func retentionLoop(ctx context.Context, st *store.Store) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if _, err := st.DeleteLogsOlderThan(st.GetSettingInt(store.SettingLogRetention, 0)); err != nil {
+			if err := pruneLogs(st); err != nil {
 				log.Printf("retention: %v", err)
 			}
 			if err := st.PurgeExpiredAccountLocks(); err != nil {
