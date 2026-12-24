@@ -6,11 +6,13 @@ x-rest-api, x.com'u yönetim panelinde eklediğiniz hesapların cookie'leriyle �
 
 Hesap belirtmeyen bir okuma, sıradaki etkin hesaba gider (round-robin). x.com her GraphQL işlemini ayrı ayrı sınırlar. Bu yüzden sunucu bir hesabı tamamen değil, yalnızca o işlem için kilitler:
 
-| Olay                              | O işlemdeki kilit süresi            |
-|-----------------------------------|-------------------------------------|
-| x.com `429` döndürür              | 15 dakika                           |
-| x.com `404` döndürür              | 5 dakika                            |
-| `x-rate-limit-remaining` `0` olur | `x-rate-limit-reset` zamanına kadar |
+| Olay                                       | O işlemdeki kilit süresi            |
+|--------------------------------------------|-------------------------------------|
+| x.com `429` döndürür                       | 15 dakika                           |
+| x.com `404` döndürür                       | 5 dakika                            |
+| `x-rate-limit-remaining` ayrılan paya iner | `x-rate-limit-reset` zamanına kadar |
+
+Ayrılan pay, rotasyonun her limitten hesabın sahibine bıraktığı bölümdür. Settings'teki **Rate-limit reserve** bu payı limitin yüzdesi olarak belirler. Varsayılan değer 10'dur, `0` limitin tamamını kullanır.
 
 Kilitli hesap yalnızca o işlemde atlanır. Aramada beklemeye alınan bir hesap timeline isteklerine yanıt vermeye devam eder. **Accounts** sayfası her hesabın etkin kilitlerini gösterir.
 

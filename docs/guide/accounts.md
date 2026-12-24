@@ -6,11 +6,13 @@ x-rest-api calls x.com with the cookies of the accounts you add in the admin pan
 
 A read that does not name an account goes to the next enabled account, round-robin. x.com rate-limits each GraphQL operation separately, so the server locks an account per operation, not as a whole:
 
-| Event                                | Lock on that operation     |
-|--------------------------------------|----------------------------|
-| x.com answers `429`                  | 15 minutes                 |
-| x.com answers `404`                  | 5 minutes                  |
-| `x-rate-limit-remaining` reaches `0` | Until `x-rate-limit-reset` |
+| Event                                         | Lock on that operation     |
+|-----------------------------------------------|----------------------------|
+| x.com answers `429`                           | 15 minutes                 |
+| x.com answers `404`                           | 5 minutes                  |
+| `x-rate-limit-remaining` falls to the reserve | Until `x-rate-limit-reset` |
+
+The reserve is the part of each limit that rotation leaves to the account's owner. **Rate-limit reserve** in Settings sets it as a percentage of the limit: 10 by default, and `0` uses the whole limit.
 
 A locked account is skipped for that operation only. An account cooling down on search still serves timelines. The **Accounts** page shows each account's active locks.
 
