@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 
@@ -38,7 +39,7 @@ func Open(path string) (*Store, error) {
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
 		// Non-fatal: the DB works, but warn since it holds secrets.
-		fmt.Fprintf(os.Stderr, "store: chmod %s: %v\n", path, err)
+		log.Printf("store: chmod %s: %v", path, err)
 	}
 	return s, nil
 }

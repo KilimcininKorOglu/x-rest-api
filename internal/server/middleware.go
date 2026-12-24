@@ -67,7 +67,7 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 	if err := s.store.InsertLog(l); err != nil {
 		// Logging must not break the request path; report and continue.
 		s.metrics.logFailure()
-		println("requestLog: insert:", err.Error())
+		log.Printf("server: no log row for %s %q, status %d, API key %d: %v", l.Method, l.Path, l.Status, ri.apiKey.ID, err)
 	}
 }
 
