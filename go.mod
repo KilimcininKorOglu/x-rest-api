@@ -1,6 +1,6 @@
 module x-rest-api
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/bogdanfinn/fhttp v0.7.3
