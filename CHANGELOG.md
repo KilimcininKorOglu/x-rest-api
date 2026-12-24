@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server builds with Go 1.27.5 or later, and the Docker image uses it. Go 1.27.4 has known flaws in its HTTP, multipart and JSON code that let a request use too much memory or CPU
 - The request log keeps only requests that have a valid API key. Before, every refused request added a row, so anyone who reached the port could fill the disk. Refused requests still show in the access log on the standard output and in `/metrics`
 - The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected
+- The admin panel reads at most 64 KiB of a form and no file upload. Before, a client without a sign-in could send a large upload that the server kept in memory and in temporary files
 - Password guesses on the admin panel are limited per client address. From the fifth wrong password on, the address waits 30 seconds, then twice as long after each further one, up to 15 minutes, and gets a 429 with `Retry-After` meanwhile. Behind a reverse proxy all clients share one address
 
 ## [2.5.0] - 2026-12-13
