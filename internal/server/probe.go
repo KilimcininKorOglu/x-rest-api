@@ -5,6 +5,7 @@ package server
 // ask the question directly, before a user request hits the bad account.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -56,7 +57,7 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	if u.ScreenName == "" {
 		return "", false, errNoHandle
 	}
-	s.markAccountUsed(acct.ID)
+	s.markAccountUsed(context.Background(), acct.ID)
 	return u.ScreenName, false, nil
 }
 
@@ -64,13 +65,13 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 // the probe's answer: a real auth failure or a suspension code disables the
 // account through the same rule a failed live read uses.
 func (s *Server) probeResult(id int64, op string, cli *xapi.XClient, err error) (bool, error) {
-	s.observe(id, cli)
+	s.observe(context.Background(), id, cli)
 	if err == nil {
 		return false, nil
 	}
 	s.metrics.upstreamError(op, err)
 	if up := asUpstream(err); up != nil && isBanned(up) {
-		s.disableBanned(id, up)
+		s.disableBanned(context.Background(), id, up)
 		return true, err
 	}
 	return false, err

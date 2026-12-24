@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"time"
 
 	"x-rest-api/internal/config"
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 )
 
@@ -76,7 +76,7 @@ func backupLoop(ctx context.Context, st *store.Store, dbPath string) {
 	defer t.Stop()
 	for {
 		if err := dailyBackup(st, dbPath); err != nil {
-			log.Printf("daily backup: %v", err)
+			logging.Errorf(ctx, "daily backup: %v", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -94,7 +94,7 @@ func dailyBackup(st *store.Store, dbPath string) error {
 	}
 	path, err := store.BackupDaily(dbPath, keep, time.Now())
 	if path != "" {
-		log.Printf("daily backup written to %s", path)
+		logging.Infof(context.Background(), "daily backup written to %s", path)
 	}
 	return err
 }

@@ -3,7 +3,6 @@ package xapi
 import (
 	"context"
 	"fmt"
-	"log"
 	"maps"
 	"strings"
 	"sync"
@@ -12,6 +11,8 @@ import (
 	http "github.com/bogdanfinn/fhttp"
 	tls_client "github.com/bogdanfinn/tls-client"
 	"github.com/bogdanfinn/tls-client/profiles"
+
+	"x-rest-api/internal/logging"
 )
 
 // bearer is the public web-client token hardcoded in x.com's main.js. It is not
@@ -65,7 +66,7 @@ func resolveProfile(name string) string {
 		return name
 	}
 	if name != "" {
-		log.Printf("tls profile %q is not a known chrome_ profile; using %s", name, defaultProfile)
+		logging.Warnf(context.Background(), "tls profile %q is not a known chrome_ profile; using %s", name, defaultProfile)
 	}
 	return defaultProfile
 }

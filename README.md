@@ -434,6 +434,8 @@ docker compose logs -f api
 docker compose down
 ```
 
+The server writes its log to stdout, one `key=value` line per event with a `level` of `INFO`, `WARN` or `ERROR`. A line about a request carries `request_id`, the `X-Request-Id` of its reply.
+
 The SQLite database is bind-mounted from the repo's `./data`, so it survives `docker compose down`. On Docker Desktop, do not open it from the host (for example with `sqlite3`) while the container runs: SQLite file locks do not cross the bind mount, so the two sides can write at the same time and lose data. Stop the container first, or open a copy of `x-rest-api.db` and `x-rest-api.db-wal`.
 
 The port is published on `127.0.0.1` because the service terminates no TLS and the database holds plaintext cookies and API keys; put a TLS proxy in front to expose it.

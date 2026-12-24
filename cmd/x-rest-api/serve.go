@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"net/http"
 	"sync"
 	"time"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/server"
 )
 
@@ -44,7 +44,7 @@ func serve(ctx context.Context, stop func(), l net.Listener, srv *http.Server, t
 	case err = <-failed:
 	case <-ctx.Done():
 	}
-	log.Println("x-rest-api shutting down")
+	logging.Infof(ctx, "x-rest-api shutting down")
 	err = errors.Join(err, drain(srv, endReads, t))
 	stop()
 	running.Wait()

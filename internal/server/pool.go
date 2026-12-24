@@ -1,14 +1,15 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"log"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
 )
@@ -98,8 +99,9 @@ func freeAt(a store.Account, locks []store.AccountLock, ops []string, limit int,
 
 // Next returns the next account available for all of ops, round-robin, and counts
 // a read on it, or a noAccountError when there is none. A daily cap that cannot
-// be read is an error: treating it as 0 would lift the cap.
-func (p *Pool) Next(ops ...string) (store.Account, error) {
+// be read is an error: treating it as 0 would lift the cap. The context of the
+// pool's methods only names the request in the log; it never ends their work.
+func (p *Pool) Next(ctx context.Context, ops ...string) (store.Account, error) {
 	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
 	if err != nil {
 		return store.Account{}, err
@@ -113,7 +115,7 @@ func (p *Pool) Next(ops ...string) (store.Account, error) {
 	start := p.turn()
 	for i := range avail {
 		a := avail[(start+i)%len(avail)]
-		ok, err := p.count(a.ID, limit)
+		ok, err := p.count(ctx, a.ID, limit)
 		if err != nil {
 			return store.Account{}, err
 		}
@@ -138,12 +140,12 @@ func (p *Pool) turn() int {
 
 // Use counts a read on an account the request names, or returns errDailyLimit
 // when the account is at its daily cap.
-func (p *Pool) Use(id int64) error {
+func (p *Pool) Use(ctx context.Context, id int64) error {
 	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
 	if err != nil {
 		return err
 	}
-	ok, err := p.count(id, limit)
+	ok, err := p.count(ctx, id, limit)
 	if err == nil && !ok {
 		err = errDailyLimit
 	}
@@ -153,10 +155,10 @@ func (p *Pool) Use(id int64) error {
 // count counts a read before it is sent, so requests that run at the same time
 // and reads that fail count too. It returns false for an account at its cap.
 // Without a cap nothing depends on the count, so a failed write is only logged.
-func (p *Pool) count(id int64, limit int) (bool, error) {
+func (p *Pool) count(ctx context.Context, id int64, limit int) (bool, error) {
 	ok, err := p.st.UseAccount(id, limit)
 	if err != nil && limit <= 0 {
-		log.Printf("pool: count a read on account %d: %v", id, err)
+		logging.Errorf(ctx, "pool: count a read on account %d: %v", id, err)
 		return true, nil
 	}
 	return ok, err
@@ -164,7 +166,7 @@ func (p *Pool) count(id int64, limit int) (bool, error) {
 
 // Fail locks an account for one op when it hits a rate-limit-style wall, so
 // rotation skips it for that op until it recovers (other ops stay usable).
-func (p *Pool) Fail(id int64, op string, status int) {
+func (p *Pool) Fail(ctx context.Context, id int64, op string, status int) {
 	var d time.Duration
 	switch status {
 	case 429:
@@ -174,26 +176,26 @@ func (p *Pool) Fail(id int64, op string, status int) {
 	default:
 		return
 	}
-	p.lock(id, op, time.Now().Add(d))
+	p.lock(ctx, id, op, time.Now().Add(d))
 }
 
 // FailTransport locks an account for one op when x.com could not be reached
 // through it, so rotation tries the op on other accounts while its proxy or
 // network is down.
-func (p *Pool) FailTransport(id int64, op string) {
-	p.lock(id, op, time.Now().Add(cooldownTransport))
+func (p *Pool) FailTransport(ctx context.Context, id int64, op string) {
+	p.lock(ctx, id, op, time.Now().Add(cooldownTransport))
 }
 
 // Observe applies the upstream rate-limit headers: when an account's remaining
 // budget for op falls to the reserve, lock it until the exact reset time so
 // rotation skips it while the rest stays for the account owner.
-func (p *Pool) Observe(id int64, op string, rl *xapi.RateLimit) {
-	if rl == nil || rl.Reset == 0 || rl.Remaining > p.reserveFloor(rl.Limit) {
+func (p *Pool) Observe(ctx context.Context, id int64, op string, rl *xapi.RateLimit) {
+	if rl == nil || rl.Reset == 0 || rl.Remaining > p.reserveFloor(ctx, rl.Limit) {
 		return
 	}
 	reset := time.Unix(rl.Reset, 0)
 	if reset.After(time.Now()) {
-		p.lock(id, op, reset)
+		p.lock(ctx, id, op, reset)
 	}
 }
 
@@ -201,10 +203,10 @@ func (p *Pool) Observe(id int64, op string, rl *xapi.RateLimit) {
 // the reserve percent of the limit, rounded up. An unknown limit (0) gives 0. A
 // reserve setting that cannot be read is logged and treated as 0, the lock at
 // exhaustion; the upstream call has already run, so the read is not failed.
-func (p *Pool) reserveFloor(limit int) int {
+func (p *Pool) reserveFloor(ctx context.Context, limit int) int {
 	pct, err := p.st.RateLimitReserve()
 	if err != nil {
-		log.Printf("pool: rate-limit reserve: %v", err)
+		logging.Errorf(ctx, "pool: rate-limit reserve: %v", err)
 		return 0
 	}
 	return (limit*pct + 99) / 100
@@ -213,9 +215,9 @@ func (p *Pool) reserveFloor(limit int) int {
 // lock records a per-op cooldown. The upstream call has already run when this is
 // called, so a failed write must not fail the response (a client retry could
 // repeat a write); it is logged so a broken store cannot hide behind rotation.
-func (p *Pool) lock(id int64, op string, until time.Time) {
+func (p *Pool) lock(ctx context.Context, id int64, op string, until time.Time) {
 	if err := p.st.LockAccountOp(id, op, until); err != nil {
-		log.Printf("pool: lock account %d for %s: %v", id, op, err)
+		logging.Errorf(ctx, "pool: lock account %d for %s: %v", id, op, err)
 	}
 }
 

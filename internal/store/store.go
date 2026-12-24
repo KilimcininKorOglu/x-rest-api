@@ -1,15 +1,17 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 
 	"modernc.org/sqlite"
+
+	"x-rest-api/internal/logging"
 )
 
 // Store wraps the SQLite database.
@@ -39,7 +41,7 @@ func Open(path string) (*Store, error) {
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
 		// Non-fatal: the DB works, but warn since it holds secrets.
-		log.Printf("store: chmod %s: %v", path, err)
+		logging.Warnf(context.Background(), "store: chmod %s: %v", path, err)
 	}
 	return s, nil
 }

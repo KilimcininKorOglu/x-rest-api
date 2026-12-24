@@ -8,10 +8,10 @@ package xapi
 // request's method+path.
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"math"
 	"math/rand"
 	"regexp"
@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"golang.org/x/net/html"
+
+	"x-rest-api/internal/logging"
 )
 
 const (
@@ -104,7 +106,7 @@ func (g *txGen) ensure() (*txKey, int, error) {
 	}
 	g.lastErr = err
 	g.retryAt = g.now().Add(txRetryAfter)
-	log.Printf("tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
+	logging.Warnf(context.Background(), "tx: key build failed, next attempt after %s: %v", g.retryAt.Format(time.RFC3339), err)
 	return nil, 0, err
 }
 
@@ -158,7 +160,7 @@ func (g *txGen) finishRebuild(k *txKey, err error) bool {
 	close(g.rebuilding)
 	g.rebuilding = nil
 	if err != nil {
-		log.Printf("tx: key rebuild after a refused id failed, keeping the old key: %v", err)
+		logging.Warnf(context.Background(), "tx: key rebuild after a refused id failed, keeping the old key: %v", err)
 		return false
 	}
 	g.key = k

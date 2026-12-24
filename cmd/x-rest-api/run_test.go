@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -38,9 +40,23 @@ func startServerOn(t *testing.T, addr, db string) <-chan error {
 	t.Helper()
 	t.Setenv("PORT", addr[strings.LastIndex(addr, ":")+1:])
 	t.Setenv("DB_PATH", db)
+	restoreLog(t)
 	done := make(chan error, 1)
 	go func() { done <- command(nil, io.Discard) }()
 	return done
+}
+
+// restoreLog puts the process-wide log back at the end of the test, because the
+// server sets it up for itself.
+func restoreLog(t *testing.T) {
+	t.Helper()
+	logger, out, flags := slog.Default(), log.Writer(), log.Flags()
+	t.Cleanup(func() {
+		slog.SetDefault(logger)
+		slog.SetLogLoggerLevel(slog.LevelInfo)
+		log.SetOutput(out)
+		log.SetFlags(flags)
+	})
 }
 
 // TestServerNeedsItsPort checks a port another program holds ends the program

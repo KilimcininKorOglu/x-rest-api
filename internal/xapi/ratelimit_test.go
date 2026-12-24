@@ -20,7 +20,7 @@ func rlHeaders(kv ...string) http.Header {
 // are read as sent, without a log line.
 func TestParseRateLimitReadsValidHeaders(t *testing.T) {
 	buf := captureLog(t)
-	rl := parseRateLimit(rlHeaders("x-rate-limit-limit", "150", "x-rate-limit-remaining", "0", "x-rate-limit-reset", "1796609783"))
+	rl := parseRateLimit(t.Context(), rlHeaders("x-rate-limit-limit", "150", "x-rate-limit-remaining", "0", "x-rate-limit-reset", "1796609783"))
 	if rl == nil {
 		t.Fatal("valid headers gave nil")
 	}
@@ -46,7 +46,7 @@ func TestParseRateLimitNeedsRemainingAndReset(t *testing.T) {
 		rlHeaders("x-rate-limit-limit", "150", "x-rate-limit-reset", "1796609783"),
 	}
 	for i, h := range cases {
-		if rl := parseRateLimit(h); rl != nil {
+		if rl := parseRateLimit(t.Context(), h); rl != nil {
 			t.Errorf("case %d: got %+v, want nil", i, *rl)
 		}
 	}
@@ -65,7 +65,7 @@ func TestParseRateLimitIgnoresMalformedHeaders(t *testing.T) {
 			buf := captureLog(t)
 			h := rlHeaders("x-rate-limit-remaining", "0", "x-rate-limit-reset", "1796609783")
 			h.Set(name, v)
-			if rl := parseRateLimit(h); rl != nil {
+			if rl := parseRateLimit(t.Context(), h); rl != nil {
 				t.Errorf("%s %.20q: got %+v, want nil", name, v, *rl)
 			}
 			out := buf.String()
@@ -80,7 +80,7 @@ func TestParseRateLimitIgnoresMalformedHeaders(t *testing.T) {
 // logged but does not discard the remaining and reset the pool decides on.
 func TestParseRateLimitKeepsBudgetWithBadLimit(t *testing.T) {
 	buf := captureLog(t)
-	rl := parseRateLimit(rlHeaders("x-rate-limit-limit", "lots", "x-rate-limit-remaining", "3", "x-rate-limit-reset", "1796609783"))
+	rl := parseRateLimit(t.Context(), rlHeaders("x-rate-limit-limit", "lots", "x-rate-limit-remaining", "3", "x-rate-limit-reset", "1796609783"))
 	if rl == nil || rl.Remaining != 3 || rl.Reset != 1796609783 || rl.Limit != 0 {
 		t.Errorf("got %+v, want remaining 3, reset kept, limit 0", rl)
 	}

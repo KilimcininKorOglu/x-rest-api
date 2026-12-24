@@ -46,9 +46,9 @@ func TestPoolLockErrorIsLogged(t *testing.T) {
 	p := NewPool(st)
 	buf := captureLog(t)
 
-	p.Fail(7, "SearchTimeline", 429)
+	p.Fail(t.Context(), 7, "SearchTimeline", 429)
 	reset := time.Now().Add(time.Hour).Unix()
-	p.Observe(8, "UserTweets", &xapi.RateLimit{Remaining: 0, Reset: reset})
+	p.Observe(t.Context(), 8, "UserTweets", &xapi.RateLimit{Remaining: 0, Reset: reset})
 
 	out := buf.String()
 	for _, want := range []string{"account 7 for SearchTimeline", "account 8 for UserTweets", "sql: database is closed"} {
@@ -75,7 +75,7 @@ func TestPoolRefusesUnreadableDailyCap(t *testing.T) {
 		t.Fatalf("set setting: %v", err)
 	}
 
-	a, err := NewPool(st).Next("UserTweets")
+	a, err := NewPool(st).Next(t.Context(), "UserTweets")
 
 	if err == nil {
 		t.Fatalf("Next served account %d with an unreadable daily cap", a.ID)
@@ -101,15 +101,15 @@ func TestPoolLockSuccessIsSilent(t *testing.T) {
 	p := NewPool(st)
 	buf := captureLog(t)
 
-	p.Fail(id, "SearchTimeline", 429)
+	p.Fail(t.Context(), id, "SearchTimeline", 429)
 
 	if buf.Len() != 0 {
 		t.Errorf("unexpected log: %q", buf.String())
 	}
-	if _, err := p.Next("SearchTimeline"); err == nil {
+	if _, err := p.Next(t.Context(), "SearchTimeline"); err == nil {
 		t.Errorf("locked account still served SearchTimeline")
 	}
-	if a, err := p.Next("UserTweets"); err != nil || a.ID != id {
+	if a, err := p.Next(t.Context(), "UserTweets"); err != nil || a.ID != id {
 		t.Errorf("Next(UserTweets) = %v, %v; want account %d", a.ID, err, id)
 	}
 }

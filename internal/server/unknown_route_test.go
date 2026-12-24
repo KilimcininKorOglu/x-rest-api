@@ -68,7 +68,7 @@ func TestUnmatchedV1RequestsUseTheEnvelope(t *testing.T) {
 // has the form of every other failure and does not give its cause away.
 func TestFailedFeedReadUsesTheEnvelope(t *testing.T) {
 	w := httptest.NewRecorder()
-	feedFailure(errors.New("sql: database is closed")).write(w)
+	feedFailure(t.Context(), errors.New("sql: database is closed")).write(w)
 	msg := wantEnvelope(t, "feed", w.Header().Get("Content-Type"), w.Body.Bytes())
 	if w.Code != http.StatusInternalServerError || strings.Contains(msg, "sql") {
 		t.Errorf("status %d message %q, want a 500 without the cause", w.Code, msg)

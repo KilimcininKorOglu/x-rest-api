@@ -27,8 +27,8 @@ func closedStoreServer(t *testing.T) *Server {
 func TestMarkUsedLogsStoreFailure(t *testing.T) {
 	s := closedStoreServer(t)
 	buf := captureLog(t)
-	s.markAccountUsed(5)
-	s.markAPIKeyUsed(9)
+	s.markAccountUsed(t.Context(), 5)
+	s.markAPIKeyUsed(t.Context(), 9)
 	out := buf.String()
 	for _, want := range []string{"mark account 5 used", "mark API key 9 used"} {
 		if !strings.Contains(out, want) {
@@ -46,7 +46,7 @@ func TestMarkAccountUsedCountsTheDay(t *testing.T) {
 		t.Fatalf("list accounts: %v (%d)", err, len(accts))
 	}
 	buf := captureLog(t)
-	s.markAccountUsed(accts[0].ID)
+	s.markAccountUsed(t.Context(), accts[0].ID)
 	got, err := s.store.GetAccount(accts[0].ID)
 	if err != nil {
 		t.Fatalf("get account: %v", err)

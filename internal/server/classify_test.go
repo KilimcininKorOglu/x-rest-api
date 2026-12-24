@@ -101,7 +101,7 @@ func TestUnknownQueryRefreshesWithoutRotating(t *testing.T) {
 	s := &Server{}
 	s.SetRefresh(func() (int, error) { refreshed <- struct{}{}; return 1, nil })
 	up := &xapi.UpstreamError{Op: "UserByScreenName", Status: 404, Body: `{"message":"Query not found"}`}
-	if got := s.applyUpstreamEffect(up, 1, "UserByScreenName", false, nil); got != outcomeFail {
+	if got := s.applyUpstreamEffect(t.Context(), up, 1, "UserByScreenName", false, nil); got != outcomeFail {
 		t.Fatalf("applyUpstreamEffect = %d, want outcomeFail", got)
 	}
 	select {

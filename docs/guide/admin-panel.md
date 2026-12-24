@@ -43,6 +43,12 @@ Every saved RSS feed: its kind (user, list or search), its target, the tweets pe
 
 Every `/v1` request that has a valid API key, with its method, path, status, x.com status, latency, account, key, client IP, request id and error. The request id is the `X-Request-Id` of the reply. A request without a valid key, or refused for its query string, shows only in the access log that the server writes to its standard output. Filter by a part of the path or by a whole request id, and page through the records. Body fields, such as search terms, are not logged. A feed read is logged as `/feeds/` with the feed's id, never with its token.
 
+The server log on the standard output has one `key=value` line per event, with `time`, `level` (`INFO`, `WARN` or `ERROR`) and `msg`. A line about a request also has `request_id`, so the id of a failed reply finds the cause there:
+
+```bash
+docker compose logs api | grep request_id=0123456789abcdef
+```
+
 ## Audit log
 
 Every change made in the panel: the time, the admin, the action, its target, the value before and after, and the client IP. It covers accounts, API keys, feeds, settings, cookie tests, queryId refreshes, password changes and ended sessions, and also the first setup, every sign-in, failed sign-in and sign-out. A failed sign-in shows the username only when it is the admin's, because a password is sometimes typed into the wrong field. An attempt refused during a wait is not recorded. The log never holds a password, a cookie or an API key, and it shows a proxy without its user name and password.

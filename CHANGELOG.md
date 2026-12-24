@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** in CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet opens it as text. Before, a tweet or a profile name could run as a formula in the reader's spreadsheet. A script that needs the text unchanged reads JSON
 - An unknown `/v1` path (404), a wrong method (405) and a feed read that fails on the server answer with the same JSON error body as every other failure, and a 405 names every allowed method in `Allow`. Before, they sent plain text, nothing or a body of another form. An unknown `/admin` address is a page of the panel
 - **Breaking:** a failure of the server itself, such as a failed database statement, is a 500. Before, creating, listing or deleting a feed answered it with a 502, as if x.com had failed
+- **Breaking:** the server log has a new form: one `key=value` line per event on stdout, with `time`, `level` and `msg`, and with `request_id` when the event belongs to a request. A request line has `method`, `uri`, `remote_ip`, `status`, `bytes` and `duration_ms`, and its level is `ERROR` for a 5xx. Before, the lines had no level, and some went to stderr. Adjust a script that reads the log
 
 ### Security
 - An error reply no longer carries the text of a database, connection or parser error, which could name tables, file paths or the address of a proxy. The request log keeps the full text, and x.com's own error messages still reach the caller

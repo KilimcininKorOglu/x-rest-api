@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"maps"
 	"net/http"
 	"runtime"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
 )
@@ -159,10 +159,10 @@ func methodLabel(method string) string {
 
 // serveMetrics answers GET /metrics. The reply is built before it is sent, so a
 // database error is a 500 and never a part of the numbers.
-func (s *Server) serveMetrics(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) serveMetrics(w http.ResponseWriter, r *http.Request) {
 	pool, err := s.poolGauges()
 	if err != nil {
-		log.Printf("metrics: read the account pool: %v", err)
+		logging.Errorf(r.Context(), "metrics: read the account pool: %v", err)
 		writeError(w, http.StatusInternalServerError, "the account pool cannot be read")
 		return
 	}
@@ -172,7 +172,7 @@ func (s *Server) serveMetrics(w http.ResponseWriter, _ *http.Request) {
 	writeProcess(&e)
 	w.Header().Set("Content-Type", metricsContentType)
 	if _, err := io.WriteString(w, strings.Join(e.lines, "\n")+"\n"); err != nil {
-		log.Printf("metrics: write reply: %v", err)
+		logging.Warnf(r.Context(), "metrics: write reply: %v", err)
 	}
 }
 

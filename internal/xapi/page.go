@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"strings"
 
 	http "github.com/bogdanfinn/fhttp"
+
+	"x-rest-api/internal/logging"
 )
 
 // jfURL is a page that x.com serves the logged-in web client on to a request
@@ -42,7 +43,7 @@ func (s *Session) fetchHome(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("load web client: %w; x.com/home: %v", jfErr, err)
 	}
-	log.Printf("page: x.com/i/jf/ failed, loaded x.com/home with an account instead: %v", jfErr)
+	logging.Warnf(ctx, "page: x.com/i/jf/ failed, loaded x.com/home with an account instead: %v", jfErr)
 	return body, nil
 }
 

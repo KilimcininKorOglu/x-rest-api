@@ -2,10 +2,12 @@ package server
 
 import (
 	"bytes"
-	"log"
+	"context"
 	"net/http"
 	"sync"
 	"time"
+
+	"x-rest-api/internal/logging"
 )
 
 // A leaked feed address must not let anyone drain the accounts, so each feed
@@ -32,8 +34,8 @@ var feedFailed = feedResult{
 }
 
 // feedFailure logs err and returns feedFailed.
-func feedFailure(err error) feedResult {
-	log.Printf("feeds: %v", err)
+func feedFailure(ctx context.Context, err error) feedResult {
+	logging.Errorf(ctx, "feeds: %v", err)
 	return feedFailed
 }
 
@@ -51,7 +53,7 @@ func (f feedResult) write(w http.ResponseWriter) {
 	}
 	w.WriteHeader(f.status)
 	if _, err := w.Write(f.body); err != nil {
-		log.Printf("feeds: write reply: %v", err)
+		logging.Warnf(replyContext(w), "feeds: write reply: %v", err)
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
-	"log"
 	"math"
 	"net/http"
 	"reflect"
@@ -13,15 +12,22 @@ import (
 	"strings"
 	"time"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/xapi"
 )
+
+// replyContext names the request a reply belongs to, for the log lines of the
+// functions that only have the reply.
+func replyContext(w http.ResponseWriter) context.Context {
+	return logging.WithRequestID(context.Background(), w.Header().Get("X-Request-Id"))
+}
 
 // writeJSON encodes v as JSON with the given status.
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("content-type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
-		log.Printf("respond: encode: %v", err)
+		logging.Warnf(replyContext(w), "respond: encode: %v", err)
 	}
 }
 
@@ -95,7 +101,7 @@ func writeRaw(w http.ResponseWriter, data any) {
 	w.Header().Set("content-type", mediaRaw+"; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(map[string]any{"data": listOrValue(data)}); err != nil {
-		log.Printf("respond: encode raw: %v", err)
+		logging.Warnf(replyContext(w), "respond: encode raw: %v", err)
 	}
 }
 
@@ -116,7 +122,7 @@ func writeCSV(w http.ResponseWriter, data any) bool {
 	// The status and headers are sent with the first row, so a failed write can
 	// only be logged.
 	if err := writeCSVRows(csv.NewWriter(w), cols, rv, tags); err != nil {
-		log.Printf("server: write csv: %v", err)
+		logging.Warnf(replyContext(w), "server: write csv: %v", err)
 	}
 	return true
 }
@@ -379,7 +385,7 @@ func failure(err error) (int, string) {
 // log and the request log.
 func failLocal(w http.ResponseWriter, r *http.Request, err error) {
 	recordErr(r, err)
-	log.Printf("server: %v", err)
+	logging.Errorf(r.Context(), "server: %v", err)
 	writeError(w, http.StatusInternalServerError, localFailureText)
 }
 

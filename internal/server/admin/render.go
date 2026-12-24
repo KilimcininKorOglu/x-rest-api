@@ -2,16 +2,17 @@ package admin
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/base64"
 	"html/template"
 	"io"
-	"log"
 	"net/http"
 	"strings"
 	"time"
 
 	"x-rest-api/internal/httpcache"
+	"x-rest-api/internal/logging"
 )
 
 //go:embed templates/layout.html templates/pages/*.html static/*
@@ -129,7 +130,7 @@ func (h *Handler) renderStatus(w http.ResponseWriter, r *http.Request, status in
 	}
 	w.Header().Set("Content-Type", htmlContentType)
 	w.WriteHeader(status)
-	sendPage(w, &buf, page)
+	sendPage(r.Context(), w, &buf, page)
 }
 
 // htmlContentType is the type of every page and page part.
@@ -137,9 +138,9 @@ const htmlContentType = "text/html; charset=utf-8"
 
 // sendPage writes a rendered page. The status line goes out with the first
 // byte, so a failed write can only be logged.
-func sendPage(w io.Writer, buf *bytes.Buffer, page string) {
+func sendPage(ctx context.Context, w io.Writer, buf *bytes.Buffer, page string) {
 	if _, err := buf.WriteTo(w); err != nil {
-		log.Printf("admin: write %s page: %v", page, err)
+		logging.Warnf(ctx, "admin: write %s page: %v", page, err)
 	}
 }
 
@@ -156,7 +157,7 @@ func (h *Handler) renderPartial(w http.ResponseWriter, r *http.Request, page, de
 		return
 	}
 	w.Header().Set("Content-Type", htmlContentType)
-	sendPage(w, &buf, page)
+	sendPage(r.Context(), w, &buf, page)
 }
 
 // baseData merges page data with layout defaults and a one-shot flash message.

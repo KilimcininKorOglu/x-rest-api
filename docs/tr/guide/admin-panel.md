@@ -43,6 +43,12 @@ Kaydedilmiş her RSS feed'ini gösterir: türü (kullanıcı, liste veya arama),
 
 Geçerli bir API key taşıyan her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si, istek numarası ve hata. İstek numarası, yanıttaki `X-Request-Id` değeridir. Geçerli key'i olmayan veya query string yüzünden reddedilen istek burada görünmez. Bu istekler yalnızca sunucunun standart çıktıya yazdığı erişim logunda yer alır. Kayıtları path'in bir parçasına veya istek numarasının tamamına göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz. Arama terimleri gibi body alanları log'a yazılmaz. Bir feed okuması token ile değil, feed'in id'si ile `/feeds/` altında yazılır.
 
+Sunucu logu standart çıktıya yazılır. Her olay `key=value` biçiminde tek bir satırdır ve `time`, `level` (`INFO`, `WARN` veya `ERROR`) ve `msg` alanlarını taşır. Bir istekle ilgili satırda `request_id` alanı da bulunur. Böylece hatalı bir yanıtın numarasıyla hatanın nedenini logda bulabilirsiniz:
+
+```bash
+docker compose logs api | grep request_id=0123456789abcdef
+```
+
 ## Audit log
 
 Panelde yapılan her değişikliği gösterir: zaman, admin, işlem, hedef, eski ve yeni değer, istemci IP'si. Hesap, API key, feed ve ayar değişiklikleri, cookie testleri, queryId yenilemeleri, şifre değişiklikleri ve kapatılan oturumlar kaydedilir. İlk kurulum, her giriş, başarısız giriş ve çıkış da kaydedilir. Başarısız girişte kullanıcı adı yalnızca admin'in adıysa yazılır, çünkü şifre bazen yanlış alana yazılır. Bekleme sırasında reddedilen deneme kaydedilmez. Şifre, cookie ve API key hiçbir zaman yazılmaz. Proxy adresi, kullanıcı adı ve şifresi olmadan gösterilir.

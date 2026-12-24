@@ -7,12 +7,14 @@ package xapi
 // its JS assets; each asset is scanned like a lazy chunk.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"regexp"
 	"strings"
+
+	"x-rest-api/internal/logging"
 )
 
 // The app manifests the web client reads.
@@ -118,7 +120,7 @@ func withEmbeds(scans []chunkScan, apps []embedApp, scan func(manifest string) (
 func withEmbed(scans []chunkScan, name string, embed func() ([]chunkScan, error)) []chunkScan {
 	more, err := embed()
 	if err != nil {
-		log.Printf("queryids: %s app not scanned, its ops keep their current queryIds: %v", name, err)
+		logging.Warnf(context.Background(), "queryids: %s app not scanned, its ops keep their current queryIds: %v", name, err)
 		return scans
 	}
 	seen := map[string]bool{}

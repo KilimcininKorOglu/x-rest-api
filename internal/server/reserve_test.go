@@ -36,7 +36,7 @@ func observeLocked(t *testing.T, setting string, limit, remaining int) bool {
 		t.Fatalf("create account: %v", err)
 	}
 	reset := time.Now().Add(10 * time.Minute).Unix()
-	NewPool(st).Observe(id, "UserTweets", &xapi.RateLimit{Limit: limit, Remaining: remaining, Reset: reset})
+	NewPool(st).Observe(t.Context(), id, "UserTweets", &xapi.RateLimit{Limit: limit, Remaining: remaining, Reset: reset})
 	locks, err := st.ActiveLocksByAccount()
 	if err != nil {
 		t.Fatalf("ActiveLocksByAccount: %v", err)

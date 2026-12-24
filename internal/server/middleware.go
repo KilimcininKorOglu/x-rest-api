@@ -1,22 +1,23 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"math/rand/v2"
 	"net"
 	"net/http"
 	"path"
-	"runtime"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 )
 
@@ -35,14 +36,14 @@ func (s *statusRecorder) WriteHeader(code int) {
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 // requestID gives each request a random id, sends it in X-Request-Id and stores
-// it where chi's logger and saveLog read it. chi's own middleware takes the id a
+// it where the server log and saveLog read it. chi's own middleware takes the id a
 // caller sends, so a caller could write into the logs, and its ids name the host.
 func requestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// #nosec G404 -- the id finds a log line; it protects nothing.
 		id := fmt.Sprintf("%016x", rand.Uint64())
 		w.Header().Set("X-Request-Id", id)
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), middleware.RequestIDKey, id)))
+		next.ServeHTTP(w, r.WithContext(logging.WithRequestID(r.Context(), id)))
 	})
 }
 
@@ -76,7 +77,7 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 		AccountID:      ri.accountID,
 		UpstreamStatus: ri.upstreamStatus,
 		Error:          ri.errMsg,
-		RequestID:      middleware.GetReqID(r.Context()),
+		RequestID:      logging.RequestID(r.Context()),
 	}
 	if ri.logPath != "" {
 		l.Path = ri.logPath
@@ -84,7 +85,7 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 	if err := s.store.InsertLog(l); err != nil {
 		// Logging must not break the request path; report and continue.
 		s.metrics.logFailure()
-		log.Printf("server: no log row for %s %q, status %d, API key %d: %v", l.Method, l.Path, l.Status, ri.apiKey.ID, err)
+		logging.Errorf(r.Context(), "server: no log row for %s %q, status %d, API key %d: %v", l.Method, l.Path, l.Status, ri.apiKey.ID, err)
 	}
 }
 
@@ -146,7 +147,7 @@ func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 		}
 		key, err := s.store.GetAPIKeyByKey(strings.TrimSpace(raw[len(p):]))
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			log.Printf("server: look up an API key: %v", err)
+			logging.Errorf(r.Context(), "server: look up an API key: %v", err)
 			writeError(w, http.StatusServiceUnavailable, "the server could not read its API keys; try again later")
 			return
 		}
@@ -157,32 +158,49 @@ func (s *Server) apiKeyAuth(next http.Handler) http.Handler {
 		if ri := getReqInfo(r); ri != nil {
 			ri.apiKey = &key
 		}
-		s.markAPIKeyUsed(key.ID)
+		s.markAPIKeyUsed(r.Context(), key.ID)
 		next.ServeHTTP(w, r)
 	})
 }
 
-// accessLogger is chi's request logger writing to s.accessLog, with the token
-// of a feed address left out.
+// accessLogger writes one line per request to s.accessLog, in the form of the
+// server log.
 func (s *Server) accessLogger() func(http.Handler) http.Handler {
-	base := &middleware.DefaultLogFormatter{
-		Logger:  log.New(s.accessLog, "", log.LstdFlags),
-		NoColor: runtime.GOOS == "windows",
-	}
-	return middleware.RequestLogger(feedRedactor{base})
+	return middleware.RequestLogger(accessFormatter{slog.New(slog.NewTextHandler(s.accessLog, nil))})
 }
 
-// feedRedactor logs a request to a feed address as /feeds/{token}: the token
-// opens the feed without an API key, so it must not reach the logs. The check
-// reads the cleaned, decoded path, so //feeds/x and %66eeds/x are caught too.
-type feedRedactor struct{ middleware.LogFormatter }
+// accessFormatter starts the access log line of a request. It logs a request to
+// a feed address as /feeds/{token}: the token opens the feed without an API key,
+// so it must not reach the logs. The check reads the cleaned, decoded path, so
+// //feeds/x and %66eeds/x are caught too.
+type accessFormatter struct{ log *slog.Logger }
 
-func (f feedRedactor) NewLogEntry(r *http.Request) middleware.LogEntry {
+func (f accessFormatter) NewLogEntry(r *http.Request) middleware.LogEntry {
+	uri := r.RequestURI
 	if strings.HasPrefix(path.Clean("/"+r.URL.Path), "/feeds/") {
-		r = r.Clone(r.Context())
-		r.RequestURI = feedLogPath
+		uri = feedLogPath
 	}
-	return f.LogFormatter.NewLogEntry(r)
+	return accessEntry{f.log.With("method", r.Method, "uri", uri, "remote_ip", clientIP(r),
+		logging.RequestIDKey, logging.RequestID(r.Context()))}
+}
+
+// accessEntry ends the access log line. A 5xx is an error: the server or x.com
+// did not do what the request asked.
+type accessEntry struct{ log *slog.Logger }
+
+func (e accessEntry) Write(status, bytes int, _ http.Header, elapsed time.Duration, _ any) {
+	status = cmp.Or(status, http.StatusOK) // net/http sends 200 for a handler that wrote nothing
+	level := slog.LevelInfo
+	if status >= http.StatusInternalServerError {
+		level = slog.LevelError
+	}
+	e.log.Log(context.Background(), level, "request", "status", status, "bytes", bytes, "duration_ms", elapsed.Milliseconds())
+}
+
+// Panic logs a panic of a handler. chi's Recoverer calls it and logs nothing
+// itself.
+func (e accessEntry) Panic(v any, stack []byte) {
+	e.log.Error("panic", "cause", fmt.Sprint(v), "stack", string(stack))
 }
 
 // clientIP extracts the remote IP without the port.

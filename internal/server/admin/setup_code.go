@@ -1,10 +1,12 @@
 package admin
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
-	"log"
 	"sync"
+
+	"x-rest-api/internal/logging"
 )
 
 // setupCode is the one-time code the first-run setup asks for. The setup page
@@ -24,7 +26,7 @@ func (c *setupCode) announce() {
 		return
 	}
 	c.code = rand.Text() // at least 128 random bits
-	log.Printf("no admin exists yet: open /admin/setup and enter the setup code %s", c.code)
+	logging.Infof(context.Background(), "no admin exists yet: open /admin/setup and enter the setup code %s", c.code)
 }
 
 // matches reports whether given is the waiting code. It does not use the code

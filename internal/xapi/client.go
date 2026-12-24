@@ -7,13 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"maps"
 	"net/url"
 	"strconv"
 
 	http "github.com/bogdanfinn/fhttp"
 	tls_client "github.com/bogdanfinn/tls-client"
+
+	"x-rest-api/internal/logging"
 )
 
 // parseRateLimit extracts the x-rate-limit-* headers. It returns nil unless
@@ -21,26 +22,26 @@ import (
 // account when remaining reads 0: an absent or unreadable value must not count
 // as an exhausted budget. A present value that is not a non-negative number is
 // logged. An unreadable limit only leaves Limit at 0; nothing decides on it.
-func parseRateLimit(h http.Header) *RateLimit {
+func parseRateLimit(ctx context.Context, h http.Header) *RateLimit {
 	rem, reset := h.Get("x-rate-limit-remaining"), h.Get("x-rate-limit-reset")
 	if rem == "" || reset == "" {
 		return nil
 	}
 	remaining, err := strconv.Atoi(rem)
 	if err != nil || remaining < 0 {
-		log.Printf("xapi: ignoring rate-limit headers: x-rate-limit-remaining %.20q", rem)
+		logging.Warnf(ctx, "xapi: ignoring rate-limit headers: x-rate-limit-remaining %.20q", rem)
 		return nil
 	}
 	resetAt, err := strconv.ParseInt(reset, 10, 64)
 	if err != nil || resetAt < 0 {
-		log.Printf("xapi: ignoring rate-limit headers: x-rate-limit-reset %.20q", reset)
+		logging.Warnf(ctx, "xapi: ignoring rate-limit headers: x-rate-limit-reset %.20q", reset)
 		return nil
 	}
 	rl := &RateLimit{Remaining: remaining, Reset: resetAt}
 	if limit := h.Get("x-rate-limit-limit"); limit != "" {
 		n, err := strconv.Atoi(limit)
 		if err != nil || n < 0 {
-			log.Printf("xapi: unreadable x-rate-limit-limit %.20q", limit)
+			logging.Warnf(ctx, "xapi: unreadable x-rate-limit-limit %.20q", limit)
 			return rl
 		}
 		rl.Limit = n
@@ -121,7 +122,7 @@ func (c *XClient) RateLimits() map[string]*RateLimit { return c.rateLimits }
 
 // noteRateLimit keeps the rate-limit headers of a reply for the op that got it.
 func (c *XClient) noteRateLimit(op string, h http.Header) {
-	if rl := parseRateLimit(h); rl != nil {
+	if rl := parseRateLimit(c.ctx, h); rl != nil {
 		c.rateLimits[op] = rl
 	}
 }

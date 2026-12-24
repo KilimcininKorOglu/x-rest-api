@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net"
 	"os"
 	"os/signal"
@@ -19,6 +18,7 @@ import (
 	"time"
 
 	"x-rest-api/internal/config"
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/server"
 	"x-rest-api/internal/server/admin"
 	"x-rest-api/internal/store"
@@ -26,9 +26,16 @@ import (
 )
 
 func main() {
-	if err := command(os.Args[1:], os.Stdout); err != nil {
-		log.Fatalf("x-rest-api: %v", err)
+	err := command(os.Args[1:], os.Stdout)
+	switch {
+	case err == nil:
+		return
+	case len(os.Args) == 1: // the server, whose errors belong in its log
+		logging.Errorf(context.Background(), "x-rest-api: %v", err)
+	default:
+		fmt.Fprintln(os.Stderr, "x-rest-api:", err)
 	}
+	os.Exit(1)
 }
 
 // joinClose closes c and joins a close error into *err, so a failed database
@@ -38,6 +45,7 @@ func joinClose(c io.Closer, err *error) {
 }
 
 func run() (err error) {
+	logging.Setup(os.Stdout)
 	cfg := config.Load()
 
 	st, err := store.Open(cfg.DBPath)
@@ -74,7 +82,7 @@ func run() (err error) {
 	if err != nil {
 		return err
 	}
-	log.Printf("x-rest-api listening on %s (admin: /admin, api: /v1)", cfg.Addr)
+	logging.Infof(ctx, "x-rest-api listening on %s (admin: /admin, api: /v1)", cfg.Addr)
 	return serve(ctx, stop, l, newHTTPServer(cfg.Addr, handler, clientTimeouts), stopTimes,
 		func() { retentionLoop(ctx, st) },
 		func() { backupLoop(ctx, st, cfg.DBPath) },
@@ -157,7 +165,7 @@ func homeAccount(st *store.Store) func() (xapi.Account, error) {
 			return xapi.Account{}, errors.New("no enabled account")
 		}
 		if err != nil {
-			log.Printf("home account: %v", err)
+			logging.Errorf(context.Background(), "home account: %v", err)
 			return xapi.Account{}, store.ErrStorage
 		}
 		return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0, Proxy: a.Proxy}, nil
@@ -186,10 +194,10 @@ func retentionLoop(ctx context.Context, st *store.Store) {
 			return
 		case <-t.C:
 			if err := pruneLogs(st); err != nil {
-				log.Printf("retention: %v", err)
+				logging.Errorf(ctx, "retention: %v", err)
 			}
 			if err := st.PurgeExpiredAccountLocks(); err != nil {
-				log.Printf("retention: purge locks: %v", err)
+				logging.Errorf(ctx, "retention: purge locks: %v", err)
 			}
 		}
 	}

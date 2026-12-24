@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 )
 
@@ -95,7 +95,7 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 // view. The path names the action and its target id; EscapedPath keeps a line
 // break in the path out of the log.
 func logFailure(r *http.Request, err error) {
-	log.Printf("admin: %s %s: %v", r.Method, r.URL.EscapedPath(), err)
+	logging.Errorf(r.Context(), "admin: %s %s: %v", r.Method, r.URL.EscapedPath(), err)
 }
 
 // flashFail logs err and shows its operator text on the next page.

@@ -264,7 +264,7 @@ func (s *Server) readFeed(r *http.Request, f store.Feed) feedResult {
 	ctx = context.WithValue(ctx, rssMetaKey, feedRSSMeta(f))
 	ir, err := http.NewRequestWithContext(ctx, http.MethodGet, "/feeds/"+strconv.FormatInt(f.ID, 10), nil)
 	if err != nil {
-		return feedFailure(fmt.Errorf("feed request: %w", err))
+		return feedFailure(ctx, fmt.Errorf("feed request: %w", err))
 	}
 	op, read := feedRead(f)
 	var also []string

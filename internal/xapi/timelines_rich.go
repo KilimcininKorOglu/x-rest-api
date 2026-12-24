@@ -1,11 +1,13 @@
 package xapi
 
 import (
-	"log"
+	"context"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"x-rest-api/internal/logging"
 )
 
 // Rich-field parsers split out of timelines.go: media, entities, cards, place,
@@ -271,7 +273,7 @@ func bindingInt(bv map[string]any, key string) int {
 	s := asString(asMap(v)["string_value"])
 	n, err := strconv.Atoi(s)
 	if err != nil {
-		log.Printf("xapi: card binding %s is not a number: %.40q", key, s)
+		logging.Warnf(context.Background(), "xapi: card binding %s is not a number: %.40q", key, s)
 		return 0
 	}
 	return n

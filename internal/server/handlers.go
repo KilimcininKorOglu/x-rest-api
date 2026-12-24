@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
 )
@@ -71,7 +71,7 @@ var errAccountDisabled = errors.New("the account is disabled")
 func (s *Server) pickAccount(r *http.Request, scoped bool, ops ...string) (store.Account, bool, error) {
 	label := strings.TrimSpace(r.Header.Get("X-Account"))
 	if label == "" && !scoped {
-		a, err := s.pool.Next(ops...)
+		a, err := s.pool.Next(r.Context(), ops...)
 		return a, false, err
 	}
 	a, err := s.namedAccount(r, label)
@@ -340,20 +340,20 @@ func (s *Server) rotateRead(r *http.Request, scoped bool, op string, do readFn, 
 			return a
 		}
 	}
-	s.setPoolWait(asUpstream(a.err), ops)
+	s.setPoolWait(r.Context(), asUpstream(a.err), ops)
 	return a
 }
 
 // setPoolWait makes the wait of a rotating read's last refusal the pool's: a
 // repeat goes to whichever account is free first for every op of the read, not to
 // the one that refused.
-func (s *Server) setPoolWait(up *xapi.UpstreamError, ops []string) {
+func (s *Server) setPoolWait(ctx context.Context, up *xapi.UpstreamError, ops []string) {
 	if up == nil || upstreamStatus(up) != http.StatusTooManyRequests {
 		return
 	}
 	wait, err := s.pool.Wait(append(ops, lockOp(ops[0], up))...)
 	if err != nil {
-		log.Printf("server: wait for an account on %s: %v", ops[0], err)
+		logging.Errorf(ctx, "server: wait for an account on %s: %v", ops[0], err)
 	}
 	up.RetryAfter = wait
 }
@@ -369,7 +369,7 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do read
 	}
 	acct, pinned, err := s.pickAccount(r, scoped, ops...)
 	if err == nil && pinned {
-		err = s.pool.Use(acct.ID)
+		err = s.pool.Use(r.Context(), acct.ID)
 	}
 	if err != nil {
 		return readAttempt{err: err, outcome: outcomeNoAccount}
@@ -377,12 +377,12 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do read
 	setAccount(r, acct.ID)
 	cli := xapi.NewClientFor(s.sess, toXAPI(acct)).WithContext(r.Context())
 	payload, cur, err := do(cli)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if ended := context.Cause(r.Context()); ended != nil && err != nil && asUpstream(err) == nil {
 		return readAttempt{err: ended, outcome: outcomeFail}
 	}
 	if err != nil {
-		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, ops[0], pinned, cli.RateLimits())}
+		return readAttempt{err: err, outcome: s.failedOutcome(r.Context(), err, acct.ID, ops[0], pinned, cli.RateLimits())}
 	}
 	return readAttempt{payload: payload, cursor: cur, outcome: outcomeDone}
 }
@@ -390,23 +390,23 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do read
 // observe applies the rate-limit headers of every reply cli got to the op that
 // got it. A request can send several ops, such as a handle lookup before a
 // timeline, and x.com limits each by itself.
-func (s *Server) observe(accountID int64, cli *xapi.XClient) {
+func (s *Server) observe(ctx context.Context, accountID int64, cli *xapi.XClient) {
 	for op, rl := range cli.RateLimits() {
-		s.pool.Observe(accountID, op, rl)
+		s.pool.Observe(ctx, accountID, op, rl)
 	}
 }
 
 // failedOutcome applies the account side effects of a read error and returns
 // how the read goes on. limits holds the rate limit of each op the read sent.
-func (s *Server) failedOutcome(err error, accountID int64, op string, pinned bool, limits map[string]*xapi.RateLimit) readOutcome {
+func (s *Server) failedOutcome(ctx context.Context, err error, accountID int64, op string, pinned bool, limits map[string]*xapi.RateLimit) readOutcome {
 	s.metrics.upstreamError(op, err)
 	if errors.Is(err, errNotFound) {
 		return outcomeFail
 	}
 	if up := asUpstream(err); up != nil {
-		return s.applyUpstreamEffect(up, accountID, op, pinned, limits[lockOp(op, up)])
+		return s.applyUpstreamEffect(ctx, up, accountID, op, pinned, limits[lockOp(op, up)])
 	}
-	if s.rotateOnTransport(err, accountID, op, pinned) {
+	if s.rotateOnTransport(ctx, err, accountID, op, pinned) {
 		return outcomeRetry
 	}
 	return outcomeFail
@@ -441,11 +441,11 @@ func isRefusal(err error) bool {
 // because x.com could not be reached through this one (a dead proxy or
 // network), and then locks the account on op. A pinned read names its account,
 // so it gets the error instead.
-func (s *Server) rotateOnTransport(err error, id int64, op string, pinned bool) bool {
+func (s *Server) rotateOnTransport(ctx context.Context, err error, id int64, op string, pinned bool) bool {
 	if _, ok := errors.AsType[*xapi.TransportError](err); !ok || pinned {
 		return false
 	}
-	s.pool.FailTransport(id, op)
+	s.pool.FailTransport(ctx, id, op)
 	return true
 }
 
@@ -559,26 +559,26 @@ func banReason(up *xapi.UpstreamError) string {
 // markAccountUsed counts a cookie test of the panel, which the daily cap never
 // refuses. The answer is already decided, so a failed write is logged instead of
 // failing it; otherwise the cap would undercount without a trace.
-func (s *Server) markAccountUsed(id int64) {
+func (s *Server) markAccountUsed(ctx context.Context, id int64) {
 	if _, err := s.store.UseAccount(id, 0); err != nil {
-		log.Printf("server: mark account %d used: %v", id, err)
+		logging.Errorf(ctx, "server: mark account %d used: %v", id, err)
 	}
 }
 
 // markAPIKeyUsed records the key's last use; a failed write is logged and the
 // request goes on, because the key itself was valid.
-func (s *Server) markAPIKeyUsed(id int64) {
+func (s *Server) markAPIKeyUsed(ctx context.Context, id int64) {
 	if err := s.store.MarkAPIKeyUsed(id); err != nil {
-		log.Printf("server: mark API key %d used: %v", id, err)
+		logging.Errorf(ctx, "server: mark API key %d used: %v", id, err)
 	}
 }
 
 // disableBanned turns off an account x.com refused. The upstream call has already
 // run, so a failed store write must not change the response; it is logged, because
 // otherwise a banned account stays enabled with no trace.
-func (s *Server) disableBanned(id int64, up *xapi.UpstreamError) {
+func (s *Server) disableBanned(ctx context.Context, id int64, up *xapi.UpstreamError) {
 	if err := s.store.DisableAccount(id, banReason(up)); err != nil {
-		log.Printf("server: disable banned account %d: %v", id, err)
+		logging.Errorf(ctx, "server: disable banned account %d: %v", id, err)
 	}
 }
 
@@ -599,16 +599,16 @@ const (
 // returns how the caller should finish: retry to rotate, fail to write the error,
 // or a dedicated HTML-block response. It writes no response; failRead renders
 // the body.
-func (s *Server) applyUpstreamEffect(up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
+func (s *Server) applyUpstreamEffect(ctx context.Context, up *xapi.UpstreamError, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
 	switch classifyUpstream(up, rl) {
 	case kindBan:
-		s.disableBanned(accountID, up)
+		s.disableBanned(ctx, accountID, up)
 		if !pinned {
 			return outcomeRetry
 		}
 	case kindRateLimit:
 		if !pinned {
-			s.pool.Fail(accountID, lockOp(op, up), rlStatus(up))
+			s.pool.Fail(ctx, accountID, lockOp(op, up), rlStatus(up))
 			return outcomeRetry
 		}
 	case kindFeaturesStale:
@@ -670,7 +670,7 @@ func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 		setRetryAfter(w, none.wait)
 		writeErrorCode(w, http.StatusServiceUnavailable, codeNoAccount, none.Error())
 	default:
-		log.Printf("server: pick an account: %v", err)
+		logging.Errorf(r.Context(), "server: pick an account: %v", err)
 		writeError(w, http.StatusServiceUnavailable, "the server could not read its accounts; try again later")
 	}
 }

@@ -7,16 +7,18 @@ package httpcache
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"net/http"
 	"path"
 	"strings"
 	"time"
+
+	"x-rest-api/internal/logging"
 )
 
 // Cache-Control values this project uses. Pick NoStore for anything behind auth
@@ -62,7 +64,7 @@ func Match(ifNoneMatch, etag string) bool {
 func Version(fsys fs.FS, name string) string {
 	data, err := fs.ReadFile(fsys, name)
 	if err != nil {
-		log.Printf("httpcache: version %s: %v", name, err)
+		logging.Errorf(context.Background(), "httpcache: version %s: %v", name, err)
 		return ""
 	}
 	return fmt.Sprintf("%x", sha256.Sum256(data))[:8]
@@ -103,7 +105,7 @@ func Bytes(data []byte, contentType, cacheControl string) http.HandlerFunc {
 			return
 		}
 		if _, err := w.Write(data); err != nil {
-			log.Printf("httpcache: write %s: %v", r.URL.Path, err)
+			logging.Warnf(r.Context(), "httpcache: write %s: %v", r.URL.Path, err)
 		}
 	}
 }
@@ -114,7 +116,7 @@ func Bytes(data []byte, contentType, cacheControl string) http.HandlerFunc {
 func FS(fsys fs.FS, cacheControl string) http.Handler {
 	h := &fsHandler{fsys: fsys, cacheControl: cacheControl, etags: map[string]string{}}
 	if err := fs.WalkDir(fsys, ".", h.hashEntry); err != nil {
-		log.Printf("httpcache: walk: %v", err)
+		logging.Errorf(context.Background(), "httpcache: walk: %v", err)
 	}
 	return h
 }
@@ -124,7 +126,7 @@ func FS(fsys fs.FS, cacheControl string) http.Handler {
 // logged so the missing file is traceable.
 func (h *fsHandler) hashEntry(p string, d fs.DirEntry, err error) error {
 	if err != nil {
-		log.Printf("httpcache: walk %s: %v", p, err)
+		logging.Errorf(context.Background(), "httpcache: walk %s: %v", p, err)
 		return nil
 	}
 	if d.IsDir() {
@@ -132,7 +134,7 @@ func (h *fsHandler) hashEntry(p string, d fs.DirEntry, err error) error {
 	}
 	data, err := fs.ReadFile(h.fsys, p)
 	if err != nil {
-		log.Printf("httpcache: read %s: %v", p, err)
+		logging.Errorf(context.Background(), "httpcache: read %s: %v", p, err)
 		return nil
 	}
 	h.etags[p] = ETag(data)
@@ -161,7 +163,7 @@ func (h *fsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c, isCloser := content.(io.Closer); isCloser {
 		defer func() {
 			if err := c.Close(); err != nil {
-				log.Printf("httpcache: close %s: %v", name, err)
+				logging.Warnf(r.Context(), "httpcache: close %s: %v", name, err)
 			}
 		}()
 	}

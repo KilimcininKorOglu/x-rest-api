@@ -5,14 +5,15 @@ package server
 // served from the binary (go:embed), so /docs works offline and in distroless.
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"fmt"
 	"io/fs"
-	"log"
 	"net/http"
 
 	"x-rest-api/internal/httpcache"
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/openapi"
 	"x-rest-api/internal/version"
 )
@@ -113,7 +114,7 @@ func (s *Server) buildSpec(routes []apiRoute) error {
 func docsStatic() http.Handler {
 	sub, err := fs.Sub(docsAssets, "static")
 	if err != nil {
-		log.Printf("openapi: docs static fs: %v", err)
+		logging.Errorf(context.Background(), "openapi: docs static fs: %v", err)
 		return http.NotFoundHandler()
 	}
 	return httpcache.FS(sub, httpcache.Asset)

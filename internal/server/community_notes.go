@@ -74,7 +74,7 @@ func (s *Server) noteWrite(w http.ResponseWriter, r *http.Request, op string, st
 	}
 	cli := s.clientFor(acct)
 	res, err := do(cli)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
 		return

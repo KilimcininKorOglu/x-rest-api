@@ -22,7 +22,7 @@ func TestDisableBannedLogsStoreFailure(t *testing.T) {
 	}
 	buf := captureLog(t)
 	s := &Server{store: st}
-	s.disableBanned(7, &xapi.UpstreamError{Status: 401, Code: 32, Msg: "Could not authenticate you"})
+	s.disableBanned(t.Context(), 7, &xapi.UpstreamError{Status: 401, Code: 32, Msg: "Could not authenticate you"})
 	if out := buf.String(); !strings.Contains(out, "disable banned account 7") {
 		t.Errorf("log = %q, want the failed disable of account 7", out)
 	}
@@ -37,7 +37,7 @@ func TestDisableBannedDisablesAccount(t *testing.T) {
 		t.Fatalf("list accounts: %v (%d)", err, len(accts))
 	}
 	buf := captureLog(t)
-	s.disableBanned(accts[0].ID, &xapi.UpstreamError{Status: 401, Code: 32, Msg: "Could not authenticate you"})
+	s.disableBanned(t.Context(), accts[0].ID, &xapi.UpstreamError{Status: 401, Code: 32, Msg: "Could not authenticate you"})
 	got, err := s.store.GetAccount(accts[0].ID)
 	if err != nil {
 		t.Fatalf("get account: %v", err)

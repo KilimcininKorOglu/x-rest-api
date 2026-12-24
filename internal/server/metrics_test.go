@@ -200,8 +200,8 @@ func TestMetricsAccountStates(t *testing.T) {
 // account test and a request x.com never answered count as x.com errors.
 func TestMetricsCountEveryKindOfUpstreamCall(t *testing.T) {
 	g := newMetricsRig(t, &latestFake{})
-	g.s.applyWriteEffect(1, "CreateTweet", &xapi.UpstreamError{Op: "CreateTweet", Status: 403, Code: 226})
-	g.s.failedOutcome(&xapi.TransportError{Err: errors.New("proxy is down")}, 1, "Followers", true, nil)
+	g.s.applyWriteEffect(t.Context(), 1, "CreateTweet", &xapi.UpstreamError{Op: "CreateTweet", Status: 403, Code: 226})
+	g.s.failedOutcome(t.Context(), &xapi.TransportError{Err: errors.New("proxy is down")}, 1, "Followers", true, nil)
 	g.s.sess = xapi.NewSessionWithClient(&probeFake{viewerStatus: http.StatusServiceUnavailable, viewer: "busy"}, "pinned")
 	if _, _, err := g.s.ProbeAccount(1); err == nil {
 		t.Fatal("ProbeAccount passed, want x.com's 503")

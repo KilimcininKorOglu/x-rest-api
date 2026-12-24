@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"x-rest-api/internal/httpcache"
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/openapi"
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/version"
@@ -90,11 +90,11 @@ func (s *Server) refreshQueryIDsIfEnabled() {
 	}
 	n, err := s.RefreshQueryIDs()
 	if err != nil {
-		log.Printf("queryid refresh (hourly): %v", err)
+		logging.Errorf(context.Background(), "queryid refresh (hourly): %v", err)
 		return
 	}
 	s.refreshedAt.Store(time.Now().UnixNano())
-	log.Printf("queryid refresh (hourly): %d ids", n)
+	logging.Infof(context.Background(), "queryid refresh (hourly): %d ids", n)
 }
 
 // triggerRefresh runs the queryId refresh once, skipping if one is in flight or a
@@ -109,11 +109,11 @@ func (s *Server) triggerRefresh() {
 		defer s.refreshing.Unlock()
 		n, err := s.RefreshQueryIDs()
 		if err != nil {
-			log.Printf("queryid refresh (triggered by a stale queryId or features): %v", err)
+			logging.Errorf(context.Background(), "queryid refresh (triggered by a stale queryId or features): %v", err)
 			return
 		}
 		s.refreshedAt.Store(time.Now().UnixNano())
-		log.Printf("queryid refresh (triggered by a stale queryId or features): %d ids", n)
+		logging.Infof(context.Background(), "queryid refresh (triggered by a stale queryId or features): %d ids", n)
 	}()
 }
 

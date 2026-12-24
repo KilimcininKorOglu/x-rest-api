@@ -7,15 +7,17 @@ package xapi
 // and each chunk scanned for queryIds like the main bundle.
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"log"
 	"maps"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+
+	"x-rest-api/internal/logging"
 )
 
 // chunkBase is the directory the web client loads its lazy chunks from.
@@ -410,7 +412,7 @@ func mergeChunkScans(scans []chunkScan) (map[string]string, map[string][]string)
 	}
 	for _, op := range slices.Sorted(maps.Keys(seen)) {
 		if len(seen[op]) > 1 {
-			log.Printf("queryids: %s has differing queryIds in chunks %v; keeping its current one", op, seen[op])
+			logging.Warnf(context.Background(), "queryids: %s has differing queryIds in chunks %v; keeping its current one", op, seen[op])
 			delete(ids, op)
 		}
 	}

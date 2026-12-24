@@ -3,7 +3,6 @@ package server
 import (
 	"encoding/xml"
 	"html"
-	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/xapi"
 )
 
@@ -75,13 +75,13 @@ func writeRSS(w http.ResponseWriter, title, link string, data any) bool {
 	}}
 	w.Header().Set("content-type", "application/rss+xml; charset=utf-8")
 	if _, err := w.Write([]byte(xml.Header)); err != nil {
-		log.Printf("rss: write header: %v", err)
+		logging.Warnf(replyContext(w), "rss: write header: %v", err)
 		return true
 	}
 	enc := xml.NewEncoder(w)
 	enc.Indent("", "  ")
 	if err := enc.Encode(feed); err != nil {
-		log.Printf("rss: encode: %v", err)
+		logging.Warnf(replyContext(w), "rss: encode: %v", err)
 	}
 	return true
 }

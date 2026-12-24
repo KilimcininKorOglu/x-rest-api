@@ -1,9 +1,10 @@
 package main
 
 import (
-	"log"
 	"net/http"
 	"time"
+
+	"x-rest-api/internal/logging"
 )
 
 // connTimeouts bounds how long one client connection may stall.
@@ -45,7 +46,7 @@ func limitWrites(next http.Handler, limit time.Duration) http.Handler {
 		lw := &limitedWriter{ResponseWriter: w, limit: limit}
 		next.ServeHTTP(lw, r)
 		if err := lw.extend(); err != nil {
-			log.Printf("set write deadline: %v", err)
+			logging.Warnf(logging.WithRequestID(r.Context(), w.Header().Get("X-Request-Id")), "set write deadline: %v", err)
 		}
 	})
 }

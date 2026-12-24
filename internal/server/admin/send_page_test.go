@@ -23,7 +23,7 @@ func TestSendPageLogsWriteError(t *testing.T) {
 		log.SetOutput(prevOut)
 		log.SetFlags(prevFlags)
 	})
-	sendPage(failingWriter{}, bytes.NewBufferString("<html></html>"), "accounts")
+	sendPage(t.Context(), failingWriter{}, bytes.NewBufferString("<html></html>"), "accounts")
 	if out := logBuf.String(); !strings.Contains(out, "write accounts page") || !strings.Contains(out, "client gone") {
 		t.Errorf("log = %q, want the failed write of the accounts page", out)
 	}

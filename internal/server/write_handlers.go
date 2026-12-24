@@ -1,11 +1,11 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"x-rest-api/internal/logging"
 	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
 )
@@ -156,14 +157,14 @@ func (s *Server) clientFor(acct store.Account) *xapi.XClient {
 // applyWriteEffect reacts to a write's upstream error (writes are pinned, so never
 // rotate): a ban disables the account, a rate limit cools it for the op, stale
 // features trigger a refresh. It writes no response; the caller writes it.
-func (s *Server) applyWriteEffect(id int64, op string, err error) {
+func (s *Server) applyWriteEffect(ctx context.Context, id int64, op string, err error) {
 	s.metrics.upstreamError(op, err)
 	if up := asUpstream(err); up != nil {
 		switch classifyUpstream(up, nil) {
 		case kindBan:
-			s.disableBanned(id, up)
+			s.disableBanned(ctx, id, up)
 		case kindRateLimit:
-			s.pool.Fail(id, lockOp(op, up), rlStatus(up))
+			s.pool.Fail(ctx, id, lockOp(op, up), rlStatus(up))
 		case kindFeaturesStale:
 			s.triggerRefresh()
 		}
@@ -172,7 +173,7 @@ func (s *Server) applyWriteEffect(id int64, op string, err error) {
 
 // failWrite applies the write side effects and writes the v1 error response.
 func (s *Server) failWrite(w http.ResponseWriter, r *http.Request, id int64, op string, err error) {
-	s.applyWriteEffect(id, op, err)
+	s.applyWriteEffect(r.Context(), id, op, err)
 	fail(w, r, err)
 }
 
@@ -191,7 +192,7 @@ func (s *Server) createTweet(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	tw, err := cli.PostTweet(body.request())
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateTweet", err)
 		return
@@ -206,7 +207,7 @@ func (s *Server) likeTweet(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.FavoriteTweet(chi.URLParam(r, "tweetId"))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "FavoriteTweet", err)
 		return
@@ -238,7 +239,7 @@ func (s *Server) voteTweet(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	poll, err := cli.VotePoll(chi.URLParam(r, "tweetId"), body.Choice)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failVote(w, r, acct.ID, err)
 		return
@@ -265,7 +266,7 @@ func (s *Server) retweet(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	id, err := cli.CreateRetweet(chi.URLParam(r, "tweetId"))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateRetweet", err)
 		return
@@ -283,7 +284,7 @@ func (s *Server) actWrite(w http.ResponseWriter, r *http.Request, param, op, sta
 	}
 	cli := s.clientFor(acct)
 	err := act(cli, chi.URLParam(r, param))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
 		return
@@ -300,7 +301,7 @@ func (s *Server) actWriteHandle(w http.ResponseWriter, r *http.Request, op, stat
 	}
 	cli := s.clientFor(acct)
 	err := act(cli, chi.URLParam(r, "handle"))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
 		return
@@ -413,7 +414,7 @@ func (s *Server) folderWrite(w http.ResponseWriter, r *http.Request, op string, 
 	}
 	cli := s.clientFor(acct)
 	f, err := act(cli)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
 		return
@@ -448,7 +449,7 @@ func (s *Server) folderTweetWrite(w http.ResponseWriter, r *http.Request, op, st
 	}
 	cli := s.clientFor(acct)
 	err := act(cli, chi.URLParam(r, "folderId"), tid)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, op, err)
 		return
@@ -499,7 +500,7 @@ func (s *Server) createList(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	id, err := cli.CreateList(body.Name, body.Description, body.IsPrivate)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateList", err)
 		return
@@ -522,7 +523,7 @@ func (s *Server) updateList(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.UpdateList(chi.URLParam(r, "listId"), body.Name, body.Description, body.IsPrivate)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "UpdateList", err)
 		return
@@ -545,7 +546,7 @@ func (s *Server) listAddMember(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.ListAddMember(chi.URLParam(r, "listId"), body.UserID)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ListAddMember", err)
 		return
@@ -564,7 +565,7 @@ func (s *Server) listRemoveMember(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.ListRemoveMember(chi.URLParam(r, "listId"), chi.URLParam(r, "userId"))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ListRemoveMember", err)
 		return
@@ -604,7 +605,7 @@ func (s *Server) grokChat(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	res, err := cli.GrokChat(body.Messages, body.ConversationID, boolOr(body.ReturnSearchResults, true), boolOr(body.ReturnCitations, true))
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "GrokAddResponse", err)
 		return
@@ -651,7 +652,7 @@ func (s *Server) postDM(w http.ResponseWriter, r *http.Request, param string, se
 	}
 	cli := s.clientFor(acct)
 	dm, err := send(cli, chi.URLParam(r, param), body.Text)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "DMNew", err)
 		return
@@ -718,7 +719,7 @@ func (s *Server) changeUsername(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.ChangeUsername(body.Username)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ChangeUsername", err)
 		return
@@ -737,7 +738,7 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.UpdateProfile(body.Name, body.URL, body.Location, body.Description)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "UpdateProfile", err)
 		return
@@ -760,7 +761,7 @@ func (s *Server) updateProfileImage(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.UpdateProfileImage(body.ImageBase64)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "UpdateProfileImage", err)
 		return
@@ -783,7 +784,7 @@ func (s *Server) updateProfileBanner(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.UpdateProfileBanner(body.BannerBase64)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "UpdateProfileBanner", err)
 		return
@@ -806,7 +807,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	err := cli.ChangePassword(body.CurrentPassword, body.NewPassword)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "ChangePassword", err)
 		return
@@ -871,15 +872,15 @@ func removeForm(r *http.Request) {
 		return
 	}
 	if err := r.MultipartForm.RemoveAll(); err != nil {
-		log.Printf("server: remove the files of an upload: %v", err)
+		logging.Errorf(r.Context(), "server: remove the files of an upload: %v", err)
 	}
 }
 
 // closeUpload closes an uploaded file. By then the reply is written and x.com
 // has the media, so a failure is only logged.
-func closeUpload(file io.Closer) {
+func closeUpload(ctx context.Context, file io.Closer) {
 	if err := file.Close(); err != nil {
-		log.Printf("server: close an uploaded file: %v", err)
+		logging.Warnf(ctx, "server: close an uploaded file: %v", err)
 	}
 }
 
@@ -904,7 +905,7 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	if refuse(w, err) {
 		return
 	}
-	defer closeUpload(file)
+	defer closeUpload(r.Context(), file)
 	alt, err := uploadAltText(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -921,7 +922,7 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	id, err := cli.UploadMedia(file, hdr.Size, mediaType)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "MediaUpload", err)
 		return
@@ -949,7 +950,7 @@ func (s *Server) answerUpload(w http.ResponseWriter, r *http.Request, acct store
 	out := map[string]string{"media_id": id}
 	if alt != "" {
 		err := cli.SetAltText(id, alt)
-		s.observe(acct.ID, cli)
+		s.observe(r.Context(), acct.ID, cli)
 		if err != nil {
 			s.failWrite(w, r, acct.ID, "MediaMetadata", &notedError{note: "media " + id + " uploaded without alt text", err: err})
 			return
@@ -982,7 +983,7 @@ func (s *Server) setAltText(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "mediaId")
 	cli := s.clientFor(acct)
 	err := cli.SetAltText(id, body.Text)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "MediaMetadata", err)
 		return
@@ -1026,7 +1027,7 @@ func (s *Server) createDraft(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	id, err := cli.CreateDraftTweet(body.Text)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateDraftTweet", err)
 		return
@@ -1071,7 +1072,7 @@ func (s *Server) scheduleTweet(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	m, err := cli.ScheduleTweet(body.Text, body.ExecuteAt)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateScheduledTweet", err)
 		return
@@ -1136,7 +1137,7 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request) {
 	}
 	cli := s.clientFor(acct)
 	tw, err := cli.CreateNoteTweet(body.Text, body.ReplyTo)
-	s.observe(acct.ID, cli)
+	s.observe(r.Context(), acct.ID, cli)
 	if err != nil {
 		s.failWrite(w, r, acct.ID, "CreateNoteTweet", err)
 		return
