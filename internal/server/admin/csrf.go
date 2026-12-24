@@ -17,6 +17,10 @@ const (
 	csrfCookie = "admin_csrf"
 )
 
+// maxFormBytes bounds the body of a panel request. The longest form holds an
+// account's cookies and a proxy address.
+const maxFormBytes = 64 << 10
+
 // sessionCSRF derives the CSRF token for one session. The session id is a
 // secret 256-bit value in an HttpOnly cookie, so a page on another site can
 // neither read it nor compute the token.
@@ -70,6 +74,7 @@ func (h *Handler) csrfToken(w http.ResponseWriter, r *http.Request) string {
 // the handler runs, so a refused request changes nothing.
 func (h *Handler) csrfGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
 		if r.Method == http.MethodPost && !h.csrfOK(r) {
 			http.Error(w, "missing or invalid CSRF token; reload the page and try again", http.StatusForbidden)
 			return
@@ -78,8 +83,14 @@ func (h *Handler) csrfGuard(next http.Handler) http.Handler {
 	})
 }
 
+// csrfOK reads the token with ParseForm, which leaves a multipart body unread:
+// the guard runs before the sign-in check, and no panel form uploads a file. A
+// form it cannot read whole has no token.
 func (h *Handler) csrfOK(r *http.Request) bool {
+	if err := r.ParseForm(); err != nil {
+		return false
+	}
 	want := h.expectedCSRF(r)
-	got := r.PostFormValue(csrfField)
+	got := r.PostForm.Get(csrfField)
 	return want != "" && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
 }
