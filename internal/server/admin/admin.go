@@ -56,8 +56,9 @@ func (h *Handler) Router() http.Handler {
 	r := chi.NewRouter()
 
 	// The panel's own assets are cacheable; every page below is not, so the
-	// static route sits outside the no-store group.
-	r.Handle("/static/*", http.StripPrefix("/admin/static/", httpcache.FS(staticFS, httpcache.Asset)))
+	// static route sits outside the no-store group. Only the assets are
+	// compressed, because a page holds its CSRF token (see httpcache.Compress).
+	r.Handle("/static/*", httpcache.Compress(http.StripPrefix("/admin/static/", httpcache.FS(staticFS, httpcache.Asset))))
 
 	r.Group(func(ar chi.Router) {
 		// Every panel response is operator data behind a session cookie, and a

@@ -489,12 +489,12 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	get("/health", noStore(http.HandlerFunc(s.health)))
 	// The numbers show how much each route is used, so they need a key like /v1.
 	get("/metrics", noStore(s.apiKeyAuth(http.HandlerFunc(s.serveMetrics))))
-	get("/openapi.json", httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived))
-	get("/docs", httpcache.Bytes(docsShell(), "text/html; charset=utf-8", httpcache.ShortLived))
+	get("/openapi.json", httpcache.Compress(httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived)))
+	get("/docs", httpcache.Compress(httpcache.Bytes(docsShell(), "text/html; charset=utf-8", httpcache.ShortLived)))
 	// The icon sits at the root, so the panel, the docs and a bare tab request
 	// all resolve the same file.
 	get("/favicon.svg", httpcache.Bytes(faviconSVG, "image/svg+xml", httpcache.Asset))
-	r.Handle("/docs-static/*", http.StripPrefix("/docs-static/", docsStatic()))
+	r.Handle("/docs-static/*", httpcache.Compress(http.StripPrefix("/docs-static/", docsStatic())))
 	// The target depends on the session, so the redirect must not be cached.
 	get("/", noStore(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin", http.StatusFound)
@@ -504,9 +504,10 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 
 	// A saved feed's address takes no API key; the token in it is the secret.
 	// The request log records the feed id, never the token.
-	get("/feeds/{token}", s.requestLog(http.HandlerFunc(s.serveFeed)))
+	get("/feeds/{token}", httpcache.Compress(s.requestLog(http.HandlerFunc(s.serveFeed))))
 
 	r.Route("/v1", func(v chi.Router) {
+		v.Use(httpcache.Compress)
 		v.Use(noStore)
 		v.Use(s.requestLog)
 		v.Use(queryGuard)

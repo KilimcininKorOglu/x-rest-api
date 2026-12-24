@@ -31,9 +31,10 @@ const (
 	ShortLived = "public, max-age=300"
 )
 
-// ETag returns the quoted SHA-256 of data. RFC 7232 requires the quotes.
+// ETag returns the quoted SHA-256 of data as a weak tag. RFC 7232 requires the
+// quotes, and a weak tag because Compress can send the same data in two forms.
 func ETag(data []byte) string {
-	return fmt.Sprintf(`"%x"`, sha256.Sum256(data))
+	return fmt.Sprintf(`W/"%x"`, sha256.Sum256(data))
 }
 
 // Match reports whether an If-None-Match header selects etag. It reads the
@@ -91,13 +92,13 @@ func NoStoreMiddleware(next http.Handler) http.Handler {
 func Bytes(data []byte, contentType, cacheControl string) http.HandlerFunc {
 	etag := ETag(data)
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", contentType)
 		w.Header().Set("Cache-Control", cacheControl)
 		w.Header().Set("ETag", etag)
 		if Match(r.Header.Get("If-None-Match"), etag) {
 			w.WriteHeader(http.StatusNotModified)
 			return
 		}
+		w.Header().Set("Content-Type", contentType)
 		if r.Method == http.MethodHead {
 			return
 		}
