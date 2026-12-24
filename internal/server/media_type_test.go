@@ -87,6 +87,19 @@ func TestUploadTypeComesFromTheContent(t *testing.T) {
 	}
 }
 
+// TestUploadRefusesAnEmptyFile checks a file without content is the caller's
+// mistake: a 400 with nothing sent, not a 502 that invites a retry.
+func TestUploadRefusesAnEmptyFile(t *testing.T) {
+	m := &mediaFake{t: t, metaStatus: http.StatusOK}
+	s := mediaServer(t, m)
+	w := sendFile(t, s, "a.png", "image/png", "")
+	if w.Code != http.StatusBadRequest || len(m.calls) != 0 {
+		t.Errorf("status %d, x.com calls %v, body %s, want 400 and none", w.Code, m.calls, w.Body.String())
+	}
+	assertAccountUntouched(t, s)
+	assertNoLocks(t, s, "empty file")
+}
+
 // TestUploadRefusesOtherContent checks a file that is no photo or video is a 400
 // that names the accepted types, and never reaches x.com, even when its form part
 // says it is one.
