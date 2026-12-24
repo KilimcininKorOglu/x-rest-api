@@ -52,7 +52,7 @@ type callUpdateBody struct {
 	AttendeeUserIDs []string           `json:"attendee_user_ids"`
 	GuestEmails     []string           `json:"guest_emails"`
 	Rooms           []xapi.CallRoomRef `json:"rooms"`
-	NotifyByEmail   *bool              `json:"notify_by_email"`
+	NotifyByEmail   *bool              `json:"notify_by_email" doc:"Whether x.com emails the guests about the changes in this request; left out, x.com chooses. It is no change of its own."`
 }
 
 // callRSVPBody is the JSON body of POST /v1/calls/{callId}/rsvp.

@@ -2123,6 +2123,7 @@
             "type": "array"
           },
           "notify_by_email": {
+            "description": "Whether x.com emails the guests about the changes in this request; left out, x.com chooses. It is no change of its own.",
             "nullable": true,
             "type": "boolean"
           },

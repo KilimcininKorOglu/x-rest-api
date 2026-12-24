@@ -33,6 +33,9 @@ var badCallWrites = []callWriteReq{
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"THIS_AND_FOLLOWING","title":"x"}`},
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"THIS","occurrence_start":1796940001,"title":"x"}`},
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"ALL"}`},
+	// The X Calls app asks this question about a change and sends no request
+	// without one: a mail to the guests must have something to tell.
+	{http.MethodPatch, "/v1/calls/7", `{"scope":"ALL","notify_by_email":true}`},
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"ALL","start":1796940000}`},
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"ALL","start":1796940030,"tz":"UTC"}`},
 	{http.MethodPatch, "/v1/calls/7", `{"scope":"ALL","duration_minutes":0}`},
