@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"x-rest-api/internal/store"
@@ -57,6 +58,16 @@ func TestHomeAccountCarriesProxy(t *testing.T) {
 	}
 	if a.Proxy != proxy {
 		t.Errorf("home account proxy = %q, want %q", a.Proxy, proxy)
+	}
+}
+
+// TestHomeAccountHidesTheDatabaseText checks an account that cannot be read is
+// an error without the database's words, because the panel shows the page-load
+// error it becomes part of.
+func TestHomeAccountHidesTheDatabaseText(t *testing.T) {
+	_, err := homeAccount(closedStore(t))()
+	if err == nil || strings.Contains(err.Error(), "sql") {
+		t.Errorf("homeAccount = %v, want an error without the database's text", err)
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"x-rest-api/internal/store"
 	"x-rest-api/internal/xapi"
 )
 
@@ -35,7 +36,7 @@ var errSuspended = errors.New("x.com reports the account suspended")
 func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	acct, err := s.store.GetAccount(id)
 	if err != nil {
-		return "", false, err
+		return "", false, fmt.Errorf("%w: read account: %w", store.ErrStorage, err)
 	}
 	cli := xapi.NewClientFor(s.sess, toXAPI(acct))
 	u, err := cli.Me()
@@ -48,7 +49,7 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 	}
 	if suspended {
 		if err := s.store.DisableAccount(acct.ID, suspendedPrefix+"verify_credentials reports the account suspended"); err != nil {
-			return "", false, fmt.Errorf("disable suspended account: %w", err)
+			return "", false, fmt.Errorf("%w: disable suspended account: %w", store.ErrStorage, err)
 		}
 		return "", true, errSuspended
 	}

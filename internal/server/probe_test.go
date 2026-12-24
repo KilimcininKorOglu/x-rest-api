@@ -1,6 +1,7 @@
 package server
 
 import (
+	"database/sql"
 	"errors"
 	"io"
 	"net/http"
@@ -127,6 +128,16 @@ func probeAccount(t *testing.T, fake *probeFake) probeResultOf {
 	}
 	r.acct = accts[0]
 	return r
+}
+
+// TestProbeMarksADatabaseFailure checks an account the probe cannot read is
+// reported as a database failure, so the panel does not show its text as
+// x.com's.
+func TestProbeMarksADatabaseFailure(t *testing.T) {
+	s := statusServer(t, &probeFake{})
+	if _, disabled, err := s.ProbeAccount(999); disabled || !errors.Is(err, store.ErrStorage) || !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("ProbeAccount = disabled %v, %v; want a database failure that keeps the missing row", disabled, err)
+	}
 }
 
 // TestProbeDisablesSuspendedAccount checks the account test reads x.com's

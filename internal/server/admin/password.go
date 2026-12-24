@@ -35,7 +35,7 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 	}
 	err = comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("current_password")))
 	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-		return u, errors.New("the current password is wrong")
+		return u, refusal("the current password is wrong")
 	}
 	if err != nil {
 		return u, err
@@ -46,7 +46,7 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 		return u, err
 	}
 	if err := h.st.SetAdminPassword(u, hash); err != nil {
-		return u, err
+		return u, adminChanged(err)
 	}
 	u.PasswordHash = hash
 	return u, nil
@@ -56,11 +56,11 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 func newPasswordHash(r *http.Request) (string, error) {
 	pass := r.FormValue("password")
 	if pass == "" || pass != r.FormValue("password2") {
-		return "", errors.New("type the same password in both fields")
+		return "", refusal("type the same password in both fields")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.DefaultCost)
 	if errors.Is(err, bcrypt.ErrPasswordTooLong) {
-		return "", errors.New("the password is too long, use at most 72 bytes")
+		return "", refusal("the password is too long, use at most 72 bytes")
 	}
 	return string(hash), err
 }
@@ -88,7 +88,7 @@ func (h *Handler) currentAdmin(r *http.Request) (store.AdminUser, error) {
 	}
 	id, ok := h.st.SessionAdminID(c.Value)
 	if !ok {
-		return store.AdminUser{}, errors.New("the session has ended, sign in again")
+		return store.AdminUser{}, refusal("the session has ended, sign in again")
 	}
 	return h.st.GetAdmin(id)
 }

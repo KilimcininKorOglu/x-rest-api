@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
 )
 
 // Store wraps the SQLite database.
@@ -42,6 +42,16 @@ func Open(path string) (*Store, error) {
 		log.Printf("store: chmod %s: %v", path, err)
 	}
 	return s, nil
+}
+
+// ErrStorage marks a database failure inside an operation that also reports
+// x.com's errors, so its caller can tell the two apart.
+var ErrStorage = errors.New("database failure")
+
+// violates reports whether err is the SQLite constraint failure code.
+func violates(err error, code int) bool {
+	var serr *sqlite.Error
+	return errors.As(err, &serr) && serr.Code() == code
 }
 
 // Close closes the underlying database.

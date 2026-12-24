@@ -120,8 +120,8 @@ func TestRefreshReportsABrokenStore(t *testing.T) {
 		"read fails":  {}, // nothing to write, so the read is the first query
 	} {
 		f := &manifestFake{ids: ids}
-		if n, err := refreshQueryIDs(t.Context(), closedStore(t), f)(); n != 0 || err == nil {
-			t.Errorf("%s: refresh = %d, %v; want 0 and an error", name, n, err)
+		if n, err := refreshQueryIDs(t.Context(), closedStore(t), f)(); n != 0 || !errors.Is(err, store.ErrStorage) {
+			t.Errorf("%s: refresh = %d, %v; want 0 and a database failure", name, n, err)
 		}
 		if f.applied != nil {
 			t.Errorf("%s: the session got %v", name, f.applied)

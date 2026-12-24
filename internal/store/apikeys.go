@@ -2,7 +2,10 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"time"
+
+	sqlite3 "modernc.org/sqlite/lib"
 )
 
 // #nosec G101 -- SQL column-name list, not a hardcoded credential.
@@ -28,11 +31,18 @@ func scanAPIKey(sc interface{ Scan(...any) error }) (APIKey, error) {
 	return k, nil
 }
 
-// CreateAPIKey inserts a new key.
+// ErrNoBoundAccount reports a key bound to an account that does not exist.
+var ErrNoBoundAccount = errors.New("the bound account does not exist")
+
+// CreateAPIKey inserts a new key. It returns ErrNoBoundAccount when
+// boundAccountID names no account.
 func (s *Store) CreateAPIKey(name, key string, canWrite bool, boundAccountID *int64) (int64, error) {
 	res, err := s.db.Exec(
 		`INSERT INTO api_keys(name, key, can_write, bound_account_id) VALUES(?, ?, ?, ?)`,
 		name, key, boolInt(canWrite), boundAccountID)
+	if violates(err, sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY) {
+		return 0, ErrNoBoundAccount
+	}
 	if err != nil {
 		return 0, err
 	}

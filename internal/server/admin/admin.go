@@ -284,7 +284,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		// The browser drops its cookie either way, but a session row that
 		// survives stays valid for anyone holding the token, so say so.
 		if err := h.st.DeleteSession(c.Value); err != nil {
-			fail(w, r, fmt.Errorf("signed out in this browser, but the server session could not be ended: %w", err))
+			fail(w, r, explain(err, "signed out in this browser, but the server session could not be ended"))
 			return
 		}
 	}
@@ -298,7 +298,7 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u store.A
 	id := newToken()
 	err := h.st.CreateSession(id, u, time.Now().Add(sessionTTL))
 	if errors.Is(err, store.ErrAdminChanged) {
-		flashFail(w, r, fmt.Errorf("%w, sign in again", err))
+		flashFail(w, r, adminChanged(err))
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}

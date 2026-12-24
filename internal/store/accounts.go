@@ -2,7 +2,10 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"time"
+
+	sqlite3 "modernc.org/sqlite/lib"
 )
 
 const accountCols = `id, label, auth_token, ct0, enabled, status, error_msg, cooldown_until, last_used_at, daily_count, daily_date, proxy, created_at`
@@ -45,9 +48,21 @@ func (s *Store) CreateAccountVia(label, authToken, ct0, proxy string, enabled bo
 		`INSERT INTO accounts(label, auth_token, ct0, proxy, enabled) VALUES(?, ?, ?, ?, ?)`,
 		label, authToken, ct0, proxy, boolInt(enabled))
 	if err != nil {
-		return 0, err
+		return 0, labelError(err)
 	}
 	return res.LastInsertId()
+}
+
+// ErrLabelTaken reports that another account already has the label.
+var ErrLabelTaken = errors.New("another account has this label")
+
+// labelError turns a broken label constraint, the only unique column of an
+// account besides its id, into ErrLabelTaken.
+func labelError(err error) error {
+	if violates(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
+		return ErrLabelTaken
+	}
+	return err
 }
 
 // SetAccountProxy changes the proxy one account sends through; empty means
@@ -124,10 +139,11 @@ func (s *Store) UpdateAccount(id int64, label, authToken, ct0 string, enabled bo
 }
 
 // SetAccountLabel renames one account. The label is the account's x.com handle,
-// refreshed from the cookies whenever they are verified.
+// refreshed from the cookies whenever they are verified. It returns
+// ErrLabelTaken when another account has the label.
 func (s *Store) SetAccountLabel(id int64, label string) error {
 	_, err := s.db.Exec(`UPDATE accounts SET label = ? WHERE id = ?`, label, id)
-	return err
+	return labelError(err)
 }
 
 // DeleteAccount removes an account and its per-op locks, and disables the API

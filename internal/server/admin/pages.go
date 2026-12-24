@@ -1,9 +1,9 @@
 package admin
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"slices"
 	"strconv"
@@ -20,14 +20,6 @@ const logsPageSize = 50
 
 // logPageSizes are the page sizes the logs view offers.
 var logPageSizes = []int{25, 50, 100, 200}
-
-// fail answers a page whose data could not be read. A page built from a failed
-// read would show empty tables that look like "no accounts" or "no keys", so the
-// error is shown instead.
-func fail(w http.ResponseWriter, r *http.Request, err error) {
-	logFailure(r, err)
-	http.Error(w, err.Error(), http.StatusInternalServerError)
-}
 
 // labelMaps returns id->label for accounts and id->name for keys, for log views.
 func (h *Handler) labelMaps() (map[int64]string, map[int64]string, error) {
@@ -167,6 +159,7 @@ func (h *Handler) accountCreate(w http.ResponseWriter, r *http.Request) {
 	handle, err := h.resolveHandle(at, ct0, proxy)
 	if err == nil {
 		_, err = h.st.CreateAccountVia(handle, at, ct0, proxy, r.FormValue("enabled") != "")
+		err = labelTaken(err, handle)
 	}
 	flashErr(w, r, err, "account @"+handle+" added")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
@@ -177,15 +170,19 @@ func (h *Handler) accountCreate(w http.ResponseWriter, r *http.Request) {
 // the cookies never leave through another address.
 func (h *Handler) resolveHandle(authToken, ct0, proxy string) (string, error) {
 	if authToken == "" || ct0 == "" {
-		return "", errors.New("auth_token and ct0 are required")
+		return "", refusal("auth_token and ct0 are required")
 	}
 	if err := xapi.ValidateProxy(proxy); err != nil {
-		return "", err
+		return "", refusal("%v", err)
 	}
 	if h.verify == nil {
-		return "", errors.New("the cookie check is not available, so the handle cannot be read")
+		return "", refusal("the cookie check is not available, so the handle cannot be read")
 	}
-	return h.verify(authToken, ct0, proxy)
+	handle, err := h.verify(authToken, ct0, proxy)
+	if err != nil {
+		return "", upstreamFailure("the cookie check failed", err)
+	}
+	return handle, nil
 }
 
 // accountProxy sets the proxy one account sends through. An empty value goes
@@ -196,16 +193,21 @@ func (h *Handler) accountProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	proxy := strings.TrimSpace(r.FormValue("proxy"))
-	err := xapi.ValidateProxy(proxy)
-	if err == nil {
-		err = h.st.SetAccountProxy(id, proxy)
-	}
+	err := h.setProxy(id, proxy)
 	msg := "account now uses the Settings proxy"
 	if proxy != "" {
 		msg = "account now uses " + xapi.ProxyDisplay(proxy)
 	}
 	flashErr(w, r, err, msg)
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
+}
+
+// setProxy stores a proxy the client can dial.
+func (h *Handler) setProxy(id int64, proxy string) error {
+	if err := xapi.ValidateProxy(proxy); err != nil {
+		return refusal("%v", err)
+	}
+	return noRow(h.st.SetAccountProxy(id, proxy), "account", id)
 }
 
 func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +219,7 @@ func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = h.st.UpdateAccount(a.ID, a.Label, a.AuthToken, a.CT0, !a.Enabled)
 	}
-	flashErr(w, r, err, "account updated")
+	flashErr(w, r, noRow(err, "account", id), "account updated")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
@@ -234,24 +236,33 @@ func (h *Handler) accountTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	handle, disabled, err := h.probe(id)
-	switch {
-	case err != nil && disabled:
-		flashFail(w, r, fmt.Errorf("account disabled: %w", err))
-	case err != nil:
-		flashFail(w, r, fmt.Errorf("test failed, the account was not changed: %w", err))
-	default:
+	if err != nil {
+		flashFail(w, r, testFailure(id, disabled, err))
+	} else {
 		setFlash(w, r, "ok", h.syncLabel(r, id, handle))
 	}
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
+}
+
+// testFailure tells why an account test failed and what it did to the account.
+func testFailure(id int64, disabled bool, err error) error {
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return noRow(err, "account", id)
+	case disabled:
+		return upstreamFailure("account disabled", err)
+	default:
+		return upstreamFailure("test failed, the account was not changed", err)
+	}
 }
 
 // syncLabel stores the handle the probe reported and returns the flash message.
 // The label tracks the handle, so an account renamed on x.com is picked up here.
 func (h *Handler) syncLabel(r *http.Request, id int64, handle string) string {
 	msg := "cookies valid, signed in as @" + handle
-	if err := h.st.SetAccountLabel(id, handle); err != nil {
+	if err := labelTaken(h.st.SetAccountLabel(id, handle), handle); err != nil {
 		logFailure(r, err)
-		return msg + " (label unchanged: " + err.Error() + ")"
+		return msg + " (label unchanged: " + operatorText(err) + ")"
 	}
 	return msg
 }
@@ -313,6 +324,9 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	key := newToken()
 	if _, err := h.st.CreateAPIKey(name, key, r.FormValue("can_write") != "", bound); err != nil {
+		if errors.Is(err, store.ErrNoBoundAccount) {
+			err = refusal("no such bound account; choose an account from the list")
+		}
 		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
@@ -344,7 +358,7 @@ func (h *Handler) toggleKey(id int64) error {
 			return h.st.UpdateAPIKey(k.ID, k.Name, !k.Enabled, k.CanWrite, k.BoundAccountID)
 		}
 	}
-	return fmt.Errorf("no API key with id %d", id)
+	return refusal("no API key with id %d", id)
 }
 
 func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
@@ -374,7 +388,7 @@ func (h *Handler) feedDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	flashErr(w, r, h.st.DeleteFeed(id), "feed deleted")
+	flashErr(w, r, noRow(h.st.DeleteFeed(id), "feed", id), "feed deleted")
 	http.Redirect(w, r, "/admin/feeds", http.StatusFound)
 }
 
@@ -485,7 +499,7 @@ func (h *Handler) queryIDsRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := h.refresh()
 	if err != nil {
-		flashFail(w, r, err)
+		flashFail(w, r, upstreamFailure("the refresh failed", err))
 	} else {
 		setFlash(w, r, "ok", "refreshed "+strconv.Itoa(n)+" query IDs from x.com")
 	}
@@ -565,11 +579,11 @@ func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) saveSettings(r *http.Request) error {
 	pairs, err := settingsForm(r)
 	if err != nil {
-		return err
+		return refusal("%v", err)
 	}
 	for _, kv := range pairs {
 		if err := h.st.SetSetting(kv[0], kv[1]); err != nil {
-			return fmt.Errorf("saving %s failed: %w", kv[0], err)
+			return explain(err, "saving "+kv[0]+" failed: "+internalText)
 		}
 	}
 	return nil
@@ -690,7 +704,7 @@ func boundAccount(r *http.Request) (*int64, error) {
 	}
 	id, err := strconv.ParseInt(v, 10, 64)
 	if err != nil || id <= 0 {
-		return nil, fmt.Errorf("bound account must be an account id, got %q", v)
+		return nil, refusal("bound account must be an account id, got %q", v)
 	}
 	return &id, nil
 }
@@ -704,25 +718,4 @@ func atoi(s string) int {
 		return 0
 	}
 	return n
-}
-
-// logFailure logs an error the panel shows: the browser drops it after one page
-// view. The path names the action and its target id; EscapedPath keeps a line
-// break in the path out of the log.
-func logFailure(r *http.Request, err error) {
-	log.Printf("admin: %s %s: %v", r.Method, r.URL.EscapedPath(), err)
-}
-
-// flashFail logs err and shows it on the next page.
-func flashFail(w http.ResponseWriter, r *http.Request, err error) {
-	logFailure(r, err)
-	setFlash(w, r, "err", err.Error())
-}
-
-func flashErr(w http.ResponseWriter, r *http.Request, err error, okMsg string) {
-	if err != nil {
-		flashFail(w, r, err)
-		return
-	}
-	setFlash(w, r, "ok", okMsg)
 }

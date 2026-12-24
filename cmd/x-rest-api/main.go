@@ -103,11 +103,11 @@ func refreshQueryIDs(ctx context.Context, st *store.Store, sess manifestSession)
 			return 0, err
 		}
 		if err := st.UpsertQueryIDs(ids); err != nil {
-			return 0, err
+			return 0, fmt.Errorf("%w: save query ids: %w", store.ErrStorage, err)
 		}
 		merged, err := st.AllQueryIDs()
 		if err != nil {
-			return 0, err
+			return 0, fmt.Errorf("%w: read query ids: %w", store.ErrStorage, err)
 		}
 		sess.SetQueryIDs(merged)
 		// Feature-flag names are applied in-memory only; ops.json holds the base
@@ -149,6 +149,8 @@ func applyStoredQueryIDs(st *store.Store, sess *xapi.Session) error {
 
 // homeAccount returns the source of the account whose cookies load x.com/home:
 // the first enabled account, read at each load so a newly added account is used.
+// The error becomes part of a page-load error the panel shows, so a database
+// failure is logged here and named without its text.
 func homeAccount(st *store.Store) func() (xapi.Account, error) {
 	return func() (xapi.Account, error) {
 		a, err := st.FirstEnabledAccount()
@@ -156,7 +158,8 @@ func homeAccount(st *store.Store) func() (xapi.Account, error) {
 			return xapi.Account{}, errors.New("no enabled account")
 		}
 		if err != nil {
-			return xapi.Account{}, err
+			log.Printf("home account: %v", err)
+			return xapi.Account{}, store.ErrStorage
 		}
 		return xapi.Account{ID: a.ID, Label: a.Label, AuthToken: a.AuthToken, CT0: a.CT0, Proxy: a.Proxy}, nil
 	}
