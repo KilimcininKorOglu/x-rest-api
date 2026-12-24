@@ -59,6 +59,52 @@ func TestQueryIDRefreshLoopRunsHourly(t *testing.T) {
 	})
 }
 
+// TestRefreshLoopWaitsForATriggeredRefresh checks the loop of a stopping server
+// returns only after the refresh a stale reply started, and that a later stale
+// reply starts none: the database closes once the loop is done.
+func TestRefreshLoopWaitsForATriggeredRefresh(t *testing.T) {
+	st := openPoolStore(t)
+	t.Cleanup(func() {
+		if err := st.Close(); err != nil {
+			t.Errorf("close store: %v", err)
+		}
+	})
+	s := NewServer(st, nil)
+	started, finish := make(chan struct{}, 2), make(chan struct{})
+	s.refresh = func() (int, error) {
+		started <- struct{}{}
+		<-finish
+		return 0, errors.New("x.com timed out")
+	}
+	s.triggerRefresh()
+	<-started
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	stopped := make(chan struct{})
+	go func() {
+		s.RunQueryIDRefreshLoop(ctx)
+		close(stopped)
+	}()
+	select {
+	case <-stopped:
+		t.Error("the loop ended while a refresh was running")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(finish)
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the loop did not end after the refresh")
+	}
+	s.triggerRefresh()
+	select {
+	case <-started:
+		t.Error("a refresh started after the loop ended")
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
 // TestRefreshQueryIDsIfEnabled checks the hourly loop does nothing while the
 // setting is off and runs one refresh once it is on.
 func TestRefreshQueryIDsIfEnabled(t *testing.T) {

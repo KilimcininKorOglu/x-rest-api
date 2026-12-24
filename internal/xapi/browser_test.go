@@ -272,10 +272,10 @@ func TestGuestRequestsCarryChromeFetchHeaders(t *testing.T) {
 func TestPageLoadCarriesNavigationHeaders(t *testing.T) {
 	s, seen := pageSession(respondWith(200, "page", nil))
 	s.userAgent = defaultUA
-	if _, err := s.getPage(jfURL, ""); err != nil {
+	if _, err := s.getPage(t.Context(), jfURL, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.getPage(homeURL, "auth_token=tok; ct0=csrf"); err != nil {
+	if _, err := s.getPage(t.Context(), homeURL, "auth_token=tok; ct0=csrf"); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{

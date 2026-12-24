@@ -1,6 +1,8 @@
 package xapi
 
 import (
+	"context"
+	"errors"
 	"maps"
 	"reflect"
 	"slices"
@@ -73,7 +75,7 @@ func TestFetchManifestJoinsEveryPart(t *testing.T) {
 	w := newWebClient()
 	s := &Session{userAgent: "test-agent", do: w.do}
 
-	ids, feats, err := s.FetchManifest()
+	ids, feats, err := s.FetchManifest(t.Context())
 
 	if err != nil {
 		t.Fatalf("FetchManifest: %v", err)
@@ -95,12 +97,12 @@ func TestFetchManifestJoinsEveryPart(t *testing.T) {
 func TestFetchManifestReadsAChunkOnce(t *testing.T) {
 	w := newWebClient()
 	s := &Session{userAgent: "test-agent", do: w.do}
-	first, _, err := s.FetchManifest()
+	first, _, err := s.FetchManifest(t.Context())
 	if err != nil {
 		t.Fatalf("first FetchManifest: %v", err)
 	}
 	w.seen = nil
-	second, _, err := s.FetchManifest()
+	second, _, err := s.FetchManifest(t.Context())
 	if err != nil {
 		t.Fatalf("second FetchManifest: %v", err)
 	}
@@ -120,7 +122,7 @@ func TestFetchManifestForgetsOldChunks(t *testing.T) {
 	for name, broken := range map[string]bool{"next release": false, "next release with a broken chunk": true} {
 		w := newWebClient()
 		s := &Session{userAgent: "test-agent", do: w.do}
-		if _, _, err := s.FetchManifest(); err != nil {
+		if _, _, err := s.FetchManifest(t.Context()); err != nil {
 			t.Fatalf("%s: first FetchManifest: %v", name, err)
 		}
 		w.pages[jfURL] = strings.Replace(manifestHome, "0123456789abcdef", "9999999999abcdef", 1)
@@ -130,13 +132,38 @@ func TestFetchManifestForgetsOldChunks(t *testing.T) {
 			delete(w.pages, newLists)
 			want = []string{arabicChunk, numberChunk}
 		}
-		if _, _, err := s.FetchManifest(); (err != nil) != broken {
+		if _, _, err := s.FetchManifest(t.Context()); (err != nil) != broken {
 			t.Fatalf("%s: second FetchManifest: %v, want failure %v", name, err, broken)
 		}
 		slices.Sort(want)
 		if got := slices.Sorted(maps.Keys(s.chunks.scans)); !slices.Equal(got, want) {
 			t.Errorf("%s: kept scans %v, want %v", name, got, want)
 		}
+	}
+}
+
+// TestFetchManifestEndsWithItsContext checks a stopping server does not wait for
+// a refresh: the end of its context ends the download under way, no further one
+// starts, and the refresh gives no ids.
+func TestFetchManifestEndsWithItsContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	w := newWebClient()
+	s := &Session{userAgent: "test-agent", do: func(r *http.Request) (*http.Response, error) {
+		if err := r.Context().Err(); err != nil {
+			return nil, err
+		}
+		if r.URL.String() == mainBundle {
+			cancel()
+		}
+		return w.do(r)
+	}}
+	ids, _, err := s.FetchManifest(ctx)
+	if !errors.Is(err, context.Canceled) || ids != nil {
+		t.Errorf("FetchManifest = %v, %v; want no ids and the end of its context", ids, err)
+	}
+	if want := []string{jfURL, mainBundle}; !slices.Equal(w.seen, want) {
+		t.Errorf("the refresh loaded %v, want %v", w.seen, want)
 	}
 }
 
@@ -155,7 +182,7 @@ func TestFetchManifestIsAllOrNothing(t *testing.T) {
 		w := newWebClient()
 		damage(w.pages)
 		s := &Session{userAgent: "test-agent", do: w.do}
-		if ids, feats, err := s.FetchManifest(); err == nil || ids != nil || feats != nil {
+		if ids, feats, err := s.FetchManifest(t.Context()); err == nil || ids != nil || feats != nil {
 			t.Errorf("%s: FetchManifest = %v, %v, %v; want only an error", name, ids, feats, err)
 		}
 	}

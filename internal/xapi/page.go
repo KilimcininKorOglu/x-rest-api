@@ -1,6 +1,7 @@
 package xapi
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -32,12 +33,12 @@ var errNoHomeAccount = errors.New("no account to load x.com/home")
 // cookie first, and x.com/home with the first enabled account's cookies when
 // that fails. The jf request is always sent, so a failed load is never "no
 // request sent" and its error does not wrap errNoHomeAccount.
-func (s *Session) fetchHome() (string, error) {
-	body, jfErr := s.fetchJF()
+func (s *Session) fetchHome(ctx context.Context) (string, error) {
+	body, jfErr := s.fetchJF(ctx)
 	if jfErr == nil {
 		return body, nil
 	}
-	body, err := s.fetchAccountHome()
+	body, err := s.fetchAccountHome(ctx)
 	if err != nil {
 		return "", fmt.Errorf("load web client: %w; x.com/home: %v", jfErr, err)
 	}
@@ -47,8 +48,8 @@ func (s *Session) fetchHome() (string, error) {
 
 // fetchJF loads x.com/i/jf/ with no cookie through the Settings proxy and
 // fails when the page lacks the web client.
-func (s *Session) fetchJF() (string, error) {
-	body, err := s.getPage(jfURL, "")
+func (s *Session) fetchJF(ctx context.Context) (string, error) {
+	body, err := s.getPage(ctx, jfURL, "")
 	if err != nil {
 		return "", err
 	}
@@ -61,7 +62,7 @@ func (s *Session) fetchJF() (string, error) {
 // fetchAccountHome loads the x.com home page with an account's cookies. x.com
 // serves a cookie-less request on this page a different client that carries
 // neither the bundle URLs nor the ondemand chunk.
-func (s *Session) fetchAccountHome() (string, error) {
+func (s *Session) fetchAccountHome(ctx context.Context) (string, error) {
 	source := s.homeAccountSource()
 	if source == nil {
 		return "", errNoHomeAccount
@@ -77,7 +78,7 @@ func (s *Session) fetchAccountHome() (string, error) {
 		return "", err
 	}
 	defer release()
-	body, err := s.getPageVia(do, homeURL, s.cookie(acct))
+	body, err := s.getPageVia(ctx, do, homeURL, s.cookie(acct))
 	if err != nil {
 		return "", err
 	}
@@ -88,27 +89,27 @@ func (s *Session) fetchAccountHome() (string, error) {
 }
 
 // fetchAsset loads a static client asset (a bundle or a chunk on abs.twimg.com).
-func (s *Session) fetchAsset(url string) (string, error) {
-	return s.get(s.do, url, assetHeaders(s.userAgent))
+func (s *Session) fetchAsset(ctx context.Context, url string) (string, error) {
+	return s.get(ctx, s.do, url, assetHeaders(s.userAgent))
 }
 
 // getPage loads a page through the page client the way Chrome loads a page
 // typed into the address bar, and returns the body.
-func (s *Session) getPage(url, cookie string) (string, error) {
-	return s.getPageVia(s.do, url, cookie)
+func (s *Session) getPage(ctx context.Context, url, cookie string) (string, error) {
+	return s.getPageVia(ctx, s.do, url, cookie)
 }
 
 // getPageVia loads a page through do the way Chrome loads a page typed into the
 // address bar, and returns the body.
-func (s *Session) getPageVia(do func(*http.Request) (*http.Response, error), url, cookie string) (string, error) {
-	return s.get(do, url, s.navigationHeaders(cookie))
+func (s *Session) getPageVia(ctx context.Context, do func(*http.Request) (*http.Response, error), url, cookie string) (string, error) {
+	return s.get(ctx, do, url, s.navigationHeaders(cookie))
 }
 
 // get performs a GET with headers h through do and returns the body. A non-2xx
 // status is an error, so a block or error page is never parsed as the web
 // client.
-func (s *Session) get(do func(*http.Request) (*http.Response, error), url string, h http.Header) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func (s *Session) get(ctx context.Context, do func(*http.Request) (*http.Response, error), url string, h http.Header) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return "", err
 	}

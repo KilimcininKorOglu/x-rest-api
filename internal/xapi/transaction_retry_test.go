@@ -149,7 +149,7 @@ func TestTxGenBuildsWithoutAccount(t *testing.T) {
 		status int
 		body   string
 	}{"https://x.com/i/jf/": {200, synthHome() + loggedInHome}}))
-	g := newTxGen(s.fetchHome, func(string) (string, error) { return synthOndemand, nil })
+	g := newTxGen(func() (string, error) { return s.fetchHome(t.Context()) }, func(string) (string, error) { return synthOndemand, nil })
 	if id, _, err := g.TransactionID("GET", "/p"); err != nil || id == "" {
 		t.Fatalf("TransactionID = %q, %v; want an id", id, err)
 	}

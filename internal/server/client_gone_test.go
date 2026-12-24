@@ -15,11 +15,12 @@ import (
 	"x-rest-api/internal/xapi"
 )
 
-// goneFake is x.com for a caller that closes its connection (leave) while x.com
-// works on the request. The request ends with its own context, and is answered
-// with body after wait otherwise.
+// goneFake is x.com for a request whose caller closes its connection (leave)
+// while x.com works on it, or that ends for cause when one is set. The request
+// ends with its own context, and is answered with body after wait otherwise.
 type goneFake struct {
 	tls_client.HttpClient
+	cause error
 	leave func()
 	wait  time.Duration
 	body  string
@@ -49,12 +50,14 @@ func sendAndLeave(t *testing.T, f *goneFake, method, target string, kv ...string
 	if _, err := g.s.store.CreateAPIKey("writer", "k-writer", true, nil); err != nil {
 		t.Fatalf("create key: %v", err)
 	}
-	if err := g.s.store.SetSetting(store.SettingEnableWrites, "true"); err != nil {
-		t.Fatalf("set enable_writes: %v", err)
+	for _, name := range []string{store.SettingEnableWrites, store.SettingPublicFallback} {
+		if err := g.s.store.SetSetting(name, "true"); err != nil {
+			t.Fatalf("set %s: %v", name, err)
+		}
 	}
-	ctx, leave := context.WithCancel(t.Context())
-	defer leave()
-	f.leave = leave
+	ctx, end := context.WithCancelCause(t.Context())
+	defer end(nil)
+	f.leave = func() { end(f.cause) }
 	g.s.sess = xapi.NewSessionWithClient(f, "pinned")
 	w := httptest.NewRecorder()
 	req := bodyReq(method, target, "", append(kv, "Authorization", "Bearer k-writer")...)
@@ -79,6 +82,37 @@ func TestReadStopsWhenItsCallerLeaves(t *testing.T) {
 			if len(rows) != 1 || rows[0].Status != 499 || rows[0].UpstreamStatus != nil {
 				t.Errorf("log rows %+v, want one with status 499 and no x.com status", rows)
 			}
+			m := g.send(http.MethodGet, "/metrics", "", "Authorization", "Bearer k-alice").Body.String()
+			if strings.Contains(m, "x_rest_api_upstream_errors_total{") {
+				t.Errorf("metrics count an x.com error:\n%s", m)
+			}
+		})
+	}
+}
+
+// TestStoppingServerEndsReads checks a read the stopping server ends is a 503,
+// because its caller still waits and can repeat it. The account did nothing
+// wrong, so it is not locked, neither another account nor the public fallback
+// takes over, and no x.com error is counted.
+func TestStoppingServerEndsReads(t *testing.T) {
+	for name, c := range map[string]struct {
+		target string
+		hdr    []string
+	}{
+		"rotating": {"/v1/users/12/tweets", nil},
+		"pinned":   {"/v1/users/12/tweets", []string{"X-Account", "alice"}},
+		"tweet":    {"/v1/tweets/20", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &goneFake{cause: ErrStopping, wait: time.Second, body: postsOnlyBody}
+			g, w := sendAndLeave(t, f, http.MethodGet, c.target, c.hdr...)
+			if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "stopping") {
+				t.Errorf("reply %d %s, want a 503 that says the server is stopping", w.Code, w.Body)
+			}
+			if f.calls != 1 {
+				t.Errorf("x.com got %d requests, want 1", f.calls)
+			}
+			assertNoLocks(t, g.s, name)
 			m := g.send(http.MethodGet, "/metrics", "", "Authorization", "Bearer k-alice").Body.String()
 			if strings.Contains(m, "x_rest_api_upstream_errors_total{") {
 				t.Errorf("metrics count an x.com error:\n%s", m)

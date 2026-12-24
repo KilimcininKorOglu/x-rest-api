@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net/http"
+	"net"
 	"os"
 	"os/signal"
 	"sync"
@@ -55,8 +55,10 @@ func run() (err error) {
 		return err
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 	srv := server.NewServer(st, sess)
-	srv.SetRefresh(refreshQueryIDs(st, sess)) // auto-refresh queryIds when x.com reports code 336
+	srv.SetRefresh(refreshQueryIDs(ctx, st, sess)) // auto-refresh queryIds when x.com reports code 336
 	// The admin panel is built after the server, because its account test runs
 	// through the server's session and rotation pool.
 	adminH := admin.New(st, srv.RefreshQueryIDs, srv.ProbeAccount, srv.VerifyCookies)
@@ -68,36 +70,21 @@ func run() (err error) {
 	if err != nil {
 		return err
 	}
-	httpSrv := newHTTPServer(cfg.Addr, handler, clientTimeouts)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go retentionLoop(ctx, st)
-	go backupLoop(ctx, st, cfg.DBPath)
-	go srv.RunQueryIDRefreshLoop(ctx)
-
-	go func() {
-		log.Printf("x-rest-api listening on %s (admin: /admin, api: /v1)", cfg.Addr)
-		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("listen: %v", err)
-		}
-	}()
-
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-
-	cancel()
-	log.Println("x-rest-api shutting down")
-	shutCtx, shutCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer shutCancel()
-	return httpSrv.Shutdown(shutCtx)
+	l, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		return err
+	}
+	log.Printf("x-rest-api listening on %s (admin: /admin, api: /v1)", cfg.Addr)
+	return serve(ctx, stop, l, newHTTPServer(cfg.Addr, handler, clientTimeouts), stopTimes,
+		func() { retentionLoop(ctx, st) },
+		func() { backupLoop(ctx, st, cfg.DBPath) },
+		func() { srv.RunQueryIDRefreshLoop(ctx) })
 }
 
 // manifestSession is the part of xapi.Session a refresh uses: it reads x.com's
 // web client and takes the result.
 type manifestSession interface {
-	FetchManifest() (map[string]string, map[string][]string, error)
+	FetchManifest(context.Context) (map[string]string, map[string][]string, error)
 	SetQueryIDs(map[string]string)
 	SetFeatureSwitches(map[string][]string)
 }
@@ -105,13 +92,13 @@ type manifestSession interface {
 // refreshQueryIDs returns a closure that pulls live queryIds from the x.com
 // bundle, persists them, and applies them to the running session. A mutex
 // serialises the manual, hourly and request-triggered refreshes, which share
-// the session's chunk cache.
-func refreshQueryIDs(st *store.Store, sess manifestSession) func() (int, error) {
+// the session's chunk cache. Every refresh ends with ctx.
+func refreshQueryIDs(ctx context.Context, st *store.Store, sess manifestSession) func() (int, error) {
 	var mu sync.Mutex
 	return func() (int, error) {
 		mu.Lock()
 		defer mu.Unlock()
-		ids, feats, err := sess.FetchManifest()
+		ids, feats, err := sess.FetchManifest(ctx)
 		if err != nil {
 			return 0, err
 		}

@@ -47,6 +47,18 @@ func Open(path string) (*Store, error) {
 // Close closes the underlying database.
 func (s *Store) Close() error { return s.db.Close() }
 
+// inTx runs fn in one transaction, so all its statements take effect or none.
+func (s *Store) inTx(fn func(*sql.Tx) error) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	return tx.Commit()
+}
+
 // closeJoin closes c and joins a close error into *err. Deferred on a named
 // error result, it keeps a failed rows.Close from being dropped.
 func closeJoin(c io.Closer, err *error) {

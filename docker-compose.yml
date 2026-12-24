@@ -11,6 +11,9 @@ services:
     image: x-rest-api:local
     container_name: x-rest-api
     restart: unless-stopped
+    # A stop waits up to 15 seconds for running requests; Docker's default of 10
+    # would kill the server before it closes its database.
+    stop_grace_period: 30s
     ports:
       - "127.0.0.1:8430:8430"
     environment:

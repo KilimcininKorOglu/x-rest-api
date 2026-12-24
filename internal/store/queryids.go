@@ -1,6 +1,9 @@
 package store
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 // QueryIDOverride is a persisted queryId override for one GraphQL operation.
 type QueryIDOverride struct {
@@ -9,18 +12,21 @@ type QueryIDOverride struct {
 	UpdatedAt time.Time
 }
 
-// UpsertQueryIDs stores queryId overrides for the given operations.
+// UpsertQueryIDs stores queryId overrides for the given operations, all or none:
+// a part of them would mix the ids of two x.com releases.
 func (s *Store) UpsertQueryIDs(ids map[string]string) error {
-	for op, qid := range ids {
-		_, err := s.db.Exec(
-			`INSERT INTO query_ids(operation, query_id, updated_at) VALUES(?, ?, ?)
-			 ON CONFLICT(operation) DO UPDATE SET query_id = excluded.query_id, updated_at = excluded.updated_at`,
-			op, qid, time.Now().UTC())
-		if err != nil {
-			return err
+	return s.inTx(func(tx *sql.Tx) error {
+		for op, qid := range ids {
+			_, err := tx.Exec(
+				`INSERT INTO query_ids(operation, query_id, updated_at) VALUES(?, ?, ?)
+				 ON CONFLICT(operation) DO UPDATE SET query_id = excluded.query_id, updated_at = excluded.updated_at`,
+				op, qid, time.Now().UTC())
+			if err != nil {
+				return err
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // AllQueryIDs returns every stored queryId override as operation -> queryId.

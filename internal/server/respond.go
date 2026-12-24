@@ -218,11 +218,15 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 // one common proxies log.
 const statusCallerGone = 499
 
+// ErrStopping ends the context of the reads that still run when the server
+// stops. Unlike a caller that closed the connection, their callers still wait.
+var ErrStopping = errors.New("the server is stopping; repeat the request")
+
 // fail maps a client/upstream error to an HTTP status, writes it, and records the
 // upstream status and message on the request for logging. Upstream non-2xx statuses
 // are mirrored (so callers see rate limits); a missing transaction id is a 400;
-// a caller that closed the connection is statusCallerGone; anything else is a
-// 502.
+// a caller that closed the connection is statusCallerGone; a read the stopping
+// server ended is a 503; anything else is a 502.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	up, isUp := errors.AsType[*xapi.UpstreamError](err)
 	_, isTx := errors.AsType[*xapi.TxRequiredError](err)
@@ -246,6 +250,8 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, upstreamStatus(up), err.Error())
 	case errors.Is(err, context.Canceled):
 		writeError(w, statusCallerGone, "the caller closed the connection")
+	case errors.Is(err, ErrStopping):
+		writeError(w, http.StatusServiceUnavailable, err.Error())
 	default:
 		writeError(w, http.StatusBadGateway, err.Error())
 	}

@@ -82,7 +82,7 @@ func TestLiveRetweet(t *testing.T) {
 //	go test -tags live -run TestLiveQueryIDRefresh -count=1 -v ./internal/xapi/
 func TestLiveQueryIDRefresh(t *testing.T) {
 	sess := newLiveSession(t, loadLiveAccount(t))
-	ids, _, err := sess.FetchManifest()
+	ids, _, err := sess.FetchManifest(t.Context())
 	if err != nil {
 		t.Fatalf("FetchManifest: %v", err)
 	}
@@ -140,7 +140,7 @@ func newLiveSession(t *testing.T, acct Account) *Session {
 // embedded ops.json values. Set XAPI_LIVE_MANIFEST=1 to enable it.
 func applyLiveManifest(t *testing.T, sess *Session) {
 	t.Helper()
-	ids, feats, err := sess.FetchManifest()
+	ids, feats, err := sess.FetchManifest(t.Context())
 	if err != nil {
 		t.Fatalf("FetchManifest: %v", err)
 	}

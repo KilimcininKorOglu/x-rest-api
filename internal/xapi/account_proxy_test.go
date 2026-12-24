@@ -132,7 +132,7 @@ func TestHomePageLoadsThroughAccountProxy(t *testing.T) {
 	s.SetHomeAccount(func() (Account, error) {
 		return Account{ID: 1, Label: "alice", AuthToken: "a", CT0: "b", Proxy: own.url()}, nil
 	})
-	if _, err := s.fetchHome(); err == nil {
+	if _, err := s.fetchHome(t.Context()); err == nil {
 		t.Fatal("fetchHome through a closing proxy succeeded")
 	}
 	if n := len(settings.seen()); n != 1 || !settings.sawX() {

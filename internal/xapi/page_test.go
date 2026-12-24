@@ -39,7 +39,7 @@ func respondWith(status int, body string, closeErr error) func(*http.Request) (*
 func TestGetPageRejectsNon2xx(t *testing.T) {
 	for _, status := range []int{301, 403, 404, 429, 503} {
 		s, _ := pageSession(respondWith(status, "<html>blocked</html>", nil))
-		body, err := s.getPage("https://example.com/page", "")
+		body, err := s.getPage(t.Context(), "https://example.com/page", "")
 		if err == nil {
 			t.Errorf("status %d: got body %q and no error", status, body)
 			continue
@@ -53,7 +53,7 @@ func TestGetPageRejectsNon2xx(t *testing.T) {
 // TestGetPageReportsCloseError checks that a failed body close is not discarded.
 func TestGetPageReportsCloseError(t *testing.T) {
 	s, _ := pageSession(respondWith(200, "ok", errors.New("close failed")))
-	if _, err := s.getPage("https://example.com/page", ""); err == nil || !strings.Contains(err.Error(), "close failed") {
+	if _, err := s.getPage(t.Context(), "https://example.com/page", ""); err == nil || !strings.Contains(err.Error(), "close failed") {
 		t.Errorf("err = %v, want the close error", err)
 	}
 }
@@ -61,7 +61,7 @@ func TestGetPageReportsCloseError(t *testing.T) {
 // TestGetPageReturnsBody checks the success path returns the whole body.
 func TestGetPageReturnsBody(t *testing.T) {
 	s, _ := pageSession(respondWith(200, "<html>client</html>", nil))
-	body, err := s.getPage("https://example.com/page", "")
+	body, err := s.getPage(t.Context(), "https://example.com/page", "")
 	if err != nil || body != "<html>client</html>" {
 		t.Errorf("getPage = %q, %v", body, err)
 	}
@@ -104,7 +104,7 @@ func TestFetchHomeReadsJFWithoutCookie(t *testing.T) {
 	s.SetHomeAccount(func() (Account, error) {
 		return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
 	})
-	body, err := s.fetchHome()
+	body, err := s.fetchHome(t.Context())
 	if err != nil || body != loggedInHome {
 		t.Fatalf("fetchHome = %q, %v", body, err)
 	}
@@ -133,7 +133,7 @@ func TestFetchHomeFallsBackToAccountHome(t *testing.T) {
 		s.SetHomeAccount(func() (Account, error) {
 			return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
 		})
-		body, err := s.fetchHome()
+		body, err := s.fetchHome(t.Context())
 		if err != nil || body != loggedInHome {
 			t.Errorf("%s: fetchHome = %q, %v; want the account home page", name, body, err)
 			continue
@@ -156,7 +156,7 @@ func TestFetchHomeFallsBackToAccountHome(t *testing.T) {
 // txRetryAfter before it loads jf again, instead of loading it on every request.
 func TestFetchHomeJFFailureStartsRetryWait(t *testing.T) {
 	s, seen := pageSession(respondWith(503, "busy", nil))
-	g := newTxGen(s.fetchHome, s.fetchAsset)
+	g := s.newTxGen()
 	for i := range 2 {
 		_, _, err := g.TransactionID("GET", "/p")
 		if err == nil || errors.Is(err, errNoHomeAccount) {
@@ -176,7 +176,7 @@ func TestFetchAccountHomeSendsAccountCookie(t *testing.T) {
 	s.SetHomeAccount(func() (Account, error) {
 		return Account{ID: 3, Label: "acct", AuthToken: "tok123", CT0: "csrf456"}, nil
 	})
-	body, err := s.fetchAccountHome()
+	body, err := s.fetchAccountHome(t.Context())
 	if err != nil || body != loggedInHome {
 		t.Fatalf("fetchAccountHome = %q, %v", body, err)
 	}
@@ -202,7 +202,7 @@ func TestFetchAccountHomeWithoutAccountSendsNothing(t *testing.T) {
 		if source != nil {
 			s.SetHomeAccount(source)
 		}
-		if _, err := s.fetchAccountHome(); !errors.Is(err, errNoHomeAccount) {
+		if _, err := s.fetchAccountHome(t.Context()); !errors.Is(err, errNoHomeAccount) {
 			t.Errorf("%s: err = %v, want errNoHomeAccount", name, err)
 		}
 		if len(*seen) != 0 {
@@ -217,7 +217,7 @@ func TestFetchAccountHomeWithoutAccountSendsNothing(t *testing.T) {
 func TestFetchHomeRejectsLoggedOutPage(t *testing.T) {
 	s, _ := pageSession(respondWith(200, loggedOutPage, nil))
 	s.SetHomeAccount(func() (Account, error) { return Account{Label: "stale", AuthToken: "a", CT0: "b"}, nil })
-	if body, err := s.fetchHome(); err == nil {
+	if body, err := s.fetchHome(t.Context()); err == nil {
 		t.Errorf("logged-out page returned as %q with no error", body)
 	}
 }
@@ -239,7 +239,7 @@ func TestPageClientHasNoCookieJar(t *testing.T) {
 // Cookie header, so no account credential leaves x.com.
 func TestFetchAssetSendsNoCookie(t *testing.T) {
 	s, seen := pageSession(respondWith(200, "js", nil))
-	if _, err := s.fetchAsset("https://abs.twimg.com/responsive-web/client-web/main.abc.js"); err != nil {
+	if _, err := s.fetchAsset(t.Context(), "https://abs.twimg.com/responsive-web/client-web/main.abc.js"); err != nil {
 		t.Fatalf("fetchAsset: %v", err)
 	}
 	// fhttp headers are set under lowercase keys, so read the map directly as well

@@ -55,12 +55,13 @@ func triggerAndWait(t *testing.T, s *Server) {
 	t.Helper()
 	s.triggerRefresh()
 	deadline := time.Now().Add(2 * time.Second)
-	for s.refreshing.Load() {
+	for !s.refreshing.TryLock() {
 		if time.Now().After(deadline) {
 			t.Fatal("refresh still running after 2s")
 		}
 		time.Sleep(time.Millisecond)
 	}
+	s.refreshing.Unlock()
 }
 
 // TestAutomaticRefreshWaitsAfterSuccess checks a second automatic refresh within

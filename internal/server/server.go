@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -28,7 +29,7 @@ type Server struct {
 	pool        *Pool
 	spec        []byte // cached /v1 OpenAPI 3 document, built once in Routes
 	refresh     func() (int, error)
-	refreshing  atomic.Bool
+	refreshing  sync.Mutex   // held while a refresh triggerRefresh started runs
 	refreshedAt atomic.Int64 // UnixNano of the last successful automatic refresh; 0 before one
 	feedCache   *feedCache
 	accessLog   io.Writer // where the request access log goes; stdout
@@ -62,7 +63,9 @@ func (s *Server) RefreshQueryIDs() (int, error) {
 
 // RunQueryIDRefreshLoop refreshes queryIds at startup and then every hour while
 // SettingAutoRefreshQueryIDs is on. It runs in its own goroutine; a refresh
-// failure is logged and the next hour retries.
+// failure is logged and the next hour retries. When ctx ends it waits for the
+// refresh a stale reply started and lets no reply start another, so no automatic
+// refresh uses the database after it returns.
 func (s *Server) RunQueryIDRefreshLoop(ctx context.Context) {
 	s.refreshQueryIDsIfEnabled()
 	t := time.NewTicker(time.Hour)
@@ -70,6 +73,7 @@ func (s *Server) RunQueryIDRefreshLoop(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			s.refreshing.Lock()
 			return
 		case <-t.C:
 			s.refreshQueryIDsIfEnabled()
@@ -98,11 +102,11 @@ func (s *Server) refreshQueryIDsIfEnabled() {
 // does not stampede x.com. A failed refresh starts no gap. The admin panel's
 // manual refresh calls the refresh function directly and is not limited.
 func (s *Server) triggerRefresh() {
-	if s.refresh == nil || s.refreshedRecently() || !s.refreshing.CompareAndSwap(false, true) {
+	if s.refresh == nil || s.refreshedRecently() || !s.refreshing.TryLock() {
 		return
 	}
 	go func() {
-		defer s.refreshing.Store(false)
+		defer s.refreshing.Unlock()
 		n, err := s.RefreshQueryIDs()
 		if err != nil {
 			log.Printf("queryid refresh (triggered by a stale queryId or features): %v", err)

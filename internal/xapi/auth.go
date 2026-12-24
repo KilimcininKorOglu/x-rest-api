@@ -1,6 +1,7 @@
 package xapi
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"maps"
@@ -214,8 +215,17 @@ func NewSession(userAgent, proxy, txID, profile string) (*Session, error) {
 	}
 	s := &Session{client: client, pages: pages, syn: syn, do: pages.Do, userAgent: userAgent, txID: txID,
 		build: build, proxy: proxy}
-	s.gen = newTxGen(s.fetchHome, s.fetchAsset)
+	s.gen = s.newTxGen()
 	return s, nil
+}
+
+// newTxGen returns a transaction-id generator that reads its key through the
+// page client. The key serves every later request, so no single one ends its
+// load.
+func (s *Session) newTxGen() *txGen {
+	return newTxGen(
+		func() (string, error) { return s.fetchHome(context.Background()) },
+		func(url string) (string, error) { return s.fetchAsset(context.Background(), url) })
 }
 
 // clientBuilder returns the function that makes every upstream client of a

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"path/filepath"
@@ -23,7 +24,10 @@ type manifestFake struct {
 	flags   map[string][]string
 }
 
-func (f *manifestFake) FetchManifest() (map[string]string, map[string][]string, error) {
+func (f *manifestFake) FetchManifest(ctx context.Context) (map[string]string, map[string][]string, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
 	return f.ids, f.feats, f.err
 }
 func (f *manifestFake) SetQueryIDs(ids map[string]string)        { f.applied = ids }
@@ -54,7 +58,7 @@ func TestRefreshSavesAndAppliesTheManifest(t *testing.T) {
 		feats: map[string][]string{"SearchTimeline": {"flag_a"}},
 	}
 
-	n, err := refreshQueryIDs(st, f)()
+	n, err := refreshQueryIDs(t.Context(), st, f)()
 
 	if n != 1 || err != nil {
 		t.Errorf("refresh = %d, %v; want 1 id", n, err)
@@ -80,13 +84,31 @@ func TestFailedFetchChangesNothing(t *testing.T) {
 	fetchErr := errors.New("x.com timed out")
 	f := &manifestFake{ids: map[string]string{"SearchTimeline": "partial"}, err: fetchErr}
 
-	if n, err := refreshQueryIDs(st, f)(); n != 0 || !errors.Is(err, fetchErr) {
+	if n, err := refreshQueryIDs(t.Context(), st, f)(); n != 0 || !errors.Is(err, fetchErr) {
 		t.Errorf("refresh = %d, %v; want 0 and the fetch error", n, err)
 	}
 	wantStoredIDs(t, st, stored)
 	if f.applied != nil || f.flags != nil {
 		t.Errorf("a failed refresh applied ids %v and flags %v", f.applied, f.flags)
 	}
+}
+
+// TestStopEndsARefresh checks a refresh ends with the context of the server, so
+// a stop does not wait for x.com, and that it keeps the stored ids.
+func TestStopEndsARefresh(t *testing.T) {
+	st := openDB(t, filepath.Join(t.TempDir(), "t.db"))
+	stored := map[string]string{"SearchTimeline": "old1"}
+	if err := st.UpsertQueryIDs(stored); err != nil {
+		t.Fatalf("UpsertQueryIDs: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	f := &manifestFake{ids: map[string]string{"SearchTimeline": "new1"}}
+	refresh := refreshQueryIDs(ctx, st, f)
+	cancel()
+	if n, err := refresh(); n != 0 || !errors.Is(err, context.Canceled) {
+		t.Errorf("refresh = %d, %v; want 0 and the end of the context", n, err)
+	}
+	wantStoredIDs(t, st, stored)
 }
 
 // TestRefreshReportsABrokenStore checks a refresh whose ids cannot be written,
@@ -98,7 +120,7 @@ func TestRefreshReportsABrokenStore(t *testing.T) {
 		"read fails":  {}, // nothing to write, so the read is the first query
 	} {
 		f := &manifestFake{ids: ids}
-		if n, err := refreshQueryIDs(closedStore(t), f)(); n != 0 || err == nil {
+		if n, err := refreshQueryIDs(t.Context(), closedStore(t), f)(); n != 0 || err == nil {
 			t.Errorf("%s: refresh = %d, %v; want 0 and an error", name, n, err)
 		}
 		if f.applied != nil {
@@ -114,7 +136,7 @@ type overlapFake struct {
 	overlap atomic.Bool
 }
 
-func (f *overlapFake) FetchManifest() (map[string]string, map[string][]string, error) {
+func (f *overlapFake) FetchManifest(context.Context) (map[string]string, map[string][]string, error) {
 	if f.running.Add(1) > 1 {
 		f.overlap.Store(true)
 	}
@@ -127,7 +149,7 @@ func (f *overlapFake) FetchManifest() (map[string]string, map[string][]string, e
 // refreshes, which share one closure, run one after the other.
 func TestRefreshesNeverOverlap(t *testing.T) {
 	f := &overlapFake{}
-	refresh := refreshQueryIDs(openDB(t, filepath.Join(t.TempDir(), "t.db")), f)
+	refresh := refreshQueryIDs(t.Context(), openDB(t, filepath.Join(t.TempDir(), "t.db")), f)
 	var wg sync.WaitGroup
 	for range 3 {
 		wg.Go(func() {

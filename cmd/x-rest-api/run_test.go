@@ -30,11 +30,40 @@ func startServer(t *testing.T, db string) (string, <-chan error) {
 	if err := l.Close(); err != nil {
 		t.Fatalf("release the port: %v", err)
 	}
+	return addr, startServerOn(t, addr, db)
+}
+
+// startServerOn is startServer on the port of addr.
+func startServerOn(t *testing.T, addr, db string) <-chan error {
+	t.Helper()
 	t.Setenv("PORT", addr[strings.LastIndex(addr, ":")+1:])
 	t.Setenv("DB_PATH", db)
 	done := make(chan error, 1)
 	go func() { done <- command(nil, io.Discard) }()
-	return addr, done
+	return done
+}
+
+// TestServerNeedsItsPort checks a port another program holds ends the program
+// with an error, after it closed the database: no write-ahead log stays.
+func TestServerNeedsItsPort(t *testing.T) {
+	l, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer func() {
+		if err := l.Close(); err != nil {
+			t.Errorf("release the port: %v", err)
+		}
+	}()
+	db := filepath.Join(t.TempDir(), "t.db")
+	disableBackup(t, db)
+	done := startServerOn(t, l.Addr().String(), db)
+	if err := receive(t, done, "the server runs without its port"); !errors.Is(err, syscall.EADDRINUSE) {
+		t.Errorf("the server ended with %v, want the port in use", err)
+	}
+	if _, err := os.Stat(db + "-wal"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("write-ahead log after the stop: %v, want none", err)
+	}
 }
 
 // getHealth reads /health once the server at addr answers.

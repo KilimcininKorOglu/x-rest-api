@@ -6,6 +6,7 @@ package xapi
 // feeds back via SetQueryIDs. features/variables stay from ops.json.
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 )
@@ -20,12 +21,12 @@ var (
 )
 
 // bundleJS returns the JS text of the main and api bundles the home page lists.
-func (s *Session) bundleJS(home string) ([]string, error) {
+func bundleJS(home string, fetch func(string) (string, error)) ([]string, error) {
 	bundles := dedupeStrings(bundleURLRe.FindAllString(home, -1))
 	if len(bundles) == 0 {
 		return nil, fmt.Errorf("queryids: no client bundle URL found in home page")
 	}
-	return fetchBundles(bundles, s.fetchAsset)
+	return fetchBundles(bundles, fetch)
 }
 
 // fetchBundles fetches every bundle URL and fails on the first one it cannot read.
@@ -48,13 +49,15 @@ func fetchBundles(urls []string, fetch func(string) (string, error)) ([]string, 
 // from the X Calls and XChat apps' assets (embed.go; a failure there is only
 // logged).
 // The main and api bundles win where they and a chunk declare the same op.
-// Chunks already scanned by an earlier refresh are not downloaded again.
-func (s *Session) FetchManifest() (map[string]string, map[string][]string, error) {
-	home, err := s.fetchHome()
+// Chunks already scanned by an earlier refresh are not downloaded again. The
+// end of ctx ends every download.
+func (s *Session) FetchManifest(ctx context.Context) (map[string]string, map[string][]string, error) {
+	fetch := func(url string) (string, error) { return s.fetchAsset(ctx, url) }
+	home, err := s.fetchHome(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("queryids: fetch home: %w", err)
 	}
-	js, err := s.bundleJS(home)
+	js, err := bundleJS(home, fetch)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -69,12 +72,12 @@ func (s *Session) FetchManifest() (map[string]string, map[string][]string, error
 	// A failed refresh ends the run too, or failures in a row would keep the
 	// chunks of every release between them.
 	defer s.chunks.endRun()
-	scans, err := s.chunks.scanAll(cm.urls(), s.fetchAsset)
+	scans, err := s.chunks.scanAll(cm.urls(), fetch)
 	if err != nil {
 		return nil, nil, err
 	}
 	scans = withEmbeds(scans, embedApps, func(manifest string) ([]chunkScan, error) {
-		return s.chunks.embedScans(manifest, s.fetchAsset)
+		return s.chunks.embedScans(manifest, fetch)
 	})
 	outIDs, outFeats := combineManifest(ids, scanFeatureSwitches(js), scans)
 	return outIDs, outFeats, nil
