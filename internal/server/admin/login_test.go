@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
@@ -85,6 +86,42 @@ func sessionCookieOf(t *testing.T, rec *httptest.ResponseRecorder) *http.Cookie 
 	}
 	t.Fatalf("status %d starts no session; body: %s", rec.Code, rec.Body.String())
 	return nil
+}
+
+// signIn posts the sign-in form.
+func signIn(h *Handler, username, password string) *httptest.ResponseRecorder {
+	form := url.Values{"username": {username}, "password": {password}, "csrf": {preToken}}
+	return post(h, "/login", form, &http.Cookie{Name: csrfCookie, Value: preToken})
+}
+
+// wantServerError checks a sign-in that failed on the server is a 500 that does
+// not blame the password, starts no session and leaves its cause in the log.
+func wantServerError(t *testing.T, rec *httptest.ResponseRecorder, logged, cause string) {
+	t.Helper()
+	if rec.Code != http.StatusInternalServerError || signsIn(rec) || strings.Contains(rec.Body.String(), "credentials") {
+		t.Errorf("status %d body %q; want 500, no session and no word on the credentials", rec.Code, rec.Body)
+	}
+	if !strings.Contains(logged, cause) {
+		t.Errorf("log %q, want the cause %q", logged, cause)
+	}
+}
+
+// TestSignInOnABrokenDatabase checks a failed lookup is not reported as a wrong
+// password and never counts as one, so the operator is not locked out by it.
+func TestSignInOnABrokenDatabase(t *testing.T) {
+	h := New(closedStore(t), nil, nil, nil)
+	for range freeFailures + 2 {
+		logged := captureLog(t)
+		wantServerError(t, signIn(h, "example_admin", oldPassword), logged.String(), "database is closed")
+	}
+}
+
+// TestSignInWithAnUnreadableHash checks a stored hash bcrypt cannot read is a
+// failure of the server, not a wrong password.
+func TestSignInWithAnUnreadableHash(t *testing.T) {
+	st, _ := signedInStore(t)
+	logged := captureLog(t)
+	wantServerError(t, signIn(New(st, nil, nil, nil), "example_admin", oldPassword), logged.String(), "bcrypt")
 }
 
 // TestUnknownUsernameCostsTheSameWork checks a sign-in with an unknown username

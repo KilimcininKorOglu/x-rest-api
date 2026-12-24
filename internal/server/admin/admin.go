@@ -7,6 +7,7 @@ package admin
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -258,19 +259,29 @@ const noAdminHash = "$2y$10$uRe6BCBIRGnIzAXKzrXjweNaQBgCkK9RddxzNZdZtSMu43WZlG27
 
 // loginSubmit signs an admin in. It checks the password against a hash even
 // when the username does not exist, because a faster answer would tell which
-// usernames do.
+// usernames do. A failed lookup says nothing about the password, so it comes
+// before the attempt is counted.
 func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
+	u, err := h.st.GetAdminByUsername(r.FormValue("username"))
+	unknown := errors.Is(err, sql.ErrNoRows)
+	if err != nil && !unknown {
+		fail(w, r, err)
+		return
+	}
 	if h.guesses.refuse(w, r) {
 		return
 	}
-	u, err := h.st.GetAdminByUsername(r.FormValue("username"))
-	if err != nil {
+	if unknown {
 		u.PasswordHash = noAdminHash
 	}
-	mismatch := comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("password")))
-	if err != nil || mismatch != nil {
+	err = comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("password")))
+	if unknown || errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 		setFlash(w, r, "err", "invalid credentials")
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
+		return
+	}
+	if err != nil {
+		fail(w, r, err)
 		return
 	}
 	h.guesses.clear(r)
