@@ -28,7 +28,8 @@ func (s *statusRecorder) WriteHeader(code int) {
 // Unwrap lets http.ResponseController reach the connection.
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
-// requestLog wraps /v1 handlers, timing them and recording one row per request.
+// requestLog wraps the /v1 and feed handlers, timing them and recording one row
+// per request that belongs to an API key.
 func (s *Server) requestLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r, ri := withReqInfo(r)
@@ -39,26 +40,27 @@ func (s *Server) requestLog(next http.Handler) http.Handler {
 	})
 }
 
-// saveLog persists one request row from the collected reqInfo.
+// saveLog persists one request row from the collected reqInfo. A request without
+// a valid key gets none, or anyone who reaches the port could fill the disk; it
+// shows in the access log.
 func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Duration) {
-	l := store.RequestLog{
-		Method:     r.Method,
-		Path:       r.URL.Path,
-		Query:      r.URL.RawQuery,
-		Status:     status,
-		DurationMS: dur.Milliseconds(),
-		RemoteIP:   clientIP(r),
+	if ri.apiKey == nil {
+		return
 	}
-	if ri != nil {
-		if ri.apiKey != nil {
-			l.APIKeyID = &ri.apiKey.ID
-		}
-		l.AccountID = ri.accountID
-		l.UpstreamStatus = ri.upstreamStatus
-		l.Error = ri.errMsg
-		if ri.logPath != "" {
-			l.Path = ri.logPath
-		}
+	l := store.RequestLog{
+		Method:         r.Method,
+		Path:           r.URL.Path,
+		Query:          r.URL.RawQuery,
+		Status:         status,
+		DurationMS:     dur.Milliseconds(),
+		RemoteIP:       clientIP(r),
+		APIKeyID:       &ri.apiKey.ID,
+		AccountID:      ri.accountID,
+		UpstreamStatus: ri.upstreamStatus,
+		Error:          ri.errMsg,
+	}
+	if ri.logPath != "" {
+		l.Path = ri.logPath
 	}
 	if err := s.store.InsertLog(l); err != nil {
 		// Logging must not break the request path; report and continue.

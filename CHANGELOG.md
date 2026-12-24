@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** in CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet opens it as text. Before, a tweet or a profile name could run as a formula in the reader's spreadsheet. A script that needs the text unchanged reads JSON
 
 ### Security
+- The request log keeps only requests that have a valid API key. Before, every refused request added a row, so anyone who reached the port could fill the disk. Refused requests still show in the access log on the standard output and in `/metrics`
 - The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected
 - Password guesses on the admin panel are limited per client address. From the fifth wrong password on, the address waits 30 seconds, then twice as long after each further one, up to 15 minutes, and gets a 429 with `Retry-After` meanwhile. Behind a reverse proxy all clients share one address
 

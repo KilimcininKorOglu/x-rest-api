@@ -180,10 +180,11 @@ func TestFeedTokenStaysOutOfTheLogs(t *testing.T) {
 		}
 		paths[l.Path] = true
 	}
-	for _, want := range []string{"/feeds/" + strconv.FormatInt(id, 10), feedLogPath} {
-		if !paths[want] {
-			t.Errorf("request log paths %v lack %q", paths, want)
-		}
+	if want := "/feeds/" + strconv.FormatInt(id, 10); !paths[want] {
+		t.Errorf("request log paths %v lack %q", paths, want)
+	}
+	if !strings.Contains(g.access.String(), feedLogPath) {
+		t.Errorf("access log lacks %q:\n%s", feedLogPath, g.access.String())
 	}
 }
 

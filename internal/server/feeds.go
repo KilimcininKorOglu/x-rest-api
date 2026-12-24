@@ -37,8 +37,8 @@ const (
 // maxFeedCount is the most tweets one feed read asks for: one x.com page.
 const maxFeedCount = 100
 
-// feedLogPath stands in the request log for a feed address whose token names
-// no feed: the token itself is a secret and is never logged.
+// feedLogPath stands in the access log for every feed address: the token in it
+// is a secret and is never logged.
 const feedLogPath = "/feeds/{token}"
 
 // feedBody is the body of POST /v1/feeds: kind and the one field it names.
@@ -234,11 +234,6 @@ func (s *Server) deleteFeed(w http.ResponseWriter, r *http.Request) {
 // every request, before the cache, so a feed stops as soon as its key is
 // disabled or deleted; a hit serves the cached read for feedTTL.
 func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request) {
-	ri := getReqInfo(r)
-	if ri != nil {
-		ri.logPath = feedLogPath
-	}
-	// The log path is set first, so a refused request logs no token either.
 	if refuseQuery(w, r) {
 		return
 	}
@@ -252,7 +247,9 @@ func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "feed lookup failed")
 		return
 	}
-	if ri != nil {
+	// The path goes in with the key: a request that has a key gets a log row, and
+	// the row must not hold the token.
+	if ri := getReqInfo(r); ri != nil {
 		ri.logPath = "/feeds/" + strconv.FormatInt(f.ID, 10)
 		ri.apiKey = &store.APIKey{ID: f.APIKeyID, Name: f.KeyName}
 	}

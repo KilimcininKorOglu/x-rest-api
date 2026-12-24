@@ -285,7 +285,7 @@ A feed reader cannot send an API key, so RSS for a reader is a saved feed with a
 - A feed reads x.com as the key that saved it and answers 404 once that key is disabled or deleted. Saving a feed needs no write permission, because it writes nothing to x.com.
 - A feed reads x.com at most once per 5 minutes and is served with `Cache-Control: max-age=300`, so a leaked address cannot drain the accounts.
 - A search feed is off by default: `POST /v1/feeds` with `kind: "search"` answers 403 until **Allow new search feeds** is enabled in Settings, because x.com watches `SearchTimeline` for automated polling. Saved search feeds keep working when the setting is off.
-- The token never reaches a log: the access log writes `/feeds/{token}` in its place, and the request log writes `/feeds/<id>` for a saved feed and `/feeds/{token}` for an unknown address.
+- The token never reaches a log: the access log writes `/feeds/{token}` in its place, and the request log writes `/feeds/<id>`. An unknown address shows only in the access log.
 
 ### Writes
 
