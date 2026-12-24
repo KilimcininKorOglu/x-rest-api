@@ -363,23 +363,32 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, op string, do readFn)
 	setAccount(r, acct.ID)
 	cli := xapi.NewClientFor(s.sess, toXAPI(acct))
 	payload, cur, err := do(cli)
-	s.pool.Observe(acct.ID, op, cli.RateLimit())
+	s.observe(acct.ID, cli)
 	if err != nil {
-		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, op, pinned, cli.RateLimit())}
+		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, op, pinned, cli.RateLimits())}
 	}
 	s.markAccountUsed(acct.ID)
 	return readAttempt{payload: payload, cursor: cur, outcome: outcomeDone}
 }
 
+// observe applies the rate-limit headers of every reply cli got to the op that
+// got it. A request can send several ops, such as a handle lookup before a
+// timeline, and x.com limits each by itself.
+func (s *Server) observe(accountID int64, cli *xapi.XClient) {
+	for op, rl := range cli.RateLimits() {
+		s.pool.Observe(accountID, op, rl)
+	}
+}
+
 // failedOutcome applies the account side effects of a read error and returns
-// how the read goes on.
-func (s *Server) failedOutcome(err error, accountID int64, op string, pinned bool, rl *xapi.RateLimit) readOutcome {
+// how the read goes on. limits holds the rate limit of each op the read sent.
+func (s *Server) failedOutcome(err error, accountID int64, op string, pinned bool, limits map[string]*xapi.RateLimit) readOutcome {
 	s.metrics.upstreamError(op, err)
 	if errors.Is(err, errNotFound) {
 		return outcomeFail
 	}
 	if up := asUpstream(err); up != nil {
-		return s.applyUpstreamEffect(up, accountID, op, pinned, rl)
+		return s.applyUpstreamEffect(up, accountID, op, pinned, limits[lockOp(op, up)])
 	}
 	if s.rotateOnTransport(err, accountID, op, pinned) {
 		return outcomeRetry

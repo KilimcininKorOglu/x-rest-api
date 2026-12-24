@@ -190,7 +190,7 @@ func (c *XClient) doUpload(op string, req *http.Request) (map[string]any, error)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	c.rateLimit = parseRateLimit(resp.Header)
+	c.noteRateLimit(op, resp.Header)
 	body, err := readBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: read body: %w", op, err)

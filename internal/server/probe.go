@@ -63,7 +63,7 @@ func (s *Server) ProbeAccount(id int64) (string, bool, error) {
 // the probe's answer: a real auth failure or a suspension code disables the
 // account through the same rule a failed live read uses.
 func (s *Server) probeResult(id int64, op string, cli *xapi.XClient, err error) (bool, error) {
-	s.pool.Observe(id, op, cli.RateLimit())
+	s.observe(id, cli)
 	if err == nil {
 		return false, nil
 	}

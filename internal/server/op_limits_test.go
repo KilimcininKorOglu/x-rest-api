@@ -55,6 +55,8 @@ func limitReply(op string) string {
 		return `{"data":{"user":{"result":` + limitUser + `}}}`
 	case "UserTweets":
 		return `{"data":{"user":{"result":{"timeline":{"timeline":{"instructions":[{"type":"TimelineAddEntries","entries":[]}]}}}}}}`
+	case "upload.json":
+		return `{"media_id_string":"5"}`
 	}
 	return `{"data":{}}`
 }
@@ -86,6 +88,56 @@ func wantLocks(t *testing.T, st *store.Store, label string, want ...string) {
 	if !slices.Equal(got, want) {
 		t.Errorf("%s rests on %v, want %v", label, got, want)
 	}
+}
+
+// TestReadRestsOnTheOpThatRanOut checks a read of two operations (the handle
+// lookup, then the timeline) rests the account on the one whose reply named an
+// exhausted budget, whichever came last.
+func TestReadRestsOnTheOpThatRanOut(t *testing.T) {
+	for _, op := range []string{"UserByScreenName", "UserTweets"} {
+		s, st := limitServer(t, &limitFake{left: map[string]int{op: 0}})
+		if w := sendTrends(s, "/v1/users/example_user/tweets"); w.Code != http.StatusOK {
+			t.Fatalf("%s at 0: status %d, want 200: %s", op, w.Code, w.Body.String())
+		}
+		wantLocks(t, st, "alice", op)
+	}
+}
+
+// TestRefusedLookupLeavesTheTimelineOpFree checks a 429 on the handle lookup
+// rests the account on the lookup alone, and the next account answers the read.
+func TestRefusedLookupLeavesTheTimelineOpFree(t *testing.T) {
+	fake := &limitFake{left: map[string]int{"UserByScreenName": 0}, refused: map[string]string{"UserByScreenName": "alice"}}
+	s, st := limitServer(t, fake)
+	if w := sendTrends(s, "/v1/users/example_user/tweets"); w.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200 from bob: %s", w.Code, w.Body.String())
+	}
+	if want := []string{"UserByScreenName alice", "UserByScreenName bob", "UserTweets bob"}; !slices.Equal(fake.served, want) {
+		t.Errorf("served %v, want %v", fake.served, want)
+	}
+	wantLocks(t, st, "alice", "UserByScreenName")
+}
+
+// TestWriteRestsOnTheOpThatRanOut checks the same for writes: a follow by handle
+// names the lookup, and an upload names its own requests, never an operation
+// x.com does not have.
+func TestWriteRestsOnTheOpThatRanOut(t *testing.T) {
+	s, st := limitServer(t, &limitFake{left: map[string]int{"UserByScreenName": 0}})
+	if err := st.SetSetting(store.SettingEnableWrites, "true"); err != nil {
+		t.Fatalf("set enable_writes: %v", err)
+	}
+	if w := sendWrite(t, s, http.MethodPost, "/v1/users/example_user/follow", ""); w.Code != http.StatusOK {
+		t.Fatalf("follow: status %d, want 200: %s", w.Code, w.Body.String())
+	}
+	wantLocks(t, st, "alice", "UserByScreenName")
+
+	s, st = limitServer(t, &limitFake{left: map[string]int{"upload.json": 0}})
+	if err := st.SetSetting(store.SettingEnableWrites, "true"); err != nil {
+		t.Fatalf("set enable_writes: %v", err)
+	}
+	if w := sendFile(t, s, "a.png", "image/png", "\x89PNG\r\n\x1a\nrest"); w.Code != http.StatusCreated {
+		t.Fatalf("upload: status %d, want 201: %s", w.Code, w.Body.String())
+	}
+	wantLocks(t, st, "alice", "MediaInit", "MediaAppend", "MediaFinalize")
 }
 
 // TestProfileByIDRestsOnItsOwnOp checks an account refused on a profile read by

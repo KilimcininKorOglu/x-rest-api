@@ -60,14 +60,14 @@ var txRequired = map[string]bool{"SearchTimeline": true}
 // XClient is a client over x.com's private GraphQL API, bound to one account and
 // the shared transport. Build a fresh one per request with NewClientFor.
 type XClient struct {
-	sess      *Session
-	acct      Account
-	rateLimit *RateLimit
-	http      tls_client.HttpClient // the account's own transport
-	httpErr   error                 // why the account's transport could not be built
+	sess       *Session
+	acct       Account
+	rateLimits map[string]*RateLimit // of the last reply of each op that named them
+	http       tls_client.HttpClient // the account's own transport
+	httpErr    error                 // why the account's transport could not be built
 }
 
-// RateLimit holds the x-rate-limit-* headers from the last upstream response.
+// RateLimit holds the x-rate-limit-* headers of one upstream response.
 type RateLimit struct {
 	Limit     int
 	Remaining int
@@ -78,7 +78,7 @@ type RateLimit struct {
 // transport that cannot be built fails every call of the client.
 func NewClientFor(sess *Session, acct Account) *XClient {
 	cl, err := sess.accountClient(acct)
-	return &XClient{sess: sess, acct: acct, http: cl, httpErr: err}
+	return &XClient{sess: sess, acct: acct, rateLimits: map[string]*RateLimit{}, http: cl, httpErr: err}
 }
 
 // TransportError is a request that got no answer from x.com: the proxy or
@@ -105,8 +105,16 @@ func (c *XClient) do(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// RateLimit returns the rate-limit info from the last call, or nil.
-func (c *XClient) RateLimit() *RateLimit { return c.rateLimit }
+// RateLimits returns the last rate-limit info x.com sent for each op this client
+// called. One method can call several ops, and x.com limits each by itself.
+func (c *XClient) RateLimits() map[string]*RateLimit { return c.rateLimits }
+
+// noteRateLimit keeps the rate-limit headers of a reply for the op that got it.
+func (c *XClient) noteRateLimit(op string, h http.Header) {
+	if rl := parseRateLimit(h); rl != nil {
+		c.rateLimits[op] = rl
+	}
+}
 
 // TweetThread is the focal tweet of a TweetDetail plus its reply thread.
 type TweetThread struct {
@@ -143,7 +151,7 @@ func (c *XClient) send(r resolvedOp, op string) (map[string]any, int, error) {
 	if err != nil {
 		return nil, gen, fmt.Errorf("%s: %w", op, err)
 	}
-	c.rateLimit = parseRateLimit(resp.Header)
+	c.noteRateLimit(op, resp.Header)
 	payload, _, err := decodeGraphQL(resp, op)
 	return payload, gen, err
 }
@@ -292,7 +300,7 @@ func (c *XClient) doRaw(op string, req *http.Request) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	c.rateLimit = parseRateLimit(resp.Header)
+	c.noteRateLimit(op, resp.Header)
 	body, err := readBody(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("%s: read body: %w", op, err)
