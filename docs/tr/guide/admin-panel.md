@@ -43,6 +43,12 @@ Kaydedilmiş her RSS feed'ini gösterir: türü (kullanıcı, liste veya arama),
 
 Geçerli bir API key taşıyan her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si, istek numarası ve hata. İstek numarası, yanıttaki `X-Request-Id` değeridir. Geçerli key'i olmayan veya query string yüzünden reddedilen istek burada görünmez. Bu istekler yalnızca sunucunun standart çıktıya yazdığı erişim logunda yer alır. Kayıtları path'in bir parçasına veya istek numarasının tamamına göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz. Arama terimleri gibi body alanları log'a yazılmaz. Bir feed okuması token ile değil, feed'in id'si ile `/feeds/` altında yazılır.
 
+## Audit log
+
+Panelde yapılan her değişikliği gösterir: zaman, admin, işlem, hedef, eski ve yeni değer, istemci IP'si. Hesap, API key, feed ve ayar değişiklikleri, cookie testleri, queryId yenilemeleri, şifre değişiklikleri ve kapatılan oturumlar kaydedilir. Şifre, cookie ve API key hiçbir zaman yazılmaz. Proxy adresi, kullanıcı adı ve şifresi olmadan gösterilir.
+
+Değişiklik ve kaydı birlikte saklanır. Bu yüzden kaydedilemeyen bir değişiklik yapılmaz. Cookie testi ve queryId yenilemesi ise çalıştıktan sonra kaydedilir. Bu kayıt yazılamazsa panel bunu bildirir. Log en yeni 10.000 kaydı tutar ve `reset-admin` komutu bu kayıtları silmez.
+
 ## Query IDs
 
 x.com her GraphQL işlemini bir query id ile tanımlar. Bu id'ler x.com'un web sürümleriyle değişir. **Refresh from x.com** düğmesi güncel id'leri x.com'un istemci paketlerinden ve web istemcisinin gerektiğinde yüklediği her chunk'tan okur ve kaydeder. Listeler, yer işaretleri, topluluklar ve Grok bu chunk'lardadır. Kaydedilen id, binary'nin içindeki id'nin yerine geçer. Settings bölümündeki **Refresh query IDs automatically every hour** aynı yenilemeyi başlangıçta ve sonra her saat çalıştırır; varsayılan olarak kapalıdır.

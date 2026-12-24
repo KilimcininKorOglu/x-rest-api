@@ -71,6 +71,17 @@ CREATE TABLE IF NOT EXISTS request_logs (
 
 CREATE INDEX IF NOT EXISTS idx_request_logs_ts ON request_logs(ts DESC);
 
+CREATE TABLE IF NOT EXISTS audit_log (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  admin     TEXT NOT NULL,
+  remote_ip TEXT NOT NULL,
+  action    TEXT NOT NULL,
+  target    TEXT NOT NULL,
+  old_value TEXT NOT NULL,
+  new_value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS query_ids (
   operation  TEXT PRIMARY KEY,
   query_id   TEXT NOT NULL,

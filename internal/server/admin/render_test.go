@@ -44,6 +44,9 @@ func seededStore(t *testing.T) *store.Store {
 	if err := st.SaveManifest(map[string]string{"UserByScreenName": "q-0001"}, nil); err != nil {
 		t.Fatalf("SaveManifest: %v", err)
 	}
+	if err := st.RecordAudit(store.AuditEntry{Admin: "example_admin", Action: "account added", Target: "@example_user"}); err != nil {
+		t.Fatalf("RecordAudit: %v", err)
+	}
 	return st
 }
 
@@ -370,7 +373,7 @@ func TestTimestampsShowTimeOverDate(t *testing.T) {
 	cookie := &http.Cookie{Name: sessionCookie, Value: sessionA}
 	stacked := regexp.MustCompile(`\d{2}:\d{2}:\d{2}<span class="sub">\d{4}-\d{2}-\d{2}</span>`)
 	oneLine := regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
-	for _, path := range []string{"/", "/logs", "/query-ids"} {
+	for _, path := range []string{"/", "/logs", "/audit", "/query-ids"} {
 		body := get(h, path, cookie, nil).Body.String()
 		if !stacked.MatchString(body) {
 			t.Errorf("%s has no time over a date", path)
@@ -453,7 +456,7 @@ func assertRowGroundsMatch(t *testing.T, css string) {
 func TestPagesRenderEveryPostFormWithSessionToken(t *testing.T) {
 	h := New(seededStore(t), nil, nil, nil)
 	tokenInput := `name="csrf" value="` + sessionCSRF(sessionA) + `"`
-	for _, path := range []string{"/", "/accounts", "/keys", "/feeds", "/logs", "/query-ids", "/settings"} {
+	for _, path := range []string{"/", "/accounts", "/keys", "/feeds", "/logs", "/audit", "/query-ids", "/settings"} {
 		t.Run(path, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			req.AddCookie(&http.Cookie{Name: sessionCookie, Value: sessionA})

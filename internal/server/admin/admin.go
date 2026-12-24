@@ -6,6 +6,7 @@
 package admin
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -101,6 +102,7 @@ func (h *Handler) Router() http.Handler {
 			pr.Post("/feeds/{id}/delete", h.feedDelete)
 			getHead(pr, "/logs", h.logsPage)
 			getHead(pr, "/logs/table", h.logsTable)
+			getHead(pr, "/audit", h.auditPage)
 			getHead(pr, "/query-ids", h.queryIDsPage)
 			pr.Post("/query-ids/refresh", h.queryIDsRefresh)
 			getHead(pr, "/settings", h.settingsPage)
@@ -140,7 +142,12 @@ func (h *Handler) requireAuth(next http.Handler) http.Handler {
 			authRedirect(w, r, "/admin/login")
 			return
 		}
-		next.ServeHTTP(w, r)
+		u, err := h.currentAdmin(r)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), adminNameKey{}, u.Username)))
 	})
 }
 

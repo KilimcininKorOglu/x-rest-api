@@ -64,16 +64,18 @@ func (s *Store) queryFeeds(q string, args ...any) (_ []Feed, err error) {
 // sql.ErrNoRows when no feed of that key has the id, so a key cannot delete
 // another key's feed.
 func (s *Store) DeleteFeedForKey(id, keyID int64) error {
-	return deleted(s.db.Exec(`DELETE FROM feeds WHERE id = ? AND api_key_id = ?`, id, keyID))
+	return matched(s.db.Exec(`DELETE FROM feeds WHERE id = ? AND api_key_id = ?`, id, keyID))
 }
 
 // DeleteFeed removes the feed id, whichever key owns it.
-func (s *Store) DeleteFeed(id int64) error {
-	return deleted(s.db.Exec(`DELETE FROM feeds WHERE id = ?`, id))
+func (s *Store) DeleteFeed(id int64, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return matched(tx.Exec(`DELETE FROM feeds WHERE id = ?`, id))
+	})
 }
 
-// deleted turns a DELETE that removed no row into sql.ErrNoRows.
-func deleted(res sql.Result, err error) error {
+// matched turns an UPDATE or DELETE that matched no row into sql.ErrNoRows.
+func matched(res sql.Result, err error) error {
 	if err != nil {
 		return err
 	}

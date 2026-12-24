@@ -352,7 +352,7 @@ func TestKeyToggleRejectsUnknownKey(t *testing.T) {
 	}
 	h := New(st, nil, nil, nil)
 
-	if err := h.toggleKey(id + 100); err == nil {
+	if err := h.toggleKey(postForm("/keys/101/toggle", nil), id+100); err == nil {
 		t.Fatal("toggleKey on an unknown id returned no error")
 	}
 

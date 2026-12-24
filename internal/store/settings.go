@@ -124,8 +124,8 @@ func (s *Store) SetSetting(key, value string) error {
 }
 
 // SaveSettings upserts key/value pairs, all or none.
-func (s *Store) SaveSettings(pairs [][2]string) error {
-	return s.inTx(func(tx *sql.Tx) error {
+func (s *Store) SaveSettings(pairs [][2]string, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
 		for _, kv := range pairs {
 			_, err := tx.Exec(
 				`INSERT INTO settings(key, value) VALUES(?, ?)

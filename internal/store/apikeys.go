@@ -36,17 +36,21 @@ var ErrNoBoundAccount = errors.New("the bound account does not exist")
 
 // CreateAPIKey inserts a new key. It returns ErrNoBoundAccount when
 // boundAccountID names no account.
-func (s *Store) CreateAPIKey(name, key string, canWrite bool, boundAccountID *int64) (int64, error) {
-	res, err := s.db.Exec(
-		`INSERT INTO api_keys(name, key, can_write, bound_account_id) VALUES(?, ?, ?, ?)`,
-		name, key, boolInt(canWrite), boundAccountID)
-	if violates(err, sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY) {
-		return 0, ErrNoBoundAccount
-	}
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
+func (s *Store) CreateAPIKey(name, key string, canWrite bool, boundAccountID *int64, audit ...AuditEntry) (id int64, err error) {
+	err = s.audited(audit, func(tx *sql.Tx) error {
+		res, err := tx.Exec(
+			`INSERT INTO api_keys(name, key, can_write, bound_account_id) VALUES(?, ?, ?, ?)`,
+			name, key, boolInt(canWrite), boundAccountID)
+		if violates(err, sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY) {
+			return ErrNoBoundAccount
+		}
+		if err != nil {
+			return err
+		}
+		id, err = res.LastInsertId()
+		return err
+	})
+	return id, err
 }
 
 // ListAPIKeys returns all keys ordered by id.
@@ -73,17 +77,21 @@ func (s *Store) GetAPIKeyByKey(key string) (APIKey, error) {
 	return scanAPIKey(row)
 }
 
-// UpdateAPIKey updates the editable fields of a key.
-func (s *Store) UpdateAPIKey(id int64, name string, enabled, canWrite bool, boundAccountID *int64) error {
-	_, err := s.db.Exec(
-		`UPDATE api_keys SET name = ?, enabled = ?, can_write = ?, bound_account_id = ? WHERE id = ?`,
-		name, boolInt(enabled), boolInt(canWrite), boundAccountID, id)
-	return err
+// UpdateAPIKey updates the editable fields of a key. It returns sql.ErrNoRows
+// when no key has the id.
+func (s *Store) UpdateAPIKey(id int64, name string, enabled, canWrite bool, boundAccountID *int64, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return matched(tx.Exec(
+			`UPDATE api_keys SET name = ?, enabled = ?, can_write = ?, bound_account_id = ? WHERE id = ?`,
+			name, boolInt(enabled), boolInt(canWrite), boundAccountID, id))
+	})
 }
 
 // DeleteAPIKey removes a key. It returns sql.ErrNoRows when no key has the id.
-func (s *Store) DeleteAPIKey(id int64) error {
-	return deleted(s.db.Exec(`DELETE FROM api_keys WHERE id = ?`, id))
+func (s *Store) DeleteAPIKey(id int64, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return matched(tx.Exec(`DELETE FROM api_keys WHERE id = ?`, id))
+	})
 }
 
 // MarkAPIKeyUsed records the last use timestamp.

@@ -42,12 +42,14 @@ func TestAdminFailuresReachTheLog(t *testing.T) {
 	probe := func(disabled bool) func(int64) (string, bool, error) {
 		return func(int64) (string, bool, error) { return "", disabled, errors.New("x.com code 32") }
 	}
-	signedIn := func(int64) (string, bool, error) { return "alice", false, nil }
 	verify := func(string, string, string) (string, error) { return "", errors.New("x.com is unreachable") }
 
 	broken := New(closedStore(t), down, probe(false), verify)
-	banned := New(closedStore(t), down, probe(true), verify)
-	renamed := New(closedStore(t), down, signedIn, verify)
+	st, accID := signedInStore(t)
+	account := idString(accID)
+	testPath := "/admin/accounts/" + account + "/test"
+	expired := New(st, down, probe(false), verify)
+	banned := New(st, down, probe(true), verify)
 	cases := []struct {
 		name, method, path, id string
 		serve                  http.HandlerFunc
@@ -59,9 +61,9 @@ func TestAdminFailuresReachTheLog(t *testing.T) {
 		{"partial", http.MethodGet, "/admin/railmap", "", broken.railmapPartial, dbGone},
 		{"action on a row", http.MethodPost, "/admin/accounts/7/delete", "7", broken.accountDelete, dbGone},
 		{"account add", http.MethodPost, "/admin/accounts", "", broken.accountCreate, "x.com is unreachable"},
-		{"account test", http.MethodPost, "/admin/accounts/7/test", "7", broken.accountTest, "x.com code 32"},
-		{"account test that disables", http.MethodPost, "/admin/accounts/7/test", "7", banned.accountTest, "x.com code 32"},
-		{"label update", http.MethodPost, "/admin/accounts/7/test", "7", renamed.accountTest, dbGone},
+		{"account test", http.MethodPost, testPath, account, expired.accountTest, "x.com code 32"},
+		{"account test that disables", http.MethodPost, testPath, account, banned.accountTest, "x.com code 32"},
+		{"account test without a database", http.MethodPost, "/admin/accounts/7/test", "7", broken.accountTest, dbGone},
 		{"key create", http.MethodPost, "/admin/keys", "", broken.keyCreate, dbGone},
 		{"queryId refresh", http.MethodPost, "/admin/query-ids/refresh", "", broken.queryIDsRefresh, "home page unavailable"},
 		{"settings", http.MethodPost, "/admin/settings", "", broken.settingsSave, dbGone},

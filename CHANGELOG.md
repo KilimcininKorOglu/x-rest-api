@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Metrics:** `GET /metrics` reports requests, x.com errors, account states, queryId refreshes and process state in the Prometheus text format. It needs a Bearer API key, like `/v1`. The Metrics guide lists the series, a scrape configuration and suggested alerts
 - **Error codes:** a failure carries a `code` beside its `message`, such as `account_disabled` or `rate_limited`, so a client no longer reads the message to tell two causes of one status apart. The v1 guide lists every code
 - **Request ids:** every reply has an `X-Request-Id` header, and the request log in the admin panel shows the same id and finds a request by it. The server makes the id and ignores one a client sends; before, a client's value went into the access log unchecked
+- **Audit log:** a new panel page lists every change made in the panel, with the time, admin, client IP, target and the value before and after. A change that cannot be recorded does not happen. The log holds no password, cookie, API key or proxy credential, and keeps the newest 10,000 records
 - **Compression:** `/v1`, feeds, `/openapi.json`, `/docs` and the panel's assets are sent with gzip to a client that accepts it, so the API document takes 20 KB instead of 294 KB. The panel's pages stay uncompressed, because they hold a secret form token
 
 ### Changed

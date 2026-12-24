@@ -43,6 +43,12 @@ Every saved RSS feed: its kind (user, list or search), its target, the tweets pe
 
 Every `/v1` request that has a valid API key, with its method, path, status, x.com status, latency, account, key, client IP, request id and error. The request id is the `X-Request-Id` of the reply. A request without a valid key, or refused for its query string, shows only in the access log that the server writes to its standard output. Filter by a part of the path or by a whole request id, and page through the records. Body fields, such as search terms, are not logged. A feed read is logged as `/feeds/` with the feed's id, never with its token.
 
+## Audit log
+
+Every change made in the panel: the time, the admin, the action, its target, the value before and after, and the client IP. It covers accounts, API keys, feeds, settings, cookie tests, queryId refreshes, password changes and ended sessions. It never holds a password, a cookie or an API key, and it shows a proxy without its user name and password.
+
+A change and its record are saved together, so a change that cannot be recorded does not happen. A cookie test and a queryId refresh are recorded after they ran. When that fails, the panel says so. The log keeps the newest 10,000 records, and `reset-admin` does not clear it.
+
 ## Query IDs
 
 x.com identifies each GraphQL operation by a query id that changes with its web releases. **Refresh from x.com** reads the current ids from x.com's client bundles and from every chunk the web client loads on demand, such as lists, bookmarks, communities and Grok, and stores them. A stored id wins over the one built into the binary. **Refresh query IDs automatically every hour** in Settings runs the same refresh at startup and then hourly; it is off by default.

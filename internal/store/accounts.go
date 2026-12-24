@@ -43,14 +43,18 @@ func (s *Store) CreateAccount(label, authToken, ct0 string, enabled bool) (int64
 // CreateAccountVia inserts a new account with its own proxy and returns its id.
 // The proxy is written in the same insert, so the account never exists, not
 // even for a moment, without the proxy it was added with.
-func (s *Store) CreateAccountVia(label, authToken, ct0, proxy string, enabled bool) (int64, error) {
-	res, err := s.db.Exec(
-		`INSERT INTO accounts(label, auth_token, ct0, proxy, enabled) VALUES(?, ?, ?, ?, ?)`,
-		label, authToken, ct0, proxy, boolInt(enabled))
-	if err != nil {
-		return 0, labelError(err)
-	}
-	return res.LastInsertId()
+func (s *Store) CreateAccountVia(label, authToken, ct0, proxy string, enabled bool, audit ...AuditEntry) (id int64, err error) {
+	err = s.audited(audit, func(tx *sql.Tx) error {
+		res, err := tx.Exec(
+			`INSERT INTO accounts(label, auth_token, ct0, proxy, enabled) VALUES(?, ?, ?, ?, ?)`,
+			label, authToken, ct0, proxy, boolInt(enabled))
+		if err != nil {
+			return labelError(err)
+		}
+		id, err = res.LastInsertId()
+		return err
+	})
+	return id, err
 }
 
 // ErrLabelTaken reports that another account already has the label.
@@ -67,19 +71,10 @@ func labelError(err error) error {
 
 // SetAccountProxy changes the proxy one account sends through; empty means
 // the Settings proxy.
-func (s *Store) SetAccountProxy(id int64, proxy string) error {
-	res, err := s.db.Exec(`UPDATE accounts SET proxy = ? WHERE id = ?`, proxy, id)
-	if err != nil {
-		return err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return sql.ErrNoRows
-	}
-	return nil
+func (s *Store) SetAccountProxy(id int64, proxy string, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return matched(tx.Exec(`UPDATE accounts SET proxy = ? WHERE id = ?`, proxy, id))
+	})
 }
 
 // ListAccounts returns all accounts ordered by id.
@@ -130,20 +125,24 @@ func (s *Store) GetAccountByLabel(label string) (Account, error) {
 	return scanAccount(row)
 }
 
-// UpdateAccount updates the editable fields of an account.
-func (s *Store) UpdateAccount(id int64, label, authToken, ct0 string, enabled bool) error {
-	_, err := s.db.Exec(
-		`UPDATE accounts SET label = ?, auth_token = ?, ct0 = ?, enabled = ? WHERE id = ?`,
-		label, authToken, ct0, boolInt(enabled), id)
-	return err
+// UpdateAccount updates the editable fields of an account. It returns
+// sql.ErrNoRows when no account has the id.
+func (s *Store) UpdateAccount(id int64, label, authToken, ct0 string, enabled bool, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return matched(tx.Exec(
+			`UPDATE accounts SET label = ?, auth_token = ?, ct0 = ?, enabled = ? WHERE id = ?`,
+			label, authToken, ct0, boolInt(enabled), id))
+	})
 }
 
 // SetAccountLabel renames one account. The label is the account's x.com handle,
 // refreshed from the cookies whenever they are verified. It returns
-// ErrLabelTaken when another account has the label.
-func (s *Store) SetAccountLabel(id int64, label string) error {
-	_, err := s.db.Exec(`UPDATE accounts SET label = ? WHERE id = ?`, label, id)
-	return labelError(err)
+// ErrLabelTaken when another account has the label, sql.ErrNoRows when no
+// account has the id.
+func (s *Store) SetAccountLabel(id int64, label string, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return labelError(matched(tx.Exec(`UPDATE accounts SET label = ? WHERE id = ?`, label, id)))
+	})
 }
 
 // DeleteAccount removes an account and its per-op locks, and disables the API
@@ -152,15 +151,15 @@ func (s *Store) SetAccountLabel(id int64, label string) error {
 // delete leaves no such key. The locks also cascade via the foreign key, but
 // the explicit delete keeps cleanup independent of the foreign_keys pragma. It
 // returns sql.ErrNoRows when no account has the id.
-func (s *Store) DeleteAccount(id int64) error {
-	return s.inTx(func(tx *sql.Tx) error {
+func (s *Store) DeleteAccount(id int64, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE api_keys SET enabled = 0 WHERE bound_account_id = ?`, id); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`DELETE FROM account_locks WHERE account_id = ?`, id); err != nil {
 			return err
 		}
-		return deleted(tx.Exec(`DELETE FROM accounts WHERE id = ?`, id))
+		return matched(tx.Exec(`DELETE FROM accounts WHERE id = ?`, id))
 	})
 }
 

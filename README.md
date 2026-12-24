@@ -394,6 +394,7 @@ The documentation site in `docs/` (VitePress) keeps a copy of the document in `d
 - **API keys**: create (shown at the top once, viewable later in the table), toggle and delete keys; set write permission and a bound account.
 - **Feeds**: every saved RSS feed with its kind, target, tweet count, owning key and date, and a delete button. The panel cannot show a feed's address, because the server keeps only the hash of its token.
 - **Request log**: every `/v1` request (method, path, status, upstream status, latency, account, key, IP, error) with a path filter and paging. Body fields such as search terms are not logged.
+- **Audit log**: every change made in the panel, with the time, admin, target, old and new value and client IP. It holds no password, cookie, API key or proxy credential, and keeps the newest 10,000 records.
 - **Query IDs**: refresh each operation's `queryId` live from x.com's web client (the ids rotate on web releases). **Refresh query IDs automatically every hour** in Settings also runs the refresh at startup and then hourly; it is off by default.
   - The refresh reads the main client bundles and every chunk the client loads on demand, where lists, bookmarks, communities, Grok and others live, so it updates every operation the client declares, not only the ones in the main bundle.
   - Overrides persist and win over the embedded `ops.json`, while `variables` stay from `ops.json`.
@@ -491,7 +492,8 @@ cmd/x-rest-api/main.go   entrypoint: port, DB, session, server, graceful shutdow
 internal/config          PORT / DB_PATH only
 internal/store           SQLite: settings, admins, sessions, accounts, keys,
                          logs, query_ids, feature_flags, account_locks (per-op
-                         rotation locks), feeds (saved RSS feeds, token hash only)
+                         rotation locks), feeds (saved RSS feeds, token hash only),
+                         audit_log (panel changes)
 internal/xapi            shared transport (Session) + per-account client, parsers,
                          ops.json, x-client-transaction-id generator,
                          credential-free read tiers (syndication, guest, FxTwitter)

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -96,15 +97,20 @@ func TestFailedActionHidesTheCause(t *testing.T) {
 // TestRenameFailureHidesTheCause checks an account test that passes but cannot
 // store the new label says so without the database's text.
 func TestRenameFailureHidesTheCause(t *testing.T) {
-	captureLog(t)
-	h := New(closedStore(t), nil, func(int64) (string, bool, error) { return "alice", false, nil }, nil)
-	rec := httptest.NewRecorder()
-	h.accountTest(rec, withID(postForm("/", nil), "7"))
-	flash := flashOf(t, rec)
-	if !strings.Contains(flash, "label unchanged") {
-		t.Errorf("flash %q, want it to say the label did not change", flash)
+	logged := captureLog(t)
+	g := newAuditRig(t)
+	g.raw(t, func(db *sql.DB) error {
+		_, err := db.Exec(`CREATE TRIGGER no_rename BEFORE UPDATE OF label ON accounts BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+		return err
+	})
+	flash := flashOf(t, asA(g.h, "/accounts/1/test", url.Values{}))
+	if !strings.Contains(flash, "label unchanged") || strings.Contains(flash, "disk full") {
+		t.Errorf("flash %q, want it to say the label did not change, without the cause", flash)
 	}
 	wantNoInternals(t, "rename", flash)
+	if got := logged.String(); !strings.Contains(got, "/accounts/1/test: ") || !strings.Contains(got, "disk full") {
+		t.Errorf("log %q, want a line with the request and the cause", got)
+	}
 }
 
 // TestOperatorMistakeIsNamed checks an action on a row that does not exist, or

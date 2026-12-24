@@ -77,30 +77,24 @@ func sameAdmin(res sql.Result, err error) error {
 // SetAdminPassword replaces the password hash of u and ends every session of
 // that admin, both or neither. It returns ErrAdminChanged when the stored hash
 // is no longer the one in u.
-func (s *Store) SetAdminPassword(u AdminUser, newHash string) (err error) {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, tx.Rollback())
+func (s *Store) SetAdminPassword(u AdminUser, newHash string, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		if err := sameAdmin(tx.Exec(
+			`UPDATE admin_users SET password_hash = ? WHERE id = ? AND password_hash = ?`,
+			newHash, u.ID, u.PasswordHash)); err != nil {
+			return err
 		}
-	}()
-	if err := sameAdmin(tx.Exec(
-		`UPDATE admin_users SET password_hash = ? WHERE id = ? AND password_hash = ?`,
-		newHash, u.ID, u.PasswordHash)); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`DELETE FROM admin_sessions WHERE admin_user_id = ?`, u.ID); err != nil {
-		return err
-	}
-	return tx.Commit()
+		return endSessions(tx, u.ID)
+	})
 }
 
 // EndSessions ends every session of an admin.
-func (s *Store) EndSessions(adminUserID int64) error {
-	_, err := s.db.Exec(`DELETE FROM admin_sessions WHERE admin_user_id = ?`, adminUserID)
+func (s *Store) EndSessions(adminUserID int64, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error { return endSessions(tx, adminUserID) })
+}
+
+func endSessions(tx *sql.Tx, adminUserID int64) error {
+	_, err := tx.Exec(`DELETE FROM admin_sessions WHERE admin_user_id = ?`, adminUserID)
 	return err
 }
 

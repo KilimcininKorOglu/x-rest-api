@@ -156,9 +156,11 @@ func (h *Handler) accountCreate(w http.ResponseWriter, r *http.Request) {
 	at := strings.TrimSpace(r.FormValue("auth_token"))
 	ct0 := strings.TrimSpace(r.FormValue("ct0"))
 	proxy := strings.TrimSpace(r.FormValue("proxy"))
+	enabled := r.FormValue("enabled") != ""
 	handle, err := h.resolveHandle(at, ct0, proxy)
 	if err == nil {
-		_, err = h.st.CreateAccountVia(handle, at, ct0, proxy, r.FormValue("enabled") != "")
+		_, err = h.st.CreateAccountVia(handle, at, ct0, proxy, enabled,
+			entry(r, "account added", "@"+handle, "", onOff(enabled)+", "+proxyText(proxy)))
 		err = labelTaken(err, handle)
 	}
 	flashErr(w, r, err, "account @"+handle+" added")
@@ -193,7 +195,7 @@ func (h *Handler) accountProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	proxy := strings.TrimSpace(r.FormValue("proxy"))
-	err := h.setProxy(id, proxy)
+	err := h.setProxy(r, id, proxy)
 	msg := "account now uses the Settings proxy"
 	if proxy != "" {
 		msg = "account now uses " + xapi.ProxyDisplay(proxy)
@@ -203,11 +205,16 @@ func (h *Handler) accountProxy(w http.ResponseWriter, r *http.Request) {
 }
 
 // setProxy stores a proxy the client can dial.
-func (h *Handler) setProxy(id int64, proxy string) error {
+func (h *Handler) setProxy(r *http.Request, id int64, proxy string) error {
 	if err := xapi.ValidateProxy(proxy); err != nil {
 		return refusal("%v", err)
 	}
-	return noRow(h.st.SetAccountProxy(id, proxy), "account", id)
+	a, err := h.st.GetAccount(id)
+	if err == nil {
+		err = h.st.SetAccountProxy(id, proxy,
+			entry(r, "account proxy changed", "@"+a.Label, proxyText(a.Proxy), proxyText(proxy)))
+	}
+	return noRow(err, "account", id)
 }
 
 func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +224,8 @@ func (h *Handler) accountToggle(w http.ResponseWriter, r *http.Request) {
 	}
 	a, err := h.st.GetAccount(id)
 	if err == nil {
-		err = h.st.UpdateAccount(a.ID, a.Label, a.AuthToken, a.CT0, !a.Enabled)
+		err = h.st.UpdateAccount(a.ID, a.Label, a.AuthToken, a.CT0, !a.Enabled,
+			entry(r, "account "+onOff(!a.Enabled), "@"+a.Label, onOff(a.Enabled), onOff(!a.Enabled)))
 	}
 	flashErr(w, r, noRow(err, "account", id), "account updated")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
@@ -235,13 +243,40 @@ func (h *Handler) accountTest(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	handle, disabled, err := h.probe(id)
-	if err != nil {
-		flashFail(w, r, testFailure(id, disabled, err))
-	} else {
-		setFlash(w, r, "ok", h.syncLabel(r, id, handle))
-	}
+	msg, err := h.testAccount(r, id)
+	flashErr(w, r, err, msg)
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
+}
+
+// testAccount checks one account's cookies and returns the flash message of a
+// pass. The check itself may turn the account off, so it is recorded after it
+// ran.
+func (h *Handler) testAccount(r *http.Request, id int64) (string, error) {
+	a, err := h.st.GetAccount(id)
+	if err != nil {
+		return "", noRow(err, "account", id)
+	}
+	handle, disabled, err := h.probe(id)
+	result := testResult(disabled, err)
+	if recErr := h.st.RecordAudit(entry(r, "cookies tested", "@"+a.Label, "", result)); recErr != nil {
+		return "", explain(errors.Join(err, recErr), "the test ran ("+result+"), but the audit log could not record it")
+	}
+	if err != nil {
+		return "", testFailure(id, disabled, err)
+	}
+	return h.syncLabel(r, a, handle), nil
+}
+
+// testResult names the outcome of an account test for the audit log.
+func testResult(disabled bool, err error) string {
+	switch {
+	case disabled:
+		return "failed, account disabled"
+	case err != nil:
+		return "failed"
+	default:
+		return "valid"
+	}
 }
 
 // testFailure tells why an account test failed and what it did to the account.
@@ -258,9 +293,13 @@ func testFailure(id int64, disabled bool, err error) error {
 
 // syncLabel stores the handle the probe reported and returns the flash message.
 // The label tracks the handle, so an account renamed on x.com is picked up here.
-func (h *Handler) syncLabel(r *http.Request, id int64, handle string) string {
+func (h *Handler) syncLabel(r *http.Request, a store.Account, handle string) string {
 	msg := "cookies valid, signed in as @" + handle
-	if err := labelTaken(h.st.SetAccountLabel(id, handle), handle); err != nil {
+	if handle == a.Label {
+		return msg
+	}
+	err := h.st.SetAccountLabel(a.ID, handle, entry(r, "account renamed", "@"+a.Label, "@"+a.Label, "@"+handle))
+	if err := labelTaken(err, handle); err != nil {
 		logFailure(r, err)
 		return msg + " (label unchanged: " + operatorText(err) + ")"
 	}
@@ -272,12 +311,24 @@ func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := h.st.DeleteAccount(id)
-	if err == nil {
-		h.accountDeleted(id)
-	}
-	flashErr(w, r, noRow(err, "account", id), "account deleted")
+	flashErr(w, r, noRow(h.deleteAccount(r, id), "account", id), "account deleted")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
+}
+
+func (h *Handler) deleteAccount(r *http.Request, id int64) error {
+	a, err := h.st.GetAccount(id)
+	if err != nil {
+		return err
+	}
+	audit, err := h.accountDeletion(r, a)
+	if err != nil {
+		return err
+	}
+	if err := h.st.DeleteAccount(id, audit...); err != nil {
+		return err
+	}
+	h.accountDeleted(id)
+	return nil
 }
 
 // ---- API keys --------------------------------------------------------------- //
@@ -310,23 +361,8 @@ func (h *Handler) keysPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
-	name := r.FormValue("name")
-	if name == "" {
-		setFlash(w, r, "err", "name is required")
-		http.Redirect(w, r, "/admin/keys", http.StatusFound)
-		return
-	}
-	bound, err := boundAccount(r)
-	if err != nil {
-		flashFail(w, r, err)
-		http.Redirect(w, r, "/admin/keys", http.StatusFound)
-		return
-	}
 	key := newToken()
-	if _, err := h.st.CreateAPIKey(name, key, r.FormValue("can_write") != "", bound); err != nil {
-		if errors.Is(err, store.ErrNoBoundAccount) {
-			err = refusal("no such bound account; choose an account from the list")
-		}
+	if err := h.createKey(r, key); err != nil {
 		flashFail(w, r, err)
 		http.Redirect(w, r, "/admin/keys", http.StatusFound)
 		return
@@ -336,29 +372,71 @@ func (h *Handler) keyCreate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
+// createKey stores key with the name and the rights the form gives it.
+func (h *Handler) createKey(r *http.Request, key string) error {
+	name := r.FormValue("name")
+	if name == "" {
+		return refusal("name is required")
+	}
+	bound, err := boundAccount(r)
+	if err != nil {
+		return err
+	}
+	canWrite := r.FormValue("can_write") != ""
+	rights, err := h.keyRights(canWrite, bound)
+	if err == nil {
+		_, err = h.st.CreateAPIKey(name, key, canWrite, bound, entry(r, "API key created", name, "", rights))
+	}
+	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, store.ErrNoBoundAccount) {
+		return refusal("no such bound account; choose an account from the list")
+	}
+	return err
+}
+
+// keyRights names what a key may do for the audit log. It returns
+// sql.ErrNoRows when the bound account does not exist.
+func (h *Handler) keyRights(canWrite bool, bound *int64) (string, error) {
+	rights := "read only"
+	if canWrite {
+		rights = "read and write"
+	}
+	if bound == nil {
+		return rights, nil
+	}
+	a, err := h.st.GetAccount(*bound)
+	return rights + ", bound to @" + a.Label, err
+}
+
 func (h *Handler) keyToggle(w http.ResponseWriter, r *http.Request) {
 	id, ok := idParam(w, r, "/admin/keys")
 	if !ok {
 		return
 	}
-	flashErr(w, r, h.toggleKey(id), "key updated")
+	flashErr(w, r, noRow(h.toggleKey(r, id), "API key", id), "key updated")
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
-// toggleKey flips one key's enabled flag. A key that does not exist is an
-// error, so the operator never sees "key updated" for a change that did not
-// happen.
-func (h *Handler) toggleKey(id int64) error {
-	keys, err := h.st.ListAPIKeys()
+// toggleKey flips one key's enabled flag.
+func (h *Handler) toggleKey(r *http.Request, id int64) error {
+	k, err := h.keyByID(id)
 	if err != nil {
 		return err
 	}
-	for _, k := range keys {
-		if k.ID == id {
-			return h.st.UpdateAPIKey(k.ID, k.Name, !k.Enabled, k.CanWrite, k.BoundAccountID)
-		}
+	return h.st.UpdateAPIKey(k.ID, k.Name, !k.Enabled, k.CanWrite, k.BoundAccountID,
+		entry(r, "API key "+onOff(!k.Enabled), k.Name, onOff(k.Enabled), onOff(!k.Enabled)))
+}
+
+// keyByID returns one key, or sql.ErrNoRows when none has the id.
+func (h *Handler) keyByID(id int64) (store.APIKey, error) {
+	keys, err := h.st.ListAPIKeys()
+	if err != nil {
+		return store.APIKey{}, err
 	}
-	return refusal("no API key with id %d", id)
+	i := slices.IndexFunc(keys, func(k store.APIKey) bool { return k.ID == id })
+	if i < 0 {
+		return store.APIKey{}, sql.ErrNoRows
+	}
+	return keys[i], nil
 }
 
 func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
@@ -366,7 +444,11 @@ func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	flashErr(w, r, noRow(h.st.DeleteAPIKey(id), "API key", id), "key deleted")
+	k, err := h.keyByID(id)
+	if err == nil {
+		err = h.st.DeleteAPIKey(id, entry(r, "API key deleted", k.Name, onOff(k.Enabled), ""))
+	}
+	flashErr(w, r, noRow(err, "API key", id), "key deleted")
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 
@@ -388,8 +470,21 @@ func (h *Handler) feedDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	flashErr(w, r, noRow(h.st.DeleteFeed(id), "feed", id), "feed deleted")
+	flashErr(w, r, noRow(h.deleteFeed(r, id), "feed", id), "feed deleted")
 	http.Redirect(w, r, "/admin/feeds", http.StatusFound)
+}
+
+func (h *Handler) deleteFeed(r *http.Request, id int64) error {
+	feeds, err := h.st.ListFeeds()
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(feeds, func(f store.Feed) bool { return f.ID == id })
+	if i < 0 {
+		return sql.ErrNoRows
+	}
+	f := feeds[i]
+	return h.st.DeleteFeed(id, entry(r, "feed deleted", f.Kind+" "+f.Target, "API key "+f.KeyName, ""))
 }
 
 // ---- logs ------------------------------------------------------------------- //
@@ -497,13 +592,26 @@ func (h *Handler) queryIDsRefresh(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/query-ids", http.StatusFound)
 		return
 	}
-	n, err := h.refresh()
-	if err != nil {
-		flashFail(w, r, upstreamFailure("the refresh failed", err))
-	} else {
-		setFlash(w, r, "ok", "refreshed "+strconv.Itoa(n)+" query IDs from x.com")
-	}
+	msg, err := h.refreshIDs(r)
+	flashErr(w, r, err, msg)
 	http.Redirect(w, r, "/admin/query-ids", http.StatusFound)
+}
+
+// refreshIDs runs the queryId refresh and returns the flash message of a
+// success. The refresh saves the ids itself, so it is recorded after it ran.
+func (h *Handler) refreshIDs(r *http.Request) (string, error) {
+	n, err := h.refresh()
+	result := strconv.Itoa(n) + " query IDs"
+	if err != nil {
+		result = "failed"
+	}
+	if recErr := h.st.RecordAudit(entry(r, "query IDs refreshed", "", "", result)); recErr != nil {
+		return "", explain(errors.Join(err, recErr), "the refresh ran ("+result+"), but the audit log could not record it")
+	}
+	if err != nil {
+		return "", upstreamFailure("the refresh failed", err)
+	}
+	return "refreshed " + result + " from x.com", nil
 }
 
 // ---- settings --------------------------------------------------------------- //
@@ -579,7 +687,11 @@ func (h *Handler) saveSettings(r *http.Request) error {
 	if err != nil {
 		return refusal("%v", err)
 	}
-	if err := h.st.SaveSettings(pairs); err != nil {
+	stored, err := h.st.AllSettings()
+	if err == nil {
+		err = h.st.SaveSettings(pairs, settingChanges(r, stored, pairs)...)
+	}
+	if err != nil {
 		return explain(err, "no setting was saved: "+internalText)
 	}
 	return nil

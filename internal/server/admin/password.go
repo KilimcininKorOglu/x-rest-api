@@ -45,7 +45,7 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 	if err != nil {
 		return u, err
 	}
-	if err := h.st.SetAdminPassword(u, hash); err != nil {
+	if err := h.st.SetAdminPassword(u, hash, entry(r, "password changed", u.Username, "", "")); err != nil {
 		return u, adminChanged(err)
 	}
 	u.PasswordHash = hash
@@ -72,7 +72,7 @@ func (h *Handler) sessionsEnd(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	if err := h.st.EndSessions(u.ID); err != nil {
+	if err := h.st.EndSessions(u.ID, entry(r, "other sessions signed out", u.Username, "", "")); err != nil {
 		fail(w, r, err)
 		return
 	}

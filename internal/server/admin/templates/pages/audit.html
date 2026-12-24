@@ -1,0 +1,43 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>Audit log</h1>
+</header>
+
+<section class="panel" aria-label="Actions">
+  <table class="stack">
+    <thead><tr>
+      <th scope="col">Time</th><th scope="col">Admin</th><th scope="col">Action</th><th scope="col">Target</th>
+      <th scope="col">Before</th><th scope="col">After</th><th scope="col">Client IP</th>
+    </tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="sub">{{day .TS}}</span></time></td>
+        <td data-label="Admin" class="wrap">{{.Admin}}</td>
+        <td data-label="Action">{{.Action}}</td>
+        <td data-label="Target" class="wrap">{{with .Target}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
+        <td data-label="Before" class="wrap">{{with .OldValue}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
+        <td data-label="After" class="wrap">{{with .NewValue}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
+        <td data-label="Client IP" class="mono wrap">{{.RemoteIP}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="7" class="muted">No action is recorded yet.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+
+  {{$page := .Page}}
+  <nav class="pager" aria-label="Pages">
+    <span class="muted num">{{.Total}} records</span>
+    <span class="pages">
+      {{if gt $page 1}}<a class="button ghost" href="/admin/audit?page={{minus $page 1}}">Previous</a>{{end}}
+      {{range .Pages}}
+        {{if eq . 0}}<span class="gap" aria-hidden="true">&hellip;</span>
+        {{else if eq . $page}}<span class="button current" aria-current="page">{{.}}</span>
+        {{else}}<a class="button ghost" href="/admin/audit?page={{.}}">{{.}}</a>{{end}}
+      {{end}}
+      {{if lt $page .LastPage}}<a class="button ghost" href="/admin/audit?page={{plus $page 1}}">Next</a>{{end}}
+    </span>
+  </nav>
+</section>
+{{end}}
