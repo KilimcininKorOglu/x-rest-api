@@ -45,8 +45,8 @@ func capToday(t *testing.T, s *Server, label string) {
 	if err := s.store.SetSetting(store.SettingDailyRequestLimit, "1"); err != nil {
 		t.Fatalf("set cap: %v", err)
 	}
-	if err := s.store.MarkAccountUsed(accountID(t, s, label)); err != nil {
-		t.Fatalf("mark %s used: %v", label, err)
+	if ok, err := s.store.UseAccount(accountID(t, s, label), 1); err != nil || !ok {
+		t.Fatalf("use %s: %v, %v", label, ok, err)
 	}
 }
 
@@ -121,6 +121,9 @@ func TestRetryAfterNamesTheEarliestAccount(t *testing.T) {
 			lockFor(t, s, "alice", "UserTweets", time.Second)
 			capToday(t, s, "alice")
 		}, http.StatusServiceUnavailable, midnight},
+		{"daily cap, pinned", "alice", []string{"bob"}, func(t *testing.T, s *Server) {
+			capToday(t, s, "alice")
+		}, http.StatusTooManyRequests, midnight},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

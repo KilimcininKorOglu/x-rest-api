@@ -22,7 +22,13 @@ When no account is available, the response is `503`. Its `Retry-After` header gi
 
 ## Daily cap
 
-**Daily request cap per account** in Settings limits how many reads one account serves per UTC day. When an account reaches the cap, it rests until the next UTC day. `0` means no cap.
+**Daily request cap per account** in Settings limits how many reads the server sends through one account per UTC day. `0`, the default, means no cap.
+
+- Every read counts when it is sent, also one that x.com answers with an error or with nothing. A read that moves to another account counts on each account it tried. Writes are not counted and not refused.
+- Rotation skips an account at the cap.
+- A read that names the account, with `X-Account` or through a bound key, gets `429` with the code `daily_limit`. `Retry-After` gives the seconds until midnight UTC, and nothing is sent to x.com.
+
+x.com's own limits help you choose a number. x.com allows one account 50 reads of a user's timeline per 15 minutes, and other operations have limits of their own. It also has a 24-hour limit per account. x.com does not publish that number, and no header shows it. Start low, for example with a few hundred reads, and raise the cap while x.com sends no code `88`.
 
 ## Automatic disabling
 

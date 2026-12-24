@@ -368,6 +368,9 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do read
 		return readAttempt{err: err, outcome: outcomeFail}
 	}
 	acct, pinned, err := s.pickAccount(r, scoped, ops...)
+	if err == nil && pinned {
+		err = s.pool.Use(acct.ID)
+	}
 	if err != nil {
 		return readAttempt{err: err, outcome: outcomeNoAccount}
 	}
@@ -381,7 +384,6 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do read
 	if err != nil {
 		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, ops[0], pinned, cli.RateLimits())}
 	}
-	s.markAccountUsed(acct.ID)
 	return readAttempt{payload: payload, cursor: cur, outcome: outcomeDone}
 }
 
@@ -554,11 +556,11 @@ func banReason(up *xapi.UpstreamError) string {
 	return reason
 }
 
-// markAccountUsed records a successful use, which also bumps the daily request
-// count the cap reads. The answer is already decided, so a failed write is logged
-// instead of failing it; otherwise the cap would undercount without a trace.
+// markAccountUsed counts a cookie test of the panel, which the daily cap never
+// refuses. The answer is already decided, so a failed write is logged instead of
+// failing it; otherwise the cap would undercount without a trace.
 func (s *Server) markAccountUsed(id int64) {
-	if err := s.store.MarkAccountUsed(id); err != nil {
+	if _, err := s.store.UseAccount(id, 0); err != nil {
 		log.Printf("server: mark account %d used: %v", id, err)
 	}
 }
@@ -660,6 +662,10 @@ func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 		writeErrorCode(w, http.StatusForbidden, codeOtherAccount, "this API key is bound to another account: leave out X-Account or name the bound account")
 	case errors.Is(err, errAccountDisabled):
 		writeErrorCode(w, http.StatusForbidden, codeAccountDisabled, "the account is disabled: check it in the admin panel and enable it")
+	case errors.Is(err, errDailyLimit):
+		now := time.Now()
+		setRetryAfter(w, dayEnd(now).Sub(now))
+		writeErrorCode(w, http.StatusTooManyRequests, codeDailyLimit, "the account is at its daily request cap: it reads again after midnight UTC")
 	case exhausted:
 		setRetryAfter(w, none.wait)
 		writeErrorCode(w, http.StatusServiceUnavailable, codeNoAccount, none.Error())

@@ -22,7 +22,13 @@ Kullanılabilir hesap kalmadığında yanıt `503` olur. `Retry-After` header'ı
 
 ## Günlük sınır
 
-Settings sayfasındaki **Daily request cap per account** ayarı, bir hesabın UTC gününde yanıtlayacağı okuma sayısını sınırlar. Sınıra ulaşan hesap sonraki UTC gününe kadar dinlenir. `0` sınır olmadığı anlamına gelir.
+Settings sayfasındaki **Daily request cap per account** ayarı, sunucunun bir hesapla UTC gününde göndereceği okuma sayısını sınırlar. Varsayılan değer `0`'dır ve sınır olmadığı anlamına gelir.
+
+- Her okuma gönderildiği anda sayılır. x.com'un hata veya boş yanıt verdiği okuma da sayılır. Başka hesaba geçen bir okuma, denediği her hesapta sayılır. Yazma işlemleri sayılmaz ve engellenmez.
+- Rotasyon, sınıra ulaşan hesabı atlar.
+- Hesabı `X-Account` ile veya bağlı bir key ile belirten okuma `429` ve `daily_limit` kodunu alır. `Retry-After` header'ı UTC gece yarısına kaç saniye kaldığını gösterir ve x.com'a hiçbir şey gönderilmez.
+
+Sayıyı seçerken x.com'un kendi limitlerine bakın. x.com, bir hesaba kullanıcı timeline'ı için 15 dakikada 50 okuma izni verir. Diğer işlemlerin ayrı limitleri vardır. x.com'un hesap başına 24 saatlik bir limiti de vardır. x.com bu sayıyı açıklamaz ve hiçbir header onu göstermez. Düşük bir sayıyla başlayın, örneğin birkaç yüz okuma. x.com `88` kodunu göndermiyorsa sınırı artırın.
 
 ## Otomatik devre dışı bırakma
 

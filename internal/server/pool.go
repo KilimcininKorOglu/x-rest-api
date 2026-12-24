@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"slices"
@@ -42,6 +43,14 @@ func (e *noAccountError) Error() string {
 	return fmt.Sprintf("no available accounts for %s (all disabled, cooling down, or over the daily cap)", strings.Join(e.ops, " and "))
 }
 
+// errDailyLimit signals a read that names an account at its daily cap -> 429.
+var errDailyLimit = errors.New("the account is at its daily request cap")
+
+// dayEnd is the end of the UTC day of now, when the daily counts start again.
+func dayEnd(now time.Time) time.Time {
+	return now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
+}
+
 // Wait is how long until an enabled account can serve all of ops: until the
 // first account is past its locks on them and its daily cap. It is 0 when an
 // account is free now and when no account is enabled.
@@ -77,7 +86,7 @@ func (p *Pool) Wait(ops ...string) (time.Duration, error) {
 func freeAt(a store.Account, locks []store.AccountLock, ops []string, limit int, now time.Time) time.Time {
 	free := now
 	if store.OverDailyCap(a, limit, now) {
-		free = now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
+		free = dayEnd(now)
 	}
 	for _, l := range locks {
 		if slices.Contains(ops, l.Op) && l.UnlockUntil.After(free) {
@@ -87,51 +96,70 @@ func freeAt(a store.Account, locks []store.AccountLock, ops []string, limit int,
 	return free
 }
 
-// Next returns the next account available for all of ops, round-robin, or a
-// noAccountError when there is none.
+// Next returns the next account available for all of ops, round-robin, and counts
+// a read on it, or a noAccountError when there is none. A daily cap that cannot
+// be read is an error: treating it as 0 would lift the cap.
 func (p *Pool) Next(ops ...string) (store.Account, error) {
+	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
+	if err != nil {
+		return store.Account{}, err
+	}
 	avail, err := p.st.ListAvailableAccountsForOps(ops...)
 	if err != nil {
 		return store.Account{}, err
 	}
-	avail, err = p.underDailyCap(avail)
-	if err != nil {
-		return store.Account{}, err
-	}
-	if len(avail) == 0 {
-		wait, err := p.Wait(ops...)
+	now := time.Now()
+	avail = slices.DeleteFunc(avail, func(a store.Account) bool { return store.OverDailyCap(a, limit, now) })
+	start := p.turn()
+	for i := range avail {
+		a := avail[(start+i)%len(avail)]
+		ok, err := p.count(a.ID, limit)
 		if err != nil {
 			return store.Account{}, err
 		}
-		return store.Account{}, &noAccountError{ops: ops, wait: wait}
+		if ok {
+			return a, nil
+		}
 	}
-	p.mu.Lock()
-	a := avail[p.idx%len(avail)]
-	p.idx++
-	p.mu.Unlock()
-	return a, nil
+	wait, err := p.Wait(ops...)
+	if err != nil {
+		return store.Account{}, err
+	}
+	return store.Account{}, &noAccountError{ops: ops, wait: wait}
 }
 
-// underDailyCap drops accounts that already hit the per-day request cap today.
-// A limit of 0 disables the cap and returns the list unchanged. A cap that
-// cannot be read is an error: treating it as 0 would lift the cap.
-func (p *Pool) underDailyCap(accts []store.Account) ([]store.Account, error) {
+// turn returns the round-robin position of the next read.
+func (p *Pool) turn() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.idx++
+	return p.idx - 1
+}
+
+// Use counts a read on an account the request names, or returns errDailyLimit
+// when the account is at its daily cap.
+func (p *Pool) Use(id int64) error {
 	limit, err := p.st.SettingInt(store.SettingDailyRequestLimit)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if limit <= 0 {
-		return accts, nil
+	ok, err := p.count(id, limit)
+	if err == nil && !ok {
+		err = errDailyLimit
 	}
-	now := time.Now()
-	out := accts[:0:0]
-	for _, a := range accts {
-		if store.OverDailyCap(a, limit, now) {
-			continue
-		}
-		out = append(out, a)
+	return err
+}
+
+// count counts a read before it is sent, so requests that run at the same time
+// and reads that fail count too. It returns false for an account at its cap.
+// Without a cap nothing depends on the count, so a failed write is only logged.
+func (p *Pool) count(id int64, limit int) (bool, error) {
+	ok, err := p.st.UseAccount(id, limit)
+	if err != nil && limit <= 0 {
+		log.Printf("pool: count a read on account %d: %v", id, err)
+		return true, nil
 	}
-	return out, nil
+	return ok, err
 }
 
 // Fail locks an account for one op when it hits a rate-limit-style wall, so

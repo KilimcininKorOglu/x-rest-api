@@ -164,18 +164,24 @@ func (s *Store) DeleteAccount(id int64) error {
 	})
 }
 
-// MarkAccountUsed records the last successful use, clears any error status, and
-// bumps the daily request counter (resetting it when the UTC date rolled over).
-func (s *Store) MarkAccountUsed(id int64) error {
+// UseAccount records a use of the account and counts it for the UTC day, unless
+// the day's count already is at limit: then it changes nothing and returns
+// false. A limit of 0 or less means no cap. The check and the count are one
+// statement, so requests that run at the same time cannot pass the cap together.
+func (s *Store) UseAccount(id int64, limit int) (bool, error) {
 	now := time.Now().UTC()
 	today := DailyStamp(now)
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		`UPDATE accounts SET last_used_at = ?, status = 'ok',
 		   daily_count = CASE WHEN daily_date = ? THEN daily_count + 1 ELSE 1 END,
 		   daily_date = ?
-		 WHERE id = ?`,
-		now, today, today, id)
-	return err
+		 WHERE id = ? AND (? <= 0 OR daily_date <> ? OR daily_count < ?)`,
+		now, today, today, id, limit, today, limit)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // DisableAccount turns an account off with a reason, for a ban or auth failure.

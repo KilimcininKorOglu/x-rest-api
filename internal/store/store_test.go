@@ -198,8 +198,8 @@ func TestDailyUsageCounter(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	for range 3 {
-		if err := s.MarkAccountUsed(id); err != nil {
-			t.Fatalf("mark: %v", err)
+		if ok, err := s.UseAccount(id, 0); err != nil || !ok {
+			t.Fatalf("use without a cap: %v, %v", ok, err)
 		}
 	}
 	a, err := s.GetAccount(id)
@@ -212,4 +212,29 @@ func TestDailyUsageCounter(t *testing.T) {
 	if a.DailyDate != DailyStamp(time.Now()) {
 		t.Errorf("DailyDate = %q, want today", a.DailyDate)
 	}
+}
+
+// TestDailyCapEndsWithTheDay checks an account at its cap is refused without a
+// further count, and starts again at 1 on the next UTC day.
+func TestDailyCapEndsWithTheDay(t *testing.T) {
+	s := openTemp(t)
+	id, err := s.CreateAccount("d1", "a", "c", true)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	use := func(want bool, count int) {
+		t.Helper()
+		ok, err := s.UseAccount(id, 2)
+		if err != nil || ok != want {
+			t.Errorf("use = %v, %v; want %v", ok, err, want)
+		}
+		if a, err := s.GetAccount(id); err != nil || a.DailyCount != count {
+			t.Errorf("count = %d, %v; want %d", a.DailyCount, err, count)
+		}
+	}
+	use(true, 1)
+	use(true, 2)
+	use(false, 2)
+	execAll(t, s, `UPDATE accounts SET daily_date = '2026-01-01'`)
+	use(true, 1)
 }

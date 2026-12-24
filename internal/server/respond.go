@@ -224,6 +224,7 @@ const (
 	codeNotAcceptable    = "not_acceptable"
 	codeConflict         = "conflict"
 	codeRateLimited      = "rate_limited"
+	codeDailyLimit       = "daily_limit"
 	codeInternal         = "internal_error"
 	codeUpstream         = "upstream_error"
 	codeNoAccount        = "no_account"
@@ -236,8 +237,8 @@ var errorCodes = []string{
 	codeInvalidRequest, codeAccountRequired, codeUnknownAccount, codeUnauthorized,
 	codeForbidden, codeOtherAccount, codeAccountDisabled, codeWritesDisabled,
 	codeWriteNotAllowed, codeNotFound, codeMethodNotAllowed, codeNotAcceptable,
-	codeConflict, codeRateLimited, codeInternal, codeUpstream, codeNoAccount,
-	codeUnavailable, codeStopping,
+	codeConflict, codeRateLimited, codeDailyLimit, codeInternal, codeUpstream,
+	codeNoAccount, codeUnavailable, codeStopping,
 }
 
 // statusCodes is the code of a failure whose status alone names its cause.

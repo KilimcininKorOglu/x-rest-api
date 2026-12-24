@@ -128,7 +128,7 @@ func TestSettingsSaveRejectsBadProxy(t *testing.T) {
 }
 
 // TestCappedCountFollowsRotationRule checks the dashboard's capped count uses
-// the rule rotation uses (Pool.underDailyCap): an enabled account is benched
+// the rule rotation uses (store.OverDailyCap): an enabled account is benched
 // only when its counter is for today's UTC date and has reached the limit, and
 // a limit of 0 means no cap. The old count ignored the cap entirely.
 func TestCappedCountFollowsRotationRule(t *testing.T) {

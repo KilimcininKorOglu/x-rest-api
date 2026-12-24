@@ -707,6 +707,7 @@
                   "not_acceptable",
                   "conflict",
                   "rate_limited",
+                  "daily_limit",
                   "internal_error",
                   "upstream_error",
                   "no_account",

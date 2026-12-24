@@ -25,7 +25,7 @@ const (
 	// admin refresh. Off by default because the first refresh downloads x.com's
 	// client chunks.
 	SettingAutoRefreshQueryIDs = "auto_refresh_query_ids"
-	// SettingDailyRequestLimit caps successful reads per account per UTC day
+	// SettingDailyRequestLimit caps the reads sent per account per UTC day
 	// (0 = unlimited), so a single account is not overused in one day.
 	SettingDailyRequestLimit = "daily_request_limit"
 	// SettingRateLimitReserve is the share of an op's x-rate-limit-limit, in
