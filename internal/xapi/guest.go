@@ -20,23 +20,40 @@ const guestActivateURL = "https://api.x.com/1.1/guest/activate.json"
 // so this stays short enough that a token is re-minted before it is refused.
 const guestTokenTTL = 30 * time.Minute
 
-// guestToken returns a cached guest token, minting one when none is valid.
+// guestToken returns a cached guest token, minting one when none is valid. The
+// callers that find no valid token at the same time share one mint and its
+// result, a failure included.
 func (s *Session) guestToken() (string, error) {
-	s.mu.RLock()
-	tok, exp := s.guestTok, s.guestExp
-	s.mu.RUnlock()
-	if tok != "" && time.Now().Before(exp) {
-		return tok, nil
-	}
-
-	tok, err := s.mintGuestToken()
-	if err != nil {
-		return "", err
-	}
 	s.mu.Lock()
-	s.guestTok, s.guestExp = tok, time.Now().Add(guestTokenTTL)
+	if s.guestTok != "" && time.Now().Before(s.guestExp) {
+		defer s.mu.Unlock()
+		return s.guestTok, nil
+	}
+	if m := s.guestMint; m != nil {
+		s.mu.Unlock()
+		<-m.done
+		return m.tok, m.err
+	}
+	m := &guestMint{done: make(chan struct{})}
+	s.guestMint = m
 	s.mu.Unlock()
-	return tok, nil
+
+	m.tok, m.err = s.mintGuestToken()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.guestMint = nil
+	if m.err == nil {
+		s.guestTok, s.guestExp = m.tok, time.Now().Add(guestTokenTTL)
+	}
+	close(m.done)
+	return m.tok, m.err
+}
+
+// guestMint is one activation. done closes when tok and err are set.
+type guestMint struct {
+	done chan struct{}
+	tok  string
+	err  error
 }
 
 // dropGuestToken clears the cache so the next read mints a fresh token.

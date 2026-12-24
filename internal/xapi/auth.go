@@ -117,6 +117,8 @@ type Session struct {
 
 	guestTok string    // cached guest token for the credential-free read tier
 	guestExp time.Time // when the cached guest token is re-minted
+	// guestMint is the running activation, nil when none runs.
+	guestMint *guestMint
 
 	homeAccount func() (Account, error) // account whose cookies load x.com/home
 
