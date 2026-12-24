@@ -56,11 +56,14 @@ type guestMint struct {
 	err  error
 }
 
-// dropGuestToken clears the cache so the next read mints a fresh token.
-func (s *Session) dropGuestToken() {
+// dropGuestToken forgets tok after x.com refused it, so the next read mints a
+// fresh one. A token minted since then stays: a slow refusal says nothing of it.
+func (s *Session) dropGuestToken(tok string) {
 	s.mu.Lock()
-	s.guestTok, s.guestExp = "", time.Time{}
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	if s.guestTok == tok {
+		s.guestTok, s.guestExp = "", time.Time{}
+	}
 }
 
 // mintGuestToken activates a guest token against the public REST 1.1 endpoint.
@@ -118,30 +121,33 @@ func (s *Session) guestHeaders(tok string) http.Header {
 // callGuest runs one GraphQL read with a guest token. A rejected token is
 // dropped and the read is retried once with a freshly minted one.
 func (s *Session) callGuest(op string, variables map[string]any) (map[string]any, error) {
-	payload, status, err := s.doGuestCall(op, variables)
+	tok, err := s.guestToken()
+	if err != nil {
+		return nil, err
+	}
+	payload, status, err := s.doGuestCall(op, variables, tok)
 	if err == nil {
 		return payload, nil
 	}
 	if status != http.StatusUnauthorized && status != http.StatusForbidden {
 		return nil, err
 	}
-	s.dropGuestToken()
-	payload, _, err = s.doGuestCall(op, variables)
+	s.dropGuestToken(tok)
+	if tok, err = s.guestToken(); err != nil {
+		return nil, err
+	}
+	payload, _, err = s.doGuestCall(op, variables, tok)
 	return payload, err
 }
 
-// doGuestCall performs a single guest GraphQL read and reports the HTTP status
-// so the caller can decide whether re-minting the token is worth a retry.
-func (s *Session) doGuestCall(op string, variables map[string]any) (map[string]any, int, error) {
+// doGuestCall performs a single guest GraphQL read with tok and reports the HTTP
+// status so the caller can decide whether re-minting the token is worth a retry.
+func (s *Session) doGuestCall(op string, variables map[string]any, tok string) (map[string]any, int, error) {
 	spec, err := opSpecFor(s, op, variables)
 	if err != nil {
 		return nil, 0, err
 	}
 	req, err := buildGraphQLRequest(spec.op, op, spec.vars)
-	if err != nil {
-		return nil, 0, err
-	}
-	tok, err := s.guestToken()
 	if err != nil {
 		return nil, 0, err
 	}

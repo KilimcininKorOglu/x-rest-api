@@ -240,7 +240,7 @@ func TestNonChromeUserAgentSendsNoClientHints(t *testing.T) {
 // fetch headers for their host and the guest token in Chrome's order.
 func TestGuestRequestsCarryChromeFetchHeaders(t *testing.T) {
 	s, rec := recorderSession(defaultUA)
-	if _, _, err := s.doGuestCall("UserByScreenName", map[string]any{"screen_name": "alice"}); err != nil {
+	if _, err := s.callGuest("UserByScreenName", map[string]any{"screen_name": "alice"}); err != nil {
 		t.Fatal(err)
 	}
 	if len(rec.reqs) != 2 {
