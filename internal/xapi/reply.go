@@ -18,6 +18,19 @@ var ErrNotFound = errors.New("not found")
 // 409 and leaves the account alone.
 var ErrConflict = errors.New("conflict")
 
+// ReplyError is a failure read from a 2xx reply of x.com: an error x.com
+// reported in it, or a result the reply does not hold. Its text is x.com's
+// sentence or names the missing result, so the server passes it to the caller,
+// unlike the text of a decode or transport error.
+type ReplyError struct{ msg string }
+
+func (e *ReplyError) Error() string { return e.msg }
+
+// replyErrorf formats a ReplyError.
+func replyErrorf(format string, args ...any) error {
+	return &ReplyError{msg: fmt.Sprintf(format, args...)}
+}
+
 // HasData reports whether v holds any value other than empty objects, empty
 // lists, nulls and __typename tags. It looks through nested objects, so
 // {"list":{"__typename":"List"}} and {"list":{"tweets_timeline":{}}} hold no

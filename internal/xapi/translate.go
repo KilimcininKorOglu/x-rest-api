@@ -88,7 +88,7 @@ func parseTranslation(id string, out map[string]any) (*Translation, error) {
 		if asString(out["translationState"]) == "Missing" {
 			return nil, fmt.Errorf("TranslateTweet %s: %w", id, ErrTweetNotFound)
 		}
-		return nil, fmt.Errorf("TranslateTweet: no translation in response (state %v)", out["translationState"])
+		return nil, replyErrorf("TranslateTweet: no translation in response (state %v)", out["translationState"])
 	}
 	return &Translation{
 		TweetID:             asString(out["id_str"]),

@@ -154,12 +154,12 @@ func joinGrokReply(body []byte) (string, error) {
 			return "", fmt.Errorf("GrokTranslation: decode line: %w", err)
 		}
 		if m.Error != nil {
-			return "", fmt.Errorf("GrokTranslation: x.com error %d: %s", m.Error.Code, m.Error.Message)
+			return "", replyErrorf("GrokTranslation: x.com error %d: %s", m.Error.Code, m.Error.Message)
 		}
 		text.WriteString(m.Result.Text)
 	}
 	if text.Len() == 0 {
-		return "", errors.New("GrokTranslation: no translation text in reply")
+		return "", replyErrorf("GrokTranslation: no translation text in reply")
 	}
 	return text.String(), nil
 }

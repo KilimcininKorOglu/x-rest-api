@@ -1,9 +1,6 @@
 package xapi
 
-import (
-	"fmt"
-	"net/url"
-)
+import "net/url"
 
 // Spaces. A Space's live stream is served over a REST 1.1 endpoint keyed by the
 // Space's media key, which is read from the AudioSpaceById GraphQL result.
@@ -20,7 +17,7 @@ func (c *XClient) SpaceStreamStatus(spaceID string) (*LiveStreamStatus, error) {
 	}
 	mediaKey := asString(dig(raw, "data", "audioSpace", "metadata", "media_key"))
 	if mediaKey == "" {
-		return nil, fmt.Errorf("space %q has no media key (not live?)", spaceID)
+		return nil, replyErrorf("space %q has no media key (not live?)", spaceID)
 	}
 	return c.streamStatusByMediaKey(mediaKey)
 }
@@ -100,7 +97,7 @@ func (c *XClient) SpaceInfo(id string) (*Space, error) {
 	}
 	s := parseSpace(asMap(dig(payload, "data", "audioSpace")))
 	if s == nil {
-		return nil, fmt.Errorf("SpaceInfo: %s", responseErr(payload))
+		return nil, replyErrorf("SpaceInfo: %s", responseErr(payload))
 	}
 	return s, nil
 }

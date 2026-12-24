@@ -1,7 +1,5 @@
 package xapi
 
-import "fmt"
-
 // The labels x.com gives the post timelines of an AI story in the
 // AiTrendByRestId reply (page.post_timelines[].label).
 const (
@@ -19,7 +17,7 @@ func (c *XClient) AITrend(id string) (*AITrend, error) {
 	}
 	res := asMap(dig(payload, "data", "ai_trend_by_rest_id", "result"))
 	if res == nil {
-		return nil, fmt.Errorf("AITrend: %s", responseErr(payload))
+		return nil, replyErrorf("AITrend: %s", responseErr(payload))
 	}
 	return parseAITrend(res), nil
 }
@@ -76,7 +74,7 @@ func (c *XClient) AITrendTimelineID(id, label string) (string, error) {
 		tid = t.LatestTimelineID
 	}
 	if tid == "" {
-		return "", fmt.Errorf("AITrend %s: no %s post timeline in the reply", id, label)
+		return "", replyErrorf("AITrend %s: no %s post timeline in the reply", id, label)
 	}
 	return tid, nil
 }
@@ -97,7 +95,7 @@ func (c *XClient) StoryTopic(topic string, limit int) ([]AIStory, error) {
 		return nil, err
 	}
 	if asMap(dig(payload, "data", "story_topic")) == nil {
-		return nil, fmt.Errorf("StoryTopic: %s", responseErr(payload))
+		return nil, replyErrorf("StoryTopic: %s", responseErr(payload))
 	}
 	return parseStories(payload), nil
 }

@@ -83,7 +83,7 @@ func (c *XClient) folderWrite(op, key string, vars map[string]any) (*BookmarkFol
 	f := asMap(dig(payload, "data", key))
 	id := asString(f["id"])
 	if id == "" {
-		return nil, fmt.Errorf("%s: %s", op, responseErr(payload))
+		return nil, replyErrorf("%s: %s", op, responseErr(payload))
 	}
 	return &BookmarkFolder{ID: id, Name: asString(f["name"])}, nil
 }

@@ -55,7 +55,7 @@ func (c *XClient) UploadMedia(media io.Reader, size int64, mediaType string) (st
 func mediaIDFrom(out map[string]any) (string, error) {
 	id := asString(out["media_id_string"])
 	if id == "" {
-		return "", fmt.Errorf("media upload: no media_id_string in response")
+		return "", replyErrorf("media upload: no media_id_string in response")
 	}
 	return id, nil
 }
@@ -178,10 +178,10 @@ func (c *XClient) mediaAwait(mediaID string) error {
 		case "succeeded":
 			return nil
 		case "failed":
-			return fmt.Errorf("MediaStatus: media processing failed")
+			return replyErrorf("MediaStatus: media processing failed")
 		}
 	}
-	return fmt.Errorf("MediaStatus: media processing timed out")
+	return replyErrorf("MediaStatus: media processing timed out")
 }
 
 // doUpload sends an upload request and decodes the JSON response.

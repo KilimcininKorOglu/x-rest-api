@@ -43,7 +43,7 @@ func (c *XClient) CommunityInfo(id string) (*Community, error) {
 	}
 	res := asMap(dig(payload, "data", "communityResults", "result"))
 	if res == nil {
-		return nil, fmt.Errorf("CommunityInfo: %s", responseErr(payload))
+		return nil, replyErrorf("CommunityInfo: %s", responseErr(payload))
 	}
 	return parseCommunity(res), nil
 }

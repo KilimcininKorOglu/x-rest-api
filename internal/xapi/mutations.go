@@ -1,9 +1,6 @@
 package xapi
 
-import (
-	"cmp"
-	"fmt"
-)
+import "cmp"
 
 // Write mutations. These are gated behind ENABLE_WRITES at the server layer and
 // perform real account actions, so they are kept separate from the read surfaces.
@@ -59,7 +56,7 @@ func (c *XClient) PostTweet(t TweetRequest) (*Tweet, error) {
 	res := asMap(dig(payload, "data", "create_tweet", "tweet_results", "result"))
 	tw := parseTweet(res)
 	if tw == nil {
-		return nil, fmt.Errorf("CreateTweet: %s", responseErr(payload))
+		return nil, replyErrorf("CreateTweet: %s", responseErr(payload))
 	}
 	return tw, nil
 }
@@ -156,7 +153,7 @@ func (c *XClient) HideReply(tweetID string) error {
 		return err
 	}
 	if asString(dig(payload, "data", "tweet_moderate_put")) != "Done" {
-		return fmt.Errorf("ModerateTweet: %s", responseErr(payload))
+		return replyErrorf("ModerateTweet: %s", responseErr(payload))
 	}
 	return nil
 }
@@ -170,7 +167,7 @@ func (c *XClient) UnhideReply(tweetID string) error {
 		return err
 	}
 	if asString(dig(payload, "data", "tweet_unmoderate_put")) != "Done" {
-		return fmt.Errorf("UnmoderateTweet: %s", responseErr(payload))
+		return replyErrorf("UnmoderateTweet: %s", responseErr(payload))
 	}
 	return nil
 }
@@ -219,7 +216,7 @@ func (c *XClient) communityMembership(op, key, id string) error {
 		return err
 	}
 	if asMap(dig(payload, "data", key)) == nil {
-		return fmt.Errorf("%s: %s", op, responseErr(payload))
+		return replyErrorf("%s: %s", op, responseErr(payload))
 	}
 	return nil
 }
@@ -232,7 +229,7 @@ func (c *XClient) writeDone(op, key string, vars map[string]any) error {
 		return err
 	}
 	if asString(dig(payload, "data", key)) != "Done" {
-		return fmt.Errorf("%s: %s", op, responseErr(payload))
+		return replyErrorf("%s: %s", op, responseErr(payload))
 	}
 	return nil
 }
@@ -266,7 +263,7 @@ func (c *XClient) CreateDraftTweet(text string) (string, error) {
 	}
 	id := asString(dig(payload, "data", "tweet", "rest_id"))
 	if id == "" {
-		return "", fmt.Errorf("CreateDraftTweet: %s", responseErr(payload))
+		return "", replyErrorf("CreateDraftTweet: %s", responseErr(payload))
 	}
 	return id, nil
 }
@@ -279,7 +276,7 @@ func (c *XClient) DeleteDraftTweet(id string) error {
 		return err
 	}
 	if asString(dig(payload, "data", "drafttweet_delete")) != "Done" {
-		return fmt.Errorf("DeleteDraftTweet: %s", responseErr(payload))
+		return replyErrorf("DeleteDraftTweet: %s", responseErr(payload))
 	}
 	return nil
 }
@@ -356,7 +353,7 @@ func (c *XClient) CreateList(name, description string, isPrivate bool) (string, 
 		id = asString(dig(payload, "data", "list", "id_str"))
 	}
 	if id == "" {
-		return "", fmt.Errorf("CreateList: %s", responseErr(payload))
+		return "", replyErrorf("CreateList: %s", responseErr(payload))
 	}
 	return id, nil
 }
@@ -425,7 +422,7 @@ func (c *XClient) CreateNoteTweet(text, replyToID string) (*Tweet, error) {
 	res := asMap(dig(payload, "data", "notetweet_create", "tweet_results", "result"))
 	tw := parseTweet(res)
 	if tw == nil {
-		return nil, fmt.Errorf("CreateNoteTweet: no tweet in response")
+		return nil, replyErrorf("CreateNoteTweet: %s", responseErr(payload))
 	}
 	return tw, nil
 }

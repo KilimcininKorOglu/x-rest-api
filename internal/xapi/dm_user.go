@@ -43,7 +43,7 @@ func (c *XClient) checkCanDM(userID string) error {
 	can, ok := perm["can_dm"].(bool)
 	switch {
 	case !ok:
-		return fmt.Errorf("DMPermissions: no can_dm answer for user %s", userID)
+		return replyErrorf("DMPermissions: no can_dm answer for user %s", userID)
 	case can:
 		return nil
 	case asInt(perm["error_code"]) == dmNoAccount:

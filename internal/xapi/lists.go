@@ -45,7 +45,7 @@ func (c *XClient) ListInfo(id string) (*List, error) {
 	}
 	l := parseList(asMap(dig(payload, "data", "list")))
 	if l == nil {
-		return nil, fmt.Errorf("ListInfo: %s", responseErr(payload))
+		return nil, replyErrorf("ListInfo: %s", responseErr(payload))
 	}
 	if l.Name == "" {
 		return nil, nil
@@ -69,7 +69,7 @@ func (c *XClient) ListBySlug(owner, slug string) (*List, error) {
 	}
 	l := parseList(raw)
 	if l == nil {
-		return nil, fmt.Errorf("ListBySlug: %s", responseErr(payload))
+		return nil, replyErrorf("ListBySlug: %s", responseErr(payload))
 	}
 	return l, nil
 }
@@ -93,7 +93,7 @@ func (c *XClient) listSubscription(op, key, id string) error {
 		return err
 	}
 	if parseList(asMap(dig(payload, "data", key))) == nil {
-		return fmt.Errorf("%s: %s", op, responseErr(payload))
+		return replyErrorf("%s: %s", op, responseErr(payload))
 	}
 	return nil
 }

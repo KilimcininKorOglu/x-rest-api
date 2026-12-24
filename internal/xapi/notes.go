@@ -20,7 +20,7 @@ func (c *XClient) CommunityNote(id string) (*CommunityNoteEntry, error) {
 	}
 	m := asMap(dig(payload, "data", "birdwatch_note_by_rest_id"))
 	if m == nil {
-		return nil, fmt.Errorf("CommunityNote: %s", responseErr(payload))
+		return nil, replyErrorf("CommunityNote: %s", responseErr(payload))
 	}
 	if asMap(m["data_v1"]) == nil {
 		return nil, nil
@@ -38,7 +38,7 @@ func (c *XClient) NoteContributor(alias string) (*NoteContributor, error) {
 	}
 	m := asMap(dig(payload, "data", "birdwatch_profile_by_alias"))
 	if m == nil {
-		return nil, fmt.Errorf("NoteContributor: %s", responseErr(payload))
+		return nil, replyErrorf("NoteContributor: %s", responseErr(payload))
 	}
 	if !contributorKnown(m) {
 		return nil, nil
@@ -122,7 +122,7 @@ func (c *XClient) NotesTimeline() ([]Tweet, error) {
 	}
 	tl := asMap(dig(payload, "data", "viewer", "birdwatch_home_page", "body", "initialTimeline"))
 	if tl == nil {
-		return nil, fmt.Errorf("NotesTimeline: %s", responseErr(payload))
+		return nil, replyErrorf("NotesTimeline: %s", responseErr(payload))
 	}
 	tweets, _ := parseTimelineTweets(tl)
 	return tweets, nil
@@ -137,7 +137,7 @@ func (c *XClient) NotesPublicData() (*NotesPublicData, error) {
 	}
 	b := asMap(dig(payload, "data", "birdwatch_latest_public_data_file_bundle"))
 	if b == nil {
-		return nil, fmt.Errorf("NotesPublicData: %s", responseErr(payload))
+		return nil, replyErrorf("NotesPublicData: %s", responseErr(payload))
 	}
 	return &NotesPublicData{
 		Notes:             dataFiles(asMap(b["notes"])),
@@ -167,7 +167,7 @@ func (c *XClient) TweetNotes(tweetID string) (*CommunityNotes, error) {
 	}
 	res := asMap(dig(payload, "data", "tweet_result_by_rest_id", "result"))
 	if res == nil {
-		return nil, fmt.Errorf("TweetNotes: %s", responseErr(payload))
+		return nil, replyErrorf("TweetNotes: %s", responseErr(payload))
 	}
 	return &CommunityNotes{
 		TweetID:       tweetID,

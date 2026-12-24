@@ -54,7 +54,7 @@ func parseXChatStatus(payload map[string]any, uid string) (*XChatStatus, error) 
 	}
 	keys, ok := dig(user, "get_public_keys", "public_keys_with_token_map").([]any)
 	if !ok {
-		return nil, fmt.Errorf("GetPublicKeysQuery: reply for user %s has no key list", uid)
+		return nil, replyErrorf("GetPublicKeysQuery: reply for user %s has no key list", uid)
 	}
 	perms := asMap(user["chat_permissions"])
 	s := &XChatStatus{UserID: uid, HasKeys: len(keys) > 0, KeyCount: len(keys)}
@@ -70,7 +70,7 @@ func parseXChatStatus(payload map[string]any, uid string) (*XChatStatus, error) 
 	for _, f := range flags {
 		v, ok := perms[f.key].(bool)
 		if !ok {
-			return nil, fmt.Errorf("GetPublicKeysQuery: chat permissions for user %s have no %s", uid, f.key)
+			return nil, replyErrorf("GetPublicKeysQuery: chat permissions for user %s have no %s", uid, f.key)
 		}
 		*f.dst = v
 	}
@@ -92,9 +92,9 @@ func xchatUser(payload map[string]any, uid string) (map[string]any, error) {
 			return nil, fmt.Errorf("%w: %q", ErrUserNotFound, uid)
 		}
 		if t := asString(user["__typename"]); t != "User" {
-			return nil, fmt.Errorf("GetPublicKeysQuery: user %s is a %q, not a User", uid, t)
+			return nil, replyErrorf("GetPublicKeysQuery: user %s is a %q, not a User", uid, t)
 		}
 		return user, nil
 	}
-	return nil, fmt.Errorf("GetPublicKeysQuery: reply has no entry for user %s", uid)
+	return nil, replyErrorf("GetPublicKeysQuery: reply has no entry for user %s", uid)
 }

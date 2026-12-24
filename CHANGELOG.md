@@ -29,8 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `POST /v1/media` reads the media type from the content of the file and ignores the `Content-Type` of the form part. It accepts JPEG, PNG, GIF, WebP, BMP, MP4 and MOV; any other file is a 400 and is not sent to x.com. Before, a client that named no type uploaded media that a tweet could not attach
 - **Breaking:** the `text` of a tweet is what its author typed, in JSON, CSV and RSS. Before, a short tweet came with `&amp;`, `&lt;` and `&gt;` as x.com sends it, while a long one came without. A client that puts `text` into HTML must escape it. The raw reply form is unchanged
 - **Breaking:** in CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet opens it as text. Before, a tweet or a profile name could run as a formula in the reader's spreadsheet. A script that needs the text unchanged reads JSON
+- **Breaking:** a failure of the server itself, such as a failed database statement, is a 500. Before, creating, listing or deleting a feed answered it with a 502, as if x.com had failed
 
 ### Security
+- An error reply no longer carries the text of a database, connection or parser error, which could name tables, file paths or the address of a proxy. The request log keeps the full text, and x.com's own error messages still reach the caller
 - The server builds with Go 1.27.5 or later, and the Docker image uses it. Go 1.27.4 has known flaws in its HTTP, multipart and JSON code that let a request use too much memory or CPU
 - The request log keeps only requests that have a valid API key. Before, every refused request added a row, so anyone who reached the port could fill the disk. Refused requests still show in the access log on the standard output and in `/metrics`
 - The first-run setup asks for a one-time setup code that the server writes to its log. Before, whoever reached a new server first could create the admin. A server that already has an admin is not affected

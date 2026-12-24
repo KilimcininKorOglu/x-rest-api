@@ -3,7 +3,6 @@ package xapi
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 )
@@ -82,7 +81,7 @@ func (c *XClient) createGrokConversation() (string, error) {
 	}
 	cid := asString(dig(payload, "data", "create_grok_conversation", "conversation_id"))
 	if cid == "" {
-		return "", fmt.Errorf("CreateGrokConversation: no conversation_id in response")
+		return "", replyErrorf("CreateGrokConversation: %s", responseErr(payload))
 	}
 	return cid, nil
 }
@@ -140,7 +139,7 @@ func parseGrokResponse(body []byte, conversationID string, history []GrokMessage
 		}
 	}
 	if sb.Len() == 0 {
-		return nil, errors.New("GrokAddResponse: no answer in reply")
+		return nil, replyErrorf("GrokAddResponse: no answer in reply")
 	}
 	resp.Message = sb.String()
 	resp.Messages = append(history, GrokMessage{Role: "assistant", Content: sb.String()})
@@ -162,7 +161,7 @@ func grokChunks(body []byte) ([]map[string]any, error) {
 			return nil, fmt.Errorf("GrokAddResponse: decode line %.80q: %w", line, err)
 		}
 		if m["error"] != nil || m["errors"] != nil {
-			return nil, fmt.Errorf("GrokAddResponse: x.com reported an error: %.300s", line)
+			return nil, replyErrorf("GrokAddResponse: x.com reported an error: %.300s", line)
 		}
 		chunks = append(chunks, m)
 	}

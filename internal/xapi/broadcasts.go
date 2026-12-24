@@ -1,7 +1,5 @@
 package xapi
 
-import "fmt"
-
 // Broadcasts are x.com's live video surface (BroadcastQuery), separate from audio
 // Spaces. A Broadcast's stream is served over the same REST 1.1 endpoint Spaces
 // use, keyed by the media key read from the Broadcast result.
@@ -14,7 +12,7 @@ func (c *XClient) GetBroadcast(id string) (*Broadcast, error) {
 	}
 	b := parseBroadcast(asMap(dig(payload, "data", "broadcast")))
 	if b == nil {
-		return nil, fmt.Errorf("GetBroadcast: %s", responseErr(payload))
+		return nil, replyErrorf("GetBroadcast: %s", responseErr(payload))
 	}
 	return b, nil
 }
@@ -27,7 +25,7 @@ func (c *XClient) BroadcastStreamStatus(id string) (*LiveStreamStatus, error) {
 		return nil, err
 	}
 	if b.MediaKey == "" {
-		return nil, fmt.Errorf("broadcast %q has no media key (not live?)", id)
+		return nil, replyErrorf("broadcast %q has no media key (not live?)", id)
 	}
 	return c.streamStatusByMediaKey(b.MediaKey)
 }

@@ -112,7 +112,7 @@ func (c *XClient) createPollCard(p PollRequest) (string, error) {
 	}
 	uri := asString(payload["card_uri"])
 	if !strings.HasPrefix(uri, "card://") {
-		return "", fmt.Errorf("CardCreate: reply has no card uri: %s", responseErr(payload))
+		return "", replyErrorf("CardCreate: reply has no card uri: %s", responseErr(payload))
 	}
 	return uri, nil
 }
@@ -161,7 +161,7 @@ func pollVoteForm(tweetID string, p *Poll, choice int) (url.Values, error) {
 	case choice < 1 || choice > len(p.Options):
 		return nil, fmt.Errorf("%w: choice must be between 1 and %d, got %d", ErrBadInput, len(p.Options), choice)
 	case !strings.HasPrefix(p.CardURI, "card://") || p.CardName == "":
-		return nil, fmt.Errorf("PollVote %s: poll card has no card uri or name", tweetID)
+		return nil, replyErrorf("PollVote %s: poll card has no card uri or name", tweetID)
 	}
 	return url.Values{
 		"twitter:string:card_uri":           {p.CardURI},
@@ -177,11 +177,11 @@ func pollVoteForm(tweetID string, p *Poll, choice int) (url.Values, error) {
 func parsePollVote(payload map[string]any, choice int) (*Poll, error) {
 	card := asMap(payload["card"])
 	if card == nil {
-		return nil, fmt.Errorf("PollVote: reply has no card: %s", responseErr(payload))
+		return nil, replyErrorf("PollVote: reply has no card: %s", responseErr(payload))
 	}
 	p := parsePollCard(card)
 	if p.SelectedChoice != choice {
-		return nil, fmt.Errorf("PollVote: x.com recorded choice %d, want %d", p.SelectedChoice, choice)
+		return nil, replyErrorf("PollVote: x.com recorded choice %d, want %d", p.SelectedChoice, choice)
 	}
 	return p, nil
 }

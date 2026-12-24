@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"mime/multipart"
 	"net/http"
@@ -841,13 +842,17 @@ type scheduleTweetBody struct {
 
 // openUpload opens the "file" field of an upload form. It stops reading a form
 // that cannot hold a file within the limit, because net/http writes what it
-// reads to the server's disk. The caller closes the file.
+// reads to the server's disk; a file it cannot write there is an fs.PathError.
+// The caller closes the file.
 func (s *Server) openUpload(w http.ResponseWriter, r *http.Request) (multipart.File, *multipart.FileHeader, error) {
 	tooLarge := fmt.Errorf("the file is larger than %d MiB", s.mediaLimit>>20)
 	r.Body = http.MaxBytesReader(w, r.Body, s.mediaLimit+maxFormOverhead)
 	file, hdr, err := r.FormFile("file")
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return nil, nil, tooLarge
+	}
+	if _, ok := errors.AsType[*fs.PathError](err); ok {
+		return nil, nil, err
 	}
 	if err != nil {
 		return nil, nil, errors.New("missing multipart file field 'file'")
@@ -887,11 +892,15 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := http.NewResponseController(w).SetReadDeadline(time.Now().Add(mediaReadTimeout)); err != nil {
-		writeError(w, http.StatusInternalServerError, "cannot extend the upload time: "+err.Error())
+		failLocal(w, r, fmt.Errorf("extend the upload time: %w", err))
 		return
 	}
 	defer removeForm(r)
 	file, hdr, err := s.openUpload(w, r)
+	if _, ok := errors.AsType[*fs.PathError](err); ok {
+		failLocal(w, r, fmt.Errorf("keep an upload on disk: %w", err))
+		return
+	}
 	if refuse(w, err) {
 		return
 	}
@@ -902,8 +911,12 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mediaType, err := xapi.DetectMediaType(file, hdr.Size)
-	if err != nil {
+	if errors.Is(err, xapi.ErrBadInput) {
 		fail(w, r, err)
+		return
+	}
+	if err != nil {
+		failLocal(w, r, err)
 		return
 	}
 	cli := s.clientFor(acct)
@@ -938,7 +951,7 @@ func (s *Server) answerUpload(w http.ResponseWriter, r *http.Request, acct store
 		err := cli.SetAltText(id, alt)
 		s.observe(acct.ID, cli)
 		if err != nil {
-			s.failWrite(w, r, acct.ID, "MediaMetadata", fmt.Errorf("media %s uploaded without alt text: %w", id, err))
+			s.failWrite(w, r, acct.ID, "MediaMetadata", &notedError{note: "media " + id + " uploaded without alt text", err: err})
 			return
 		}
 		out["alt_text"] = alt

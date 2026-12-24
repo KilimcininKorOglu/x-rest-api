@@ -157,7 +157,7 @@ func (c *XClient) DeleteCommunityNoteRating(noteID string) error {
 	const op = "BirdwatchDeleteRating"
 	res, err := c.noteResult(op, "birdwatchnote_rating_delete", map[string]any{"note_id": noteID})
 	if err == nil && res != "Done" {
-		err = fmt.Errorf("%s: result %v, want Done", op, res)
+		err = replyErrorf("%s: result %v, want Done", op, res)
 	}
 	return err
 }
@@ -170,7 +170,7 @@ func (c *XClient) noteObject(op, field string, vars map[string]any) (map[string]
 	}
 	m := asMap(res)
 	if m == nil {
-		return nil, fmt.Errorf("%s: result %v, want an object", op, res)
+		return nil, replyErrorf("%s: result %v, want an object", op, res)
 	}
 	return m, nil
 }
@@ -187,7 +187,7 @@ func (c *XClient) noteResult(op, field string, vars map[string]any) (any, error)
 	}
 	res := dig(payload, "data", field)
 	if res == nil {
-		return nil, fmt.Errorf("%s: no %s in the reply", op, field)
+		return nil, replyErrorf("%s: no %s in the reply", op, field)
 	}
 	if m := asMap(res); asString(m["type"]) == "BirdwatchError" {
 		return nil, noteRefusal(op, m)

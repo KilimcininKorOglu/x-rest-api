@@ -130,7 +130,7 @@ func (s *Session) TweetOEmbed(id string, o OEmbedOptions) (*OEmbed, error) {
 		return nil, fmt.Errorf("oembed: decode reply for tweet %s: %w", id, err)
 	}
 	if e.HTML == "" {
-		return nil, fmt.Errorf("oembed: x.com sent no html for tweet %s", id)
+		return nil, replyErrorf("oembed: x.com sent no html for tweet %s", id)
 	}
 	return &e, nil
 }

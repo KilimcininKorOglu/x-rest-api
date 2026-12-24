@@ -9,7 +9,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -177,12 +176,12 @@ func (s *Server) createFeed(w http.ResponseWriter, r *http.Request) {
 	}
 	token, err := newFeedToken()
 	if err != nil {
-		fail(w, r, fmt.Errorf("feed token: %w", err))
+		failLocal(w, r, fmt.Errorf("feed token: %w", err))
 		return
 	}
 	id, err := s.store.CreateFeed(key.ID, feedHash(token), b.Kind, target, count)
 	if err != nil {
-		fail(w, r, fmt.Errorf("store feed: %w", err))
+		failLocal(w, r, fmt.Errorf("store feed: %w", err))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"data": feedCreated{ID: id, URL: feedURL(r, token)}})
@@ -196,7 +195,7 @@ func (s *Server) listFeeds(w http.ResponseWriter, r *http.Request) {
 	}
 	feeds, err := s.store.FeedsForKey(key.ID)
 	if err != nil {
-		fail(w, r, fmt.Errorf("list feeds: %w", err))
+		failLocal(w, r, fmt.Errorf("list feeds: %w", err))
 		return
 	}
 	out := make([]feedInfo, 0, len(feeds))
@@ -223,7 +222,7 @@ func (s *Server) deleteFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		fail(w, r, fmt.Errorf("delete feed: %w", err))
+		failLocal(w, r, fmt.Errorf("delete feed: %w", err))
 		return
 	}
 	s.feedCache.drop(id)
@@ -243,8 +242,7 @@ func (s *Server) serveFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		log.Printf("feeds: look up a token: %v", err)
-		writeError(w, http.StatusInternalServerError, "feed lookup failed")
+		failLocal(w, r, fmt.Errorf("look up a feed token: %w", err))
 		return
 	}
 	// The path goes in with the key: a request that has a key gets a log row, and

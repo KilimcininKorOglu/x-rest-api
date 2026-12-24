@@ -41,7 +41,7 @@ func (c *XClient) TopicInfo(id string) (*Topic, error) {
 	}
 	m := asMap(dig(payload, "data", "topic"))
 	if m == nil {
-		return nil, fmt.Errorf("TopicInfo: %s", responseErr(payload))
+		return nil, replyErrorf("TopicInfo: %s", responseErr(payload))
 	}
 	return parseTopic(m), nil
 }

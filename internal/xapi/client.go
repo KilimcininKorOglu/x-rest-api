@@ -646,7 +646,7 @@ func (c *XClient) Me() (*XUser, error) {
 	}
 	u := parseUserResult(asMap(dig(payload, "data", "viewer", "user_results", "result")))
 	if u == nil {
-		return nil, fmt.Errorf("Me: %s", responseErr(payload))
+		return nil, replyErrorf("Me: %s", responseErr(payload))
 	}
 	return u, nil
 }

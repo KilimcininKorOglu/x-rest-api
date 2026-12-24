@@ -222,39 +222,93 @@ const statusCallerGone = 499
 // stops. Unlike a caller that closed the connection, their callers still wait.
 var ErrStopping = errors.New("the server is stopping; repeat the request")
 
-// fail maps a client/upstream error to an HTTP status, writes it, and records the
-// upstream status and message on the request for logging. Upstream non-2xx statuses
-// are mirrored (so callers see rate limits); a missing transaction id is a 400;
-// a caller that closed the connection is statusCallerGone; a read the stopping
-// server ended is a 503; anything else is a 502.
+// The texts of a failure whose details stay in the server's logs: they name
+// tables, parsers and proxy addresses, which say nothing to the caller.
+const (
+	localFailureText    = "the server could not complete the request; its log has the reason"
+	upstreamFailureText = "the request to x.com failed: x.com could not be reached, or its reply could not be read; the request log has the reason"
+)
+
+// notedError is an error with a note its caller needs even when the text of the
+// error itself stays in the logs.
+type notedError struct {
+	note string
+	err  error
+}
+
+func (e *notedError) Error() string { return e.note + ": " + e.err.Error() }
+
+func (e *notedError) Unwrap() error { return e.err }
+
+// sentinelStatuses maps the errors whose text is written for the caller to
+// their status.
+var sentinelStatuses = []struct {
+	err    error
+	status int
+}{
+	{xapi.ErrBadInput, http.StatusBadRequest},
+	{xapi.ErrUserNotFound, http.StatusNotFound},
+	{xapi.ErrNotFound, http.StatusNotFound},
+	{xapi.ErrNoteRefused, http.StatusForbidden},
+	{xapi.ErrDMRefused, http.StatusForbidden},
+	{xapi.ErrConflict, http.StatusConflict},
+	{ErrStopping, http.StatusServiceUnavailable},
+}
+
+// fail answers a request that failed on the caller's input or at x.com, and
+// records the upstream status and the full error on the request for logging. An
+// error of the server itself goes to failLocal.
 func fail(w http.ResponseWriter, r *http.Request, err error) {
-	up, isUp := errors.AsType[*xapi.UpstreamError](err)
-	_, isTx := errors.AsType[*xapi.TxRequiredError](err)
+	up := asUpstream(err)
 	if ri := getReqInfo(r); ri != nil {
 		ri.errMsg = err.Error()
-		if isUp {
+		if up != nil {
 			ri.upstreamStatus = &up.Status
 		}
 	}
-	switch {
-	case isTx, errors.Is(err, xapi.ErrBadInput):
-		writeError(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, xapi.ErrUserNotFound), errors.Is(err, xapi.ErrNotFound):
-		writeError(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, xapi.ErrNoteRefused), errors.Is(err, xapi.ErrDMRefused):
-		writeError(w, http.StatusForbidden, err.Error())
-	case errors.Is(err, xapi.ErrConflict):
-		writeError(w, http.StatusConflict, err.Error())
-	case isUp:
+	if up != nil {
 		setRetryAfter(w, up.RetryAfter)
-		writeError(w, upstreamStatus(up), err.Error())
-	case errors.Is(err, context.Canceled):
-		writeError(w, statusCallerGone, "the caller closed the connection")
-	case errors.Is(err, ErrStopping):
-		writeError(w, http.StatusServiceUnavailable, err.Error())
-	default:
-		writeError(w, http.StatusBadGateway, err.Error())
 	}
+	status, text := failure(err)
+	writeError(w, status, text)
+}
+
+// failure is the status and the text a caller gets for err. Upstream non-2xx
+// statuses are mirrored (so callers see rate limits); a missing transaction id
+// is a 400; a caller that closed the connection is statusCallerGone; a read the
+// stopping server ended is a 503; anything else is a 502, with the text of err
+// only when that is x.com's own report.
+func failure(err error) (int, string) {
+	for _, s := range sentinelStatuses {
+		if errors.Is(err, s.err) {
+			return s.status, err.Error()
+		}
+	}
+	if up := asUpstream(err); up != nil {
+		return upstreamStatus(up), err.Error()
+	}
+	if _, ok := errors.AsType[*xapi.TxRequiredError](err); ok {
+		return http.StatusBadRequest, err.Error()
+	}
+	if _, ok := errors.AsType[*xapi.ReplyError](err); ok {
+		return http.StatusBadGateway, err.Error()
+	}
+	if errors.Is(err, context.Canceled) {
+		return statusCallerGone, "the caller closed the connection"
+	}
+	if noted, ok := errors.AsType[*notedError](err); ok {
+		return http.StatusBadGateway, noted.note + ": " + upstreamFailureText
+	}
+	return http.StatusBadGateway, upstreamFailureText
+}
+
+// failLocal answers a request the server itself could not carry out, such as a
+// failed database statement: a 500 without the reason, which goes to the server
+// log and the request log.
+func failLocal(w http.ResponseWriter, r *http.Request, err error) {
+	recordErr(r, err)
+	log.Printf("server: %v", err)
+	writeError(w, http.StatusInternalServerError, localFailureText)
 }
 
 // setRetryAfter sets Retry-After to wait in whole seconds, rounded up, when the

@@ -114,7 +114,7 @@ func (c *XClient) ScheduleCall(n NewCall) (ScheduledCall, error) {
 	ev := asMap(dig(payload, "data", "calendar_schedule_event", "event"))
 	id := asString(ev["rest_id"])
 	if id == "" {
-		return ScheduledCall{}, fmt.Errorf("scheduledCallsApiSchedule: no event id in the reply: %s", responseErr(payload))
+		return ScheduledCall{}, replyErrorf("scheduledCallsApiSchedule: no event id in the reply: %s", responseErr(payload))
 	}
 	occ := asSlice(ev["occurrences"])
 	url := ""
@@ -248,7 +248,7 @@ func (c *XClient) RefreshCalendars() error {
 		return err
 	}
 	if _, ok := dig(payload, "data", "calendar_refresh_external").([]any); !ok {
-		return fmt.Errorf("scheduledCallsApiRefreshExternal: no occurrence list in the reply: %s", responseErr(payload))
+		return replyErrorf("scheduledCallsApiRefreshExternal: no occurrence list in the reply: %s", responseErr(payload))
 	}
 	return nil
 }
@@ -284,7 +284,7 @@ func (c *XClient) mutateEvent(op, root string, vars map[string]any) error {
 		return err
 	}
 	if asString(dig(payload, "data", root, "event", "rest_id")) == "" {
-		return fmt.Errorf("%s: no event in the reply: %s", op, responseErr(payload))
+		return replyErrorf("%s: no event in the reply: %s", op, responseErr(payload))
 	}
 	return nil
 }
@@ -297,7 +297,7 @@ func (c *XClient) mutateSuccess(op, root string, vars map[string]any) error {
 		return err
 	}
 	if ok, isBool := dig(payload, "data", root, "success").(bool); !isBool || !ok {
-		return fmt.Errorf("%s: x.com did not take the change: %s", op, responseErr(payload))
+		return replyErrorf("%s: x.com did not take the change: %s", op, responseErr(payload))
 	}
 	return nil
 }

@@ -108,12 +108,16 @@ func TestDeadProxyRotatesToNextAccount(t *testing.T) {
 }
 
 // TestDeadProxyPinnedReadFails checks a read pinned to the account with the
-// dead proxy answers 502 and does not move to another account.
+// dead proxy answers 502, does not move to another account and does not tell
+// the caller the address of the proxy.
 func TestDeadProxyPinnedReadFails(t *testing.T) {
 	s, st, fake := deadProxyServer(t)
 
 	rec := readTopic(s, "alice")
 
+	if strings.Contains(rec.Body.String(), "127.0.0.1") {
+		t.Errorf("body %s names the proxy", rec.Body.String())
+	}
 	if rec.Code != http.StatusBadGateway || len(fake.served) != 0 {
 		t.Errorf("status %d, replies %d; want 502 and no other account used", rec.Code, len(fake.served))
 	}
