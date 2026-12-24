@@ -504,7 +504,8 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 
 	// A saved feed's address takes no API key; the token in it is the secret.
 	// The request log records the feed id, never the token.
-	get("/feeds/{token}", httpcache.Compress(s.requestLog(http.HandlerFunc(s.serveFeed))))
+	// Only a successful read replaces the no-store (feedResult.write).
+	get("/feeds/{token}", httpcache.Compress(noStore(s.requestLog(http.HandlerFunc(s.serveFeed)))))
 
 	r.Route("/v1", func(v chi.Router) {
 		v.Use(httpcache.Compress)
