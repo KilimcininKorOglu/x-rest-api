@@ -2,6 +2,8 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -12,9 +14,10 @@ type QueryIDOverride struct {
 	UpdatedAt time.Time
 }
 
-// UpsertQueryIDs stores queryId overrides for the given operations, all or none:
-// a part of them would mix the ids of two x.com releases.
-func (s *Store) UpsertQueryIDs(ids map[string]string) error {
+// SaveManifest stores the queryIds and the feature-flag names a refresh found,
+// per operation, all or none: a part of them would mix two x.com releases. An
+// operation the refresh did not find keeps what is stored.
+func (s *Store) SaveManifest(ids map[string]string, flags map[string][]string) error {
 	return s.inTx(func(tx *sql.Tx) error {
 		for op, qid := range ids {
 			_, err := tx.Exec(
@@ -25,8 +28,43 @@ func (s *Store) UpsertQueryIDs(ids map[string]string) error {
 				return err
 			}
 		}
+		for op, names := range flags {
+			list, err := json.Marshal(names)
+			if err != nil {
+				return err
+			}
+			_, err = tx.Exec(
+				`INSERT INTO feature_flags(operation, flags) VALUES(?, ?)
+				 ON CONFLICT(operation) DO UPDATE SET flags = excluded.flags`,
+				op, string(list))
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	})
+}
+
+// AllFeatureFlags returns the stored feature-flag names per operation.
+func (s *Store) AllFeatureFlags() (_ map[string][]string, err error) {
+	rows, err := s.db.Query(`SELECT operation, flags FROM feature_flags`)
+	if err != nil {
+		return nil, err
+	}
+	defer closeJoin(rows, &err)
+	out := map[string][]string{}
+	for rows.Next() {
+		var op, list string
+		if err := rows.Scan(&op, &list); err != nil {
+			return nil, err
+		}
+		var names []string
+		if err := json.Unmarshal([]byte(list), &names); err != nil {
+			return nil, fmt.Errorf("feature flags of %s: %w", op, err)
+		}
+		out[op] = names
+	}
+	return out, rows.Err()
 }
 
 // AllQueryIDs returns every stored queryId override as operation -> queryId.

@@ -51,7 +51,7 @@ func run() (err error) {
 		return err
 	}
 	sess.SetHomeAccount(homeAccount(st))
-	if err := applyStoredQueryIDs(st, sess); err != nil {
+	if err := applyStoredManifest(st, sess); err != nil {
 		return err
 	}
 
@@ -89,8 +89,8 @@ type manifestSession interface {
 	SetFeatureSwitches(map[string][]string)
 }
 
-// refreshQueryIDs returns a closure that pulls live queryIds from the x.com
-// bundle, persists them, and applies them to the running session. A mutex
+// refreshQueryIDs returns a closure that pulls live queryIds and feature flags
+// from the x.com bundle, persists them, and applies them to the running session. A mutex
 // serialises the manual, hourly and request-triggered refreshes, which share
 // the session's chunk cache. Every refresh ends with ctx.
 func refreshQueryIDs(ctx context.Context, st *store.Store, sess manifestSession) func() (int, error) {
@@ -102,17 +102,12 @@ func refreshQueryIDs(ctx context.Context, st *store.Store, sess manifestSession)
 		if err != nil {
 			return 0, err
 		}
-		if err := st.UpsertQueryIDs(ids); err != nil {
+		if err := st.SaveManifest(ids, feats); err != nil {
 			return 0, fmt.Errorf("%w: save query ids: %w", store.ErrStorage, err)
 		}
-		merged, err := st.AllQueryIDs()
-		if err != nil {
-			return 0, fmt.Errorf("%w: read query ids: %w", store.ErrStorage, err)
+		if err := applyStoredManifest(st, sess); err != nil {
+			return 0, fmt.Errorf("%w: %w", store.ErrStorage, err)
 		}
-		sess.SetQueryIDs(merged)
-		// Feature-flag names are applied in-memory only; ops.json holds the base
-		// values, and the next refresh repopulates the discovered flags.
-		sess.SetFeatureSwitches(feats)
 		return len(ids), nil
 	}
 }
@@ -133,17 +128,21 @@ func newSession(st *store.Store) (*xapi.Session, error) {
 	return xapi.NewSession(vals[0], vals[1], vals[2], vals[3])
 }
 
-// applyStoredQueryIDs loads the persisted queryId overrides into the session,
-// so a restart keeps the last refresh. A read failure is returned rather than
-// starting on the embedded queryIds without notice.
-func applyStoredQueryIDs(st *store.Store, sess *xapi.Session) error {
+// applyStoredManifest loads the persisted queryIds and feature flags into the
+// session, at startup and after a refresh, so a restart keeps the last refresh.
+// A read failure is returned rather than starting on the embedded queryIds
+// without notice.
+func applyStoredManifest(st *store.Store, sess manifestSession) error {
 	ids, err := st.AllQueryIDs()
 	if err != nil {
 		return fmt.Errorf("load query ids: %w", err)
 	}
-	if len(ids) > 0 {
-		sess.SetQueryIDs(ids)
+	flags, err := st.AllFeatureFlags()
+	if err != nil {
+		return fmt.Errorf("load feature flags: %w", err)
 	}
+	sess.SetQueryIDs(ids)
+	sess.SetFeatureSwitches(flags)
 	return nil
 }
 

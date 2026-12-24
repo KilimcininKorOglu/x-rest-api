@@ -490,8 +490,8 @@ Use this project only with your own accounts or with accounts you are authorized
 cmd/x-rest-api/main.go   entrypoint: port, DB, session, server, graceful shutdown
 internal/config          PORT / DB_PATH only
 internal/store           SQLite: settings, admins, sessions, accounts, keys,
-                         logs, query_ids, account_locks (per-op rotation locks),
-                         feeds (saved RSS feeds, token hash only)
+                         logs, query_ids, feature_flags, account_locks (per-op
+                         rotation locks), feeds (saved RSS feeds, token hash only)
 internal/xapi            shared transport (Session) + per-account client, parsers,
                          ops.json, x-client-transaction-id generator,
                          credential-free read tiers (syndication, guest, FxTwitter)

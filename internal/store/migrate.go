@@ -77,6 +77,11 @@ CREATE TABLE IF NOT EXISTS query_ids (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS feature_flags (
+  operation TEXT PRIMARY KEY,
+  flags     TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS account_locks (
   account_id   INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   op           TEXT NOT NULL,

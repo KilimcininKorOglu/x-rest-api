@@ -41,8 +41,8 @@ func seededStore(t *testing.T) *store.Store {
 	}); err != nil {
 		t.Fatalf("InsertLog: %v", err)
 	}
-	if err := st.UpsertQueryIDs(map[string]string{"UserByScreenName": "q-0001"}); err != nil {
-		t.Fatalf("UpsertQueryIDs: %v", err)
+	if err := st.SaveManifest(map[string]string{"UserByScreenName": "q-0001"}, nil); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
 	}
 	return st
 }

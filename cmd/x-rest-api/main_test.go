@@ -71,14 +71,14 @@ func TestHomeAccountHidesTheDatabaseText(t *testing.T) {
 	}
 }
 
-// TestApplyStoredQueryIDsFailsOnUnreadableStore checks a queryId read failure
+// TestApplyStoredManifestFailsOnUnreadableStore checks a queryId read failure
 // stops startup instead of running on the embedded queryIds without notice.
-func TestApplyStoredQueryIDsFailsOnUnreadableStore(t *testing.T) {
+func TestApplyStoredManifestFailsOnUnreadableStore(t *testing.T) {
 	sess, err := xapi.NewSession("", "", "", "")
 	if err != nil {
 		t.Fatalf("NewSession: %v", err)
 	}
-	if err := applyStoredQueryIDs(closedStore(t), sess); err == nil {
-		t.Fatal("applyStoredQueryIDs on a closed store returned no error")
+	if err := applyStoredManifest(closedStore(t), sess); err == nil {
+		t.Fatal("applyStoredManifest on a closed store returned no error")
 	}
 }

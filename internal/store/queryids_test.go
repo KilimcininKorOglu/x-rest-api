@@ -13,7 +13,7 @@ func TestQueryIDsAreSavedTogether(t *testing.T) {
 		BEGIN SELECT RAISE(ABORT, 'disk full'); END`); err != nil {
 		t.Fatalf("create trigger: %v", err)
 	}
-	if err := s.UpsertQueryIDs(map[string]string{"SearchTimeline": "new1", "UserTweets": "new2"}); err == nil {
+	if err := s.SaveManifest(map[string]string{"SearchTimeline": "new1", "UserTweets": "new2"}, nil); err == nil {
 		t.Error("the save reported no error")
 	}
 	got, err := s.AllQueryIDs()
@@ -22,5 +22,20 @@ func TestQueryIDsAreSavedTogether(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("stored queryIds after the failed save = %v, want none", got)
+	}
+}
+
+// TestFlagsAreSavedWithTheirQueryIDs checks a save whose feature flags fail
+// keeps none of the queryIds either: they belong to one x.com release.
+func TestFlagsAreSavedWithTheirQueryIDs(t *testing.T) {
+	s := openTemp(t)
+	execAll(t, s, `CREATE TRIGGER fail_flags BEFORE INSERT ON feature_flags
+		BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+	if err := s.SaveManifest(map[string]string{"SearchTimeline": "new1"}, map[string][]string{"SearchTimeline": {"flag_a"}}); err == nil {
+		t.Error("the save reported no error")
+	}
+	ids, err := s.AllQueryIDs()
+	if err != nil || len(ids) != 0 {
+		t.Errorf("stored queryIds after the failed save = %v, %v; want none", ids, err)
 	}
 }

@@ -50,8 +50,8 @@ func wantStoredIDs(t *testing.T, st *store.Store, want map[string]string) {
 // running session the same ids a restart would load.
 func TestRefreshSavesAndAppliesTheManifest(t *testing.T) {
 	st := openDB(t, filepath.Join(t.TempDir(), "t.db"))
-	if err := st.UpsertQueryIDs(map[string]string{"SearchTimeline": "old1", "UserTweets": "old2"}); err != nil {
-		t.Fatalf("UpsertQueryIDs: %v", err)
+	if err := st.SaveManifest(map[string]string{"SearchTimeline": "old1", "UserTweets": "old2"}, nil); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
 	}
 	f := &manifestFake{
 		ids:   map[string]string{"SearchTimeline": "new1"},
@@ -78,8 +78,8 @@ func TestRefreshSavesAndAppliesTheManifest(t *testing.T) {
 func TestFailedFetchChangesNothing(t *testing.T) {
 	st := openDB(t, filepath.Join(t.TempDir(), "t.db"))
 	stored := map[string]string{"SearchTimeline": "old1"}
-	if err := st.UpsertQueryIDs(stored); err != nil {
-		t.Fatalf("UpsertQueryIDs: %v", err)
+	if err := st.SaveManifest(stored, nil); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
 	}
 	fetchErr := errors.New("x.com timed out")
 	f := &manifestFake{ids: map[string]string{"SearchTimeline": "partial"}, err: fetchErr}
@@ -98,8 +98,8 @@ func TestFailedFetchChangesNothing(t *testing.T) {
 func TestStopEndsARefresh(t *testing.T) {
 	st := openDB(t, filepath.Join(t.TempDir(), "t.db"))
 	stored := map[string]string{"SearchTimeline": "old1"}
-	if err := st.UpsertQueryIDs(stored); err != nil {
-		t.Fatalf("UpsertQueryIDs: %v", err)
+	if err := st.SaveManifest(stored, nil); err != nil {
+		t.Fatalf("SaveManifest: %v", err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	f := &manifestFake{ids: map[string]string{"SearchTimeline": "new1"}}
@@ -123,9 +123,43 @@ func TestRefreshReportsABrokenStore(t *testing.T) {
 		if n, err := refreshQueryIDs(t.Context(), closedStore(t), f)(); n != 0 || !errors.Is(err, store.ErrStorage) {
 			t.Errorf("%s: refresh = %d, %v; want 0 and a database failure", name, n, err)
 		}
-		if f.applied != nil {
-			t.Errorf("%s: the session got %v", name, f.applied)
+		if f.applied != nil || f.flags != nil {
+			t.Errorf("%s: the session got ids %v and flags %v", name, f.applied, f.flags)
 		}
+	}
+}
+
+// TestRestartKeepsTheFeatureFlags checks a restart loads the flags the running
+// session holds after two refreshes: the second one drops a flag of one
+// operation and does not find the other operation, whose stored queryId stays
+// in use and keeps its flags.
+func TestRestartKeepsTheFeatureFlags(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.db")
+	st, err := store.Open(path)
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	running := &manifestFake{}
+	for _, feats := range []map[string][]string{
+		{"SearchTimeline": {"flag_a", "flag_b"}, "CallQuery": {"flag_c"}},
+		{"SearchTimeline": {"flag_a"}},
+	} {
+		running.feats = feats
+		if _, err := refreshQueryIDs(t.Context(), st, running)(); err != nil {
+			t.Fatalf("refresh: %v", err)
+		}
+	}
+	if err := st.Close(); err != nil {
+		t.Fatalf("store.Close: %v", err)
+	}
+
+	restarted := &manifestFake{}
+	if err := applyStoredManifest(openDB(t, path), restarted); err != nil {
+		t.Fatalf("applyStoredManifest: %v", err)
+	}
+	want := map[string][]string{"SearchTimeline": {"flag_a"}, "CallQuery": {"flag_c"}}
+	if !reflect.DeepEqual(running.flags, want) || !reflect.DeepEqual(restarted.flags, want) {
+		t.Errorf("flags: running %v, restarted %v; want %v in both", running.flags, restarted.flags, want)
 	}
 }
 
