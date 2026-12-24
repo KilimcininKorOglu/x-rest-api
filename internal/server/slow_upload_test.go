@@ -56,7 +56,7 @@ func TestSlowUploadOutlastsReadLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
-	if _, err := fw.Write([]byte("PNG bytes")); err != nil {
+	if _, err := fw.Write([]byte(pngFile)); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	if err := mw.Close(); err != nil {

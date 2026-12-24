@@ -45,7 +45,9 @@ func uploadForm(t *testing.T, field string, size int, limit int64) (*httptest.Re
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
-	if _, err := fw.Write(make([]byte, size)); err != nil {
+	content := make([]byte, size)
+	copy(content, mp4File)
+	if _, err := fw.Write(content); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	if err := mw.Close(); err != nil {

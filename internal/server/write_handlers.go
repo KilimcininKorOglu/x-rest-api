@@ -901,9 +901,10 @@ func (s *Server) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	mediaType := hdr.Header.Get("Content-Type")
-	if mediaType == "" {
-		mediaType = "application/octet-stream"
+	mediaType, err := xapi.DetectMediaType(file, hdr.Size)
+	if err != nil {
+		fail(w, r, err)
+		return
 	}
 	cli := s.clientFor(acct)
 	id, err := cli.UploadMedia(file, hdr.Size, mediaType)

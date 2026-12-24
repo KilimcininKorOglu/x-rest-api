@@ -11300,7 +11300,7 @@
                     "type": "string"
                   },
                   "file": {
-                    "description": "The media file, at most 512 MiB. The Content-Type of its part is the media type x.com gets.",
+                    "description": "The media file, at most 512 MiB: JPEG, PNG, GIF, WebP, BMP, MP4 or MOV. The server reads the type from the content and ignores the Content-Type of the part.",
                     "format": "binary",
                     "type": "string"
                   }
@@ -11355,7 +11355,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Upload media (multipart field 'file', at most 512 MiB); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text",
+        "summary": "Upload media (multipart field 'file', at most 512 MiB); returns media_id. The file must be JPEG, PNG, GIF, WebP, BMP, MP4 or MOV by its content, else 400. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text",
         "tags": [
           "Media"
         ]

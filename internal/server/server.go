@@ -183,7 +183,7 @@ func (r apiRoute) form(fields []openapi.FormField) apiRoute { r.Form = fields; r
 
 // mediaForm is the multipart body uploadMedia reads.
 var mediaForm = []openapi.FormField{
-	{Name: "file", Desc: "The media file, at most 512 MiB. The Content-Type of its part is the media type x.com gets.", Required: true, File: true},
+	{Name: "file", Desc: "The media file, at most 512 MiB: JPEG, PNG, GIF, WebP, BMP, MP4 or MOV. The server reads the type from the content and ignores the Content-Type of the part.", Required: true, File: true},
 	{Name: "alt_text", Desc: "Alt text of the media: at most 1000 UTF-16 code units, not blank."},
 }
 
@@ -360,7 +360,7 @@ func (s *Server) v1Routes() []apiRoute {
 		with(route("GET", "/v1/me/articles/drafts", "Your own draft long-form Articles (account-scoped)", []xapi.Article{}, nil).raw().paged(listCount), s.myArticles("Draft")),
 		with(route("POST", "/v1/me/analytics", "Account analytics by metric (account-scoped); the body is optional", map[string]any{}, nil).filtered(analyticsBody{}).optional().raw(), s.analytics),
 
-		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file', at most 512 MiB); returns media_id. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia).form(mediaForm),
+		writeRoute(route("POST", "/v1/media", "Upload media (multipart field 'file', at most 512 MiB); returns media_id. The file must be JPEG, PNG, GIF, WebP, BMP, MP4 or MOV by its content, else 400. An optional field 'alt_text' sets the alt text, under the rules of POST /v1/media/{mediaId}/alt-text", map[string]any{}, nil), nil, 201, s.uploadMedia).form(mediaForm),
 		writeRoute(route("POST", "/v1/media/{mediaId}/alt-text", "Set the alt text of media the account uploaded, before a tweet attaches it: after that x.com answers 200 but the tweet keeps its alt text. text is at most 1000 UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2) and must not be blank", map[string]any{}, nil), altTextBody{}, 200, numericID("mediaId", s.setAltText)),
 		writeRoute(route("POST", "/v1/tweets", "Post a tweet, reply, or quote (optional media_ids). tagged_users tags up to 10 users, by id, in every attached photo or video; x.com drops a user who does not allow tags, so the reply's media tags list the users x.com kept. reply_settings limits who can reply: everyone (the default), following, mentionedUsers, verified, subscribers or MyNetwork. poll attaches a text poll: 2 to 4 non-blank choices of at most 25 characters and duration_minutes from 5 to 10080 (default 1440); a poll needs text and cannot go with media_ids or quote_of, and the reply's card holds the poll. community_id posts the tweet in a community the account belongs to (403 when it does not, 404 for a community x.com does not know) and cannot go with reply_settings; broadcast, which needs community_id, also shows it to the account's followers", xapi.Tweet{}, nil), createTweetBody{}, 201, s.createTweet),
 		writeRoute(route("POST", "/v1/tweets/long", "Post a long-form (note) tweet or reply (requires X Premium). The body is at most 1 MiB", xapi.Tweet{}, nil), createNoteBody{}, 201, s.createNote),

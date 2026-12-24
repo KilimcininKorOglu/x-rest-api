@@ -36,6 +36,7 @@ type mediaFake struct {
 	metaStatus int
 	metaBody   string
 	calls      []string
+	bodies     []string // of the upload calls
 	metaBodies []map[string]any
 }
 
@@ -43,12 +44,14 @@ func (m *mediaFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
 	call := req.URL.Host + req.URL.Path
 	m.calls = append(m.calls, call)
 	status, body := http.StatusOK, `{"media_id_string":"5"}`
-	if call == metadataPath {
+	raw, err := io.ReadAll(req.Body)
+	if err != nil {
+		m.t.Fatalf("read the body of %s: %v", call, err)
+	}
+	if call != metadataPath {
+		m.bodies = append(m.bodies, string(raw))
+	} else {
 		status, body = m.metaStatus, m.metaBody
-		raw, err := io.ReadAll(req.Body)
-		if err != nil {
-			m.t.Fatalf("read alt text body: %v", err)
-		}
 		var got map[string]any
 		if err := json.Unmarshal(raw, &got); err != nil {
 			m.t.Fatalf("decode alt text body %q: %v", raw, err)
@@ -246,7 +249,7 @@ func sendUpload(t *testing.T, s *Server, alts ...string) *httptest.ResponseRecor
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
-	if _, err := fw.Write([]byte("PNG bytes")); err != nil {
+	if _, err := fw.Write([]byte(pngFile)); err != nil {
 		t.Fatalf("write file: %v", err)
 	}
 	for _, alt := range alts {
