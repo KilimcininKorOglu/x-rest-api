@@ -75,6 +75,20 @@ func TestBodyWritesAnswerTheDocumentedStatus(t *testing.T) {
 	}
 }
 
+// TestGrokChatWithoutAnAnswerIsABadGateway checks a 200 of x.com that holds no
+// whole answer reaches the caller as a 502 that names x.com's report, with no
+// part of the answer, and that the account stays in use.
+func TestGrokChatWithoutAnAnswerIsABadGateway(t *testing.T) {
+	fake := &statusFake{status: http.StatusOK, body: `{"result":{"message":"Hel"}}` + "\n" + `{"error":{"code":131,"message":"Internal error"}}`}
+	s := statusServer(t, fake)
+	w := sendWrite(t, s, http.MethodPost, "/v1/grok/chat", `{"conversation_id":"7","messages":[{"role":"user","content":"hi"}]}`)
+	if w.Code != http.StatusBadGateway || fake.calls != 1 || strings.Contains(w.Body.String(), "Hel") {
+		t.Errorf("status %d after %d calls, body %s; want 502 after 1 without the part", w.Code, fake.calls, w.Body.String())
+	}
+	expectMessage(t, w, "Internal error", "grok chat")
+	assertAccountUntouched(t, s)
+}
+
 // TestBodyWritesPassOnARefusal checks a write x.com refuses keeps x.com's
 // status, is not repeated, and answers no password from the request.
 func TestBodyWritesPassOnARefusal(t *testing.T) {

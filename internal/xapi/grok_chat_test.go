@@ -8,12 +8,18 @@ import (
 
 const (
 	grokOpened = `{"data":{"create_grok_conversation":{"conversation_id":"77"}}}`
-	// grokAnswer is a reply in x.com's shape: one JSON object per line, with the
-	// answer cut into parts and the model's reasoning marked isThinking.
-	grokAnswer = `{"result":{"sender":"ASSISTANT","message":"Let me think","isThinking":true}}
-{"result":{"message":"Hello","webResults":[{"url":"https://example.com"}]}}
+	// grokAnswer is a reply in x.com's shape, as measured live: one JSON object
+	// per line, the first with the chat's ids and no result, several with no
+	// message, the answer cut into parts and the reasoning marked isThinking.
+	grokAnswer = `{"conversationId":"77","userChatItemId":"1","agentChatItemId":"2"}
+{"result":{"sender":"ASSISTANT","uiLayout":{}}}
+{"result":{"sender":"ASSISTANT","messageTag":"thinking_start"}}
+{"result":{"sender":"ASSISTANT","message":"Let me think","isThinking":true,"messageTag":"header"}}
+{"result":{"message":"Hello","webResults":[{"url":"https://example.com"}],"messageTag":"final"}}
 
-{"result":{"message":" world"}}
+{"result":{"message":" world","messageTag":"final"}}
+{"result":{"sender":"ASSISTANT","isSoftStop":true}}
+{"result":{"responseChatItemId":"2","followUpSuggestions":[]}}
 `
 	grokQuota = `{"result":{"responseType":"limiter","message":"Upgrade to continue","upsell":{"usageLimit":"25 per 2 hours"}}}`
 )
@@ -106,6 +112,30 @@ func TestGrokChatStopsWithoutAConversation(t *testing.T) {
 		x := &scriptX{replies: map[string][]scriptReply{"CreateGrokConversation": {reply}, "add_response.json": answers(grokAnswer)}}
 		if res, err := x.client().GrokChat([]GrokMessage{{"user", "hi"}}, "", false, false); err == nil || x.asked() != "CreateGrokConversation" {
 			t.Errorf("%s: %+v, %v after %q; want an error and no chat request", name, res, err, x.asked())
+		}
+	}
+}
+
+// TestGrokChatRefusesAReplyWithoutAnAnswer checks a 200 that carries no whole
+// answer is an error with no response, so a caller never stores an empty or cut
+// turn as Grok's: an empty body, a page instead of JSON, a cut line or an error
+// after a part of the answer, and lines that hold only reasoning.
+func TestGrokChatRefusesAReplyWithoutAnAnswer(t *testing.T) {
+	part := `{"result":{"message":"Hel"}}` + "\n"
+	for name, body := range map[string]string{
+		"empty body":      "",
+		"html":            "<html>blocked</html>",
+		"cut line":        part + `{"result":{"mess`,
+		"error line":      `{"error":{"code":131,"message":"Internal error"}}`,
+		"error at end":    part + `{"error":{"code":131,"message":"Internal error"}}`,
+		"errors list":     part + `{"errors":[{"code":131,"message":"Internal error"}]}`,
+		"only reasoning":  `{"result":{"message":"Let me think","isThinking":true}}`,
+		"only ids":        `{"conversationId":"55","userChatItemId":"1","agentChatItemId":"2"}`,
+		"message no text": `{"result":{"message":"","messageTag":"final"}}`,
+	} {
+		x := &scriptX{replies: map[string][]scriptReply{"add_response.json": answers(body)}}
+		if res, err := x.client().GrokChat([]GrokMessage{{"user", "hi"}}, "55", false, false); err == nil || res != nil {
+			t.Errorf("%s: got %+v, %v; want an error and no response", name, res, err)
 		}
 	}
 }

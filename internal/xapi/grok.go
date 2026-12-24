@@ -3,6 +3,7 @@ package xapi
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -70,7 +71,7 @@ func (c *XClient) GrokChat(messages []GrokMessage, conversationID string, return
 	if err != nil {
 		return nil, err
 	}
-	return parseGrokResponse(body, conversationID, messages), nil
+	return parseGrokResponse(body, conversationID, messages)
 }
 
 // createGrokConversation opens a new Grok conversation and returns its id.
@@ -109,19 +110,20 @@ func grokSender(role string) int {
 }
 
 // parseGrokResponse splits the newline-delimited reply into chunks and combines
-// their result.message fields, or surfaces a quota block from the first chunk.
-func parseGrokResponse(body []byte, conversationID string, history []GrokMessage) *GrokChatResponse {
-	chunks := grokChunks(body)
-	resp := &GrokChatResponse{ConversationID: conversationID, Messages: history}
-	if len(chunks) == 0 {
-		return resp
+// their result.message fields, or surfaces a quota block. A reply without an
+// answer is an error, because the caller would store an empty turn as Grok's.
+func parseGrokResponse(body []byte, conversationID string, history []GrokMessage) (*GrokChatResponse, error) {
+	chunks, err := grokChunks(body)
+	if err != nil {
+		return nil, err
 	}
+	resp := &GrokChatResponse{ConversationID: conversationID, Messages: history}
 	for _, ch := range chunks {
 		if rl := grokRateLimit(asMap(ch["result"])); rl != nil {
 			resp.Message = rl.Message
 			resp.RateLimit = rl
 			resp.Messages = append(history, GrokMessage{Role: "assistant", Content: rl.Message})
-			return resp
+			return resp, nil
 		}
 	}
 	var sb strings.Builder
@@ -137,14 +139,18 @@ func parseGrokResponse(body []byte, conversationID string, history []GrokMessage
 			}
 		}
 	}
+	if sb.Len() == 0 {
+		return nil, errors.New("GrokAddResponse: no answer in reply")
+	}
 	resp.Message = sb.String()
 	resp.Messages = append(history, GrokMessage{Role: "assistant", Content: sb.String()})
-	return resp
+	return resp, nil
 }
 
-// grokChunks parses each non-empty newline-delimited line as a JSON object,
-// skipping any line that does not decode.
-func grokChunks(body []byte) []map[string]any {
+// grokChunks parses each non-empty newline-delimited line as a JSON object. A
+// line that does not decode or that reports an error fails the reply, because
+// the lines around it are then only a part of the answer.
+func grokChunks(body []byte) ([]map[string]any, error) {
 	var chunks []map[string]any
 	for line := range bytes.SplitSeq(body, []byte("\n")) {
 		line = bytes.TrimSpace(line)
@@ -152,11 +158,15 @@ func grokChunks(body []byte) []map[string]any {
 			continue
 		}
 		var m map[string]any
-		if json.Unmarshal(line, &m) == nil {
-			chunks = append(chunks, m)
+		if err := json.Unmarshal(line, &m); err != nil {
+			return nil, fmt.Errorf("GrokAddResponse: decode line %.80q: %w", line, err)
 		}
+		if m["error"] != nil || m["errors"] != nil {
+			return nil, fmt.Errorf("GrokAddResponse: x.com reported an error: %.300s", line)
+		}
+		chunks = append(chunks, m)
 	}
-	return chunks
+	return chunks, nil
 }
 
 // grokRateLimit returns a rate-limit reply when result.responseType is "limiter",
