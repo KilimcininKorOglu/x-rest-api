@@ -66,6 +66,7 @@ func (h *Handler) Router() http.Handler {
 	// static route sits outside the no-store group. Only the assets are
 	// compressed, because a page holds its CSRF token (see httpcache.Compress).
 	r.Handle("/static/*", httpcache.Compress(http.StripPrefix("/admin/static/", httpcache.FS(staticFS, httpcache.Asset))))
+	r.NotFound(chi.Chain(noStore, h.requireAuth).HandlerFunc(h.unknownPage).ServeHTTP)
 
 	r.Group(func(ar chi.Router) {
 		// Every panel response is operator data behind a session cookie, and a
@@ -109,6 +110,11 @@ func (h *Handler) Router() http.Handler {
 		})
 	})
 	return r
+}
+
+// unknownPage answers an address the panel does not have.
+func (h *Handler) unknownPage(w http.ResponseWriter, r *http.Request) {
+	h.renderStatus(w, r, http.StatusNotFound, "not-found", map[string]any{"Title": "Page not found", "Active": ""})
 }
 
 // getHead registers one handler for GET and HEAD together, because chi answers

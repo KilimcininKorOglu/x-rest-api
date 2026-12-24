@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"x-rest-api/internal/store"
@@ -91,6 +92,29 @@ func refuseQuery(w http.ResponseWriter, r *http.Request) bool {
 	}
 	writeError(w, http.StatusBadRequest, "query strings are not accepted")
 	return true
+}
+
+// unknownRoute answers a path no route of /v1 has.
+func unknownRoute(w http.ResponseWriter, _ *http.Request) {
+	writeError(w, http.StatusNotFound, "no such endpoint: /openapi.json lists every one")
+}
+
+// wrongMethod answers a path of routes that does not take the request's method,
+// and names the ones it takes in Allow (RFC 9110, section 15.5.6). chi sets that
+// header only in its own handler, which sends no body.
+func wrongMethod(routes chi.Routes) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		path := chi.RouteContext(r.Context()).RoutePath
+		var allowed []string
+		for _, m := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete} {
+			if routes.Match(chi.NewRouteContext(), m, path) {
+				allowed = append(allowed, m)
+			}
+		}
+		methods := strings.Join(allowed, ", ")
+		w.Header().Set("Allow", methods)
+		writeError(w, http.StatusMethodNotAllowed, "this endpoint does not take "+r.Method+"; it takes "+methods)
+	}
 }
 
 // apiKeyAuth requires a valid, enabled Bearer key and records it on the request.

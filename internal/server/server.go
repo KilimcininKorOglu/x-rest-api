@@ -517,6 +517,8 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 		v.Use(s.requestLog)
 		v.Use(queryGuard)
 		v.Use(s.apiKeyAuth)
+		v.NotFound(unknownRoute)
+		v.MethodNotAllowed(wrongMethod(v))
 		for _, rt := range routes {
 			v.Method(rt.Method, strings.TrimPrefix(rt.Path, "/v1"), rt.Handler)
 		}

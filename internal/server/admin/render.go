@@ -111,6 +111,11 @@ func derefInt(p *int) int {
 
 // render executes the layout with one page template.
 func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, data map[string]any) {
+	h.renderStatus(w, r, http.StatusOK, page, data)
+}
+
+// renderStatus is render with a status of its own.
+func (h *Handler) renderStatus(w http.ResponseWriter, r *http.Request, status int, page string, data map[string]any) {
 	base := h.baseData(w, r, data)
 	t, err := template.New("").Funcs(funcMap).ParseFS(assets, "templates/layout.html", "templates/pages/"+page+".html")
 	if err != nil {
@@ -123,6 +128,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, page string, da
 		return
 	}
 	w.Header().Set("Content-Type", htmlContentType)
+	w.WriteHeader(status)
 	sendPage(w, &buf, page)
 }
 

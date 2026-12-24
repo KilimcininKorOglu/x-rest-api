@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `POST /v1/media` reads the media type from the content of the file and ignores the `Content-Type` of the form part. It accepts JPEG, PNG, GIF, WebP, BMP, MP4 and MOV; any other file is a 400 and is not sent to x.com. Before, a client that named no type uploaded media that a tweet could not attach
 - **Breaking:** the `text` of a tweet is what its author typed, in JSON, CSV and RSS. Before, a short tweet came with `&amp;`, `&lt;` and `&gt;` as x.com sends it, while a long one came without. A client that puts `text` into HTML must escape it. The raw reply form is unchanged
 - **Breaking:** in CSV, a text cell that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet opens it as text. Before, a tweet or a profile name could run as a formula in the reader's spreadsheet. A script that needs the text unchanged reads JSON
+- An unknown `/v1` path (404), a wrong method (405) and a feed read that fails on the server answer with the same JSON error body as every other failure, and a 405 names every allowed method in `Allow`. Before, they sent plain text, nothing or a body of another form. An unknown `/admin` address is a page of the panel
 - **Breaking:** a failure of the server itself, such as a failed database statement, is a 500. Before, creating, listing or deleting a feed answered it with a 502, as if x.com had failed
 
 ### Security
