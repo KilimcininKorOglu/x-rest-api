@@ -70,7 +70,7 @@ Only the listen port and the SQLite path come from the environment. Every other 
 
 ## Endpoints
 
-Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"message": ...}}`.
+Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"code": ..., "message": ...}}`. Every reply names its request in `X-Request-Id`, and the request log in the admin panel finds a request by that id.
 
 ### Request rules
 

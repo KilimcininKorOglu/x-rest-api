@@ -68,11 +68,12 @@ type RequestLog struct {
 	UpstreamStatus *int
 	Error          string
 	RemoteIP       string
+	RequestID      string // X-Request-Id of the reply, "" for a row of an older version
 }
 
 // LogFilter narrows a request-log listing.
 type LogFilter struct {
-	Path   string
+	Path   string // a part of the path, or a whole request id
 	Limit  int
 	Offset int
 }

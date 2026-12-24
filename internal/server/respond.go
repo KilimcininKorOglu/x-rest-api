@@ -207,9 +207,67 @@ func csvCell(v reflect.Value) string {
 	return string(b)
 }
 
-// writeError wraps an error message as {"error": {"message": ...}}.
+// The codes of a failure, for a program that must tell the causes apart: several
+// causes share a status, and the text of a message can change.
+const (
+	codeInvalidRequest   = "invalid_request"
+	codeAccountRequired  = "account_required"
+	codeUnknownAccount   = "unknown_account"
+	codeUnauthorized     = "unauthorized"
+	codeForbidden        = "forbidden"
+	codeOtherAccount     = "other_account"
+	codeAccountDisabled  = "account_disabled"
+	codeWritesDisabled   = "writes_disabled"
+	codeWriteNotAllowed  = "write_not_allowed"
+	codeNotFound         = "not_found"
+	codeMethodNotAllowed = "method_not_allowed"
+	codeNotAcceptable    = "not_acceptable"
+	codeConflict         = "conflict"
+	codeRateLimited      = "rate_limited"
+	codeInternal         = "internal_error"
+	codeUpstream         = "upstream_error"
+	codeNoAccount        = "no_account"
+	codeUnavailable      = "unavailable"
+	codeStopping         = "stopping"
+)
+
+// errorCodes lists every code for the API document.
+var errorCodes = []string{
+	codeInvalidRequest, codeAccountRequired, codeUnknownAccount, codeUnauthorized,
+	codeForbidden, codeOtherAccount, codeAccountDisabled, codeWritesDisabled,
+	codeWriteNotAllowed, codeNotFound, codeMethodNotAllowed, codeNotAcceptable,
+	codeConflict, codeRateLimited, codeInternal, codeUpstream, codeNoAccount,
+	codeUnavailable, codeStopping,
+}
+
+// statusCodes is the code of a failure whose status alone names its cause.
+var statusCodes = map[int]string{
+	http.StatusBadRequest:          codeInvalidRequest,
+	http.StatusUnauthorized:        codeUnauthorized,
+	http.StatusForbidden:           codeForbidden,
+	http.StatusNotFound:            codeNotFound,
+	http.StatusMethodNotAllowed:    codeMethodNotAllowed,
+	http.StatusNotAcceptable:       codeNotAcceptable,
+	http.StatusConflict:            codeConflict,
+	http.StatusTooManyRequests:     codeRateLimited,
+	http.StatusInternalServerError: codeInternal,
+	http.StatusBadGateway:          codeUpstream,
+	http.StatusServiceUnavailable:  codeUnavailable,
+}
+
+// errorBody is the body of every failure.
+func errorBody(code, msg string) map[string]any {
+	return map[string]any{"error": map[string]string{"code": code, "message": msg}}
+}
+
+// writeError answers a failure with the code of its status.
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]any{"error": map[string]string{"message": msg}})
+	writeErrorCode(w, status, statusCodes[status], msg)
+}
+
+// writeErrorCode answers a failure whose status does not name its cause.
+func writeErrorCode(w http.ResponseWriter, status int, code, msg string) {
+	writeJSON(w, status, errorBody(code, msg))
 }
 
 // statusCallerGone is the status of a read whose caller closed the connection.
@@ -270,7 +328,20 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		setRetryAfter(w, up.RetryAfter)
 	}
 	status, text := failure(err)
-	writeError(w, status, text)
+	writeErrorCode(w, status, failureCode(err, status), text)
+}
+
+// failureCode is the code of a failure that failure gave status. A status x.com
+// answered does not name the cause here: its 401 is about the account's cookies,
+// and "unauthorized" would tell the caller that its API key is bad.
+func failureCode(err error, status int) string {
+	if errors.Is(err, ErrStopping) {
+		return codeStopping
+	}
+	if code, ok := statusCodes[status]; ok && (asUpstream(err) == nil || status == http.StatusTooManyRequests) {
+		return code
+	}
+	return codeUpstream
 }
 
 // failure is the status and the text a caller gets for err. Upstream non-2xx

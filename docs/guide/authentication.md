@@ -39,7 +39,7 @@ A request runs as one x.com account. The server picks it in this order:
 Account-scoped reads act on the logged-in account's own data: everything under `/v1/me` (home timeline, bookmarks, notifications, drafts, analytics and the profile at `/v1/me`), DMs, X Calls, the hidden replies under a tweet (`/v1/tweets/{tweetId}/hidden`) and the followers of a user that the account follows (`/v1/users/{handle}/followers-you-know`). Every write is account-scoped too. Without `X-Account` or a bound key, these return:
 
 ```json
-{ "error": { "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }
+{ "error": { "code": "account_required", "message": "this endpoint needs a specific account: send X-Account or bind the API key to an account" } }
 ```
 
 ## Writes

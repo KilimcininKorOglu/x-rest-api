@@ -41,7 +41,7 @@ Kaydedilmiş her RSS feed'ini gösterir: türü (kullanıcı, liste veya arama),
 
 ## Request log
 
-Geçerli bir API key taşıyan her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si ve hata. Geçerli key'i olmayan veya query string yüzünden reddedilen istek burada görünmez. Bu istekler yalnızca sunucunun standart çıktıya yazdığı erişim logunda yer alır. Kayıtları path'e göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz. Arama terimleri gibi body alanları log'a yazılmaz. Bir feed okuması token ile değil, feed'in id'si ile `/feeds/` altında yazılır.
+Geçerli bir API key taşıyan her `/v1` isteğini gösterir: method, path, durum kodu, x.com durum kodu, süre, hesap, key, istemci IP'si, istek numarası ve hata. İstek numarası, yanıttaki `X-Request-Id` değeridir. Geçerli key'i olmayan veya query string yüzünden reddedilen istek burada görünmez. Bu istekler yalnızca sunucunun standart çıktıya yazdığı erişim logunda yer alır. Kayıtları path'in bir parçasına veya istek numarasının tamamına göre filtreleyebilir ve sayfalar arasında gezinebilirsiniz. Arama terimleri gibi body alanları log'a yazılmaz. Bir feed okuması token ile değil, feed'in id'si ile `/feeds/` altında yazılır.
 
 ## Query IDs
 

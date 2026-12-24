@@ -653,16 +653,16 @@ func (s *Server) failPick(w http.ResponseWriter, r *http.Request, err error) {
 	none, exhausted := errors.AsType[*noAccountError](err)
 	switch {
 	case errors.Is(err, errNeedAccount):
-		writeError(w, http.StatusBadRequest, "this endpoint needs a specific account: send X-Account or bind the API key to an account")
+		writeErrorCode(w, http.StatusBadRequest, codeAccountRequired, "this endpoint needs a specific account: send X-Account or bind the API key to an account")
 	case errors.Is(err, errUnknownAccount):
-		writeError(w, http.StatusBadRequest, "no account has the label in X-Account: send the x.com handle of a stored account, without the @")
+		writeErrorCode(w, http.StatusBadRequest, codeUnknownAccount, "no account has the label in X-Account: send the x.com handle of a stored account, without the @")
 	case errors.Is(err, errOtherAccount):
-		writeError(w, http.StatusForbidden, "this API key is bound to another account: leave out X-Account or name the bound account")
+		writeErrorCode(w, http.StatusForbidden, codeOtherAccount, "this API key is bound to another account: leave out X-Account or name the bound account")
 	case errors.Is(err, errAccountDisabled):
-		writeError(w, http.StatusForbidden, "the account is disabled: check it in the admin panel and enable it")
+		writeErrorCode(w, http.StatusForbidden, codeAccountDisabled, "the account is disabled: check it in the admin panel and enable it")
 	case exhausted:
 		setRetryAfter(w, none.wait)
-		writeError(w, http.StatusServiceUnavailable, none.Error())
+		writeErrorCode(w, http.StatusServiceUnavailable, codeNoAccount, none.Error())
 	default:
 		log.Printf("server: pick an account: %v", err)
 		writeError(w, http.StatusServiceUnavailable, "the server could not read its accounts; try again later")

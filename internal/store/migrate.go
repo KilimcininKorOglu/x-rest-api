@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS request_logs (
   duration_ms     INTEGER NOT NULL,
   upstream_status INTEGER,
   error           TEXT NOT NULL DEFAULT '',
-  remote_ip       TEXT NOT NULL DEFAULT ''
+  remote_ip       TEXT NOT NULL DEFAULT '',
+  request_id      TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_request_logs_ts ON request_logs(ts DESC);
@@ -103,6 +104,7 @@ var addedColumns = []addedColumn{
 	{"accounts", "daily_count", `ALTER TABLE accounts ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0`},
 	{"accounts", "daily_date", `ALTER TABLE accounts ADD COLUMN daily_date TEXT NOT NULL DEFAULT ''`},
 	{"accounts", "proxy", `ALTER TABLE accounts ADD COLUMN proxy TEXT NOT NULL DEFAULT ''`},
+	{"request_logs", "request_id", `ALTER TABLE request_logs ADD COLUMN request_id TEXT NOT NULL DEFAULT ''`},
 }
 
 // migrate brings the database to the current schema in one transaction, so an

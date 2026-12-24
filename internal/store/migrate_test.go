@@ -68,6 +68,38 @@ func TestFailedMigrationLeavesTheOldSchema(t *testing.T) {
 	}
 }
 
+// TestUpgradeKeepsLogsWithoutARequestID checks a database made before request ids
+// keeps its rows, and that a row with an id is found by it.
+func TestUpgradeKeepsLogsWithoutARequestID(t *testing.T) {
+	const id = "0123456789abcdef"
+	s := openTemp(t)
+	execAll(t, s,
+		`ALTER TABLE request_logs DROP COLUMN request_id`,
+		`INSERT INTO request_logs(method, path, status, duration_ms) VALUES('GET', '/v1/old', 200, 1)`)
+	if err := s.migrate(); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if err := s.InsertLog(RequestLog{Method: "GET", Path: "/v1/new", Status: 200, RequestID: id}); err != nil {
+		t.Fatalf("InsertLog: %v", err)
+	}
+	for filter, want := range map[string][]string{"": {"/v1/new " + id, "/v1/old "}, id: {"/v1/new " + id}, id[1:]: nil} {
+		logs, err := s.ListLogs(LogFilter{Path: filter})
+		if err != nil {
+			t.Fatalf("ListLogs(%q): %v", filter, err)
+		}
+		var got []string
+		for _, l := range logs {
+			got = append(got, l.Path+" "+l.RequestID)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("filter %q lists %q, want %q", filter, got, want)
+		}
+		if n, err := s.CountLogsFiltered(LogFilter{Path: filter}); err != nil || n != len(want) {
+			t.Errorf("filter %q counts %d, %v; want %d", filter, n, err, len(want))
+		}
+	}
+}
+
 // TestOpenDoesNotWaitForAWriter checks a database with the current schema opens
 // while another program writes to it: the backup and reset-admin commands run
 // beside the server.

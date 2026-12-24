@@ -140,9 +140,9 @@ func (s *Server) writeGuard(w http.ResponseWriter, r *http.Request, op string) (
 		return acct, true
 	case errors.Is(err, errWritesDisabled):
 		recordErr(r, errWritesDisabled)
-		writeError(w, http.StatusForbidden, "writes are disabled (enable them in the admin panel)")
+		writeErrorCode(w, http.StatusForbidden, codeWritesDisabled, "writes are disabled (enable them in the admin panel)")
 	case errors.Is(err, errWriteForbidden):
-		writeError(w, http.StatusForbidden, "this API key is not allowed to write")
+		writeErrorCode(w, http.StatusForbidden, codeWriteNotAllowed, "this API key is not allowed to write")
 	default:
 		s.failPick(w, r, err)
 	}

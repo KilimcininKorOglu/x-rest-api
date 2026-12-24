@@ -1,9 +1,12 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"path"
@@ -30,6 +33,18 @@ func (s *statusRecorder) WriteHeader(code int) {
 
 // Unwrap lets http.ResponseController reach the connection.
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+// requestID gives each request a random id, sends it in X-Request-Id and stores
+// it where chi's logger and saveLog read it. chi's own middleware takes the id a
+// caller sends, so a caller could write into the logs, and its ids name the host.
+func requestID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// #nosec G404 -- the id finds a log line; it protects nothing.
+		id := fmt.Sprintf("%016x", rand.Uint64())
+		w.Header().Set("X-Request-Id", id)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), middleware.RequestIDKey, id)))
+	})
+}
 
 // requestLog wraps the /v1 and feed handlers, timing them and recording one row
 // per request that belongs to an API key.
@@ -61,6 +76,7 @@ func (s *Server) saveLog(r *http.Request, ri *reqInfo, status int, dur time.Dura
 		AccountID:      ri.accountID,
 		UpstreamStatus: ri.upstreamStatus,
 		Error:          ri.errMsg,
+		RequestID:      middleware.GetReqID(r.Context()),
 	}
 	if ri.logPath != "" {
 		l.Path = ri.logPath

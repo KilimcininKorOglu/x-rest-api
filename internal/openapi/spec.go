@@ -69,7 +69,8 @@ const (
 )
 
 // Build returns the full OpenAPI document as a JSON-serializable map.
-func Build(title, description, version, serverURL string, routes []Route) map[string]any {
+// errorCodes are the values the code of a failure can have.
+func Build(title, description, version, serverURL string, errorCodes []string, routes []Route) map[string]any {
 	reg := newRegistry()
 	paths := map[string]any{}
 	for _, rt := range routes {
@@ -82,7 +83,7 @@ func Build(title, description, version, serverURL string, routes []Route) map[st
 	}
 
 	comps := reg.components()
-	comps["Error"] = errorSchema()
+	comps["Error"] = errorSchema(errorCodes)
 	return map[string]any{
 		"openapi": "3.0.3",
 		"info":    map[string]any{"title": title, "description": description, "version": version},
@@ -281,14 +282,20 @@ func jsonContent(schema map[string]any) map[string]any {
 	return map[string]any{"application/json": map[string]any{"schema": schema}}
 }
 
-// errorSchema is the shared {"error": {"message": string}} envelope.
-func errorSchema() map[string]any {
+// errorSchema is the shared {"error": {"code": string, "message": string}}
+// envelope.
+func errorSchema(codes []string) map[string]any {
 	return map[string]any{
-		"type": "object",
+		"type":     "object",
+		"required": []string{"error"},
 		"properties": map[string]any{
 			"error": map[string]any{
-				"type":       "object",
-				"properties": map[string]any{"message": map[string]any{"type": "string"}},
+				"type":     "object",
+				"required": []string{"code", "message"},
+				"properties": map[string]any{
+					"code":    map[string]any{"type": "string", "enum": codes},
+					"message": map[string]any{"type": "string"},
+				},
 			},
 		},
 	}

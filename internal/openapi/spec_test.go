@@ -10,7 +10,7 @@ import (
 // account does not document the X-Account header, which would pin nothing,
 // while an ordinary route keeps it and both keep their path parameter.
 func TestAccountlessRouteHasNoXAccount(t *testing.T) {
-	doc := Build("t", "d", "v", "https://example.com", []Route{
+	doc := Build("t", "d", "v", "https://example.com", nil, []Route{
 		{Method: "GET", Path: "/v1/open/{id}", Accountless: true},
 		{Method: "GET", Path: "/v1/pooled/{id}"},
 	})
@@ -29,7 +29,7 @@ func TestAccountlessRouteHasNoXAccount(t *testing.T) {
 // RSS, and the X-Next-Cursor header only on a paged read; a route that names
 // no media type documents JSON alone.
 func TestSuccessListsProducedMedia(t *testing.T) {
-	doc := Build("t", "d", "v", "https://example.com", []Route{
+	doc := Build("t", "d", "v", "https://example.com", nil, []Route{
 		{Method: "GET", Path: "/v1/list", Response: []struct{ A string }{}, NextCursor: true,
 			Produces: []string{"application/json", MediaRaw, MediaCSV, MediaRSS}},
 		{Method: "GET", Path: "/v1/one"},
@@ -48,7 +48,7 @@ func TestSuccessListsProducedMedia(t *testing.T) {
 // the next_cursor string the server adds beside data. The raw body, whose cursor
 // stays inside x.com's reply, and a read without pages do not have it.
 func TestNextCursorFieldIsDocumented(t *testing.T) {
-	doc := Build("t", "d", "v", "https://example.com", []Route{
+	doc := Build("t", "d", "v", "https://example.com", nil, []Route{
 		{Method: "GET", Path: "/v1/list", NextCursor: true, Produces: []string{"application/json", MediaRaw}},
 		{Method: "GET", Path: "/v1/one"},
 	})

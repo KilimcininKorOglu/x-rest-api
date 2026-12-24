@@ -28,7 +28,7 @@ type feedResult struct {
 var feedFailed = feedResult{
 	status:      http.StatusInternalServerError,
 	contentType: jsonContentType,
-	body:        []byte(`{"error":{"message":"feed read failed"}}`),
+	body:        []byte(`{"error":{"code":"` + codeInternal + `","message":"feed read failed"}}`),
 }
 
 // feedFailure logs err and returns feedFailed.

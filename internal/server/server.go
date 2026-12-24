@@ -482,7 +482,7 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 	}
 
 	r := chi.NewRouter()
-	r.Use(s.observeRequests, middleware.RequestID, s.accessLogger(), middleware.Recoverer)
+	r.Use(s.observeRequests, requestID, s.accessLogger(), middleware.Recoverer)
 
 	// Register GET and HEAD together: chi answers an unregistered HEAD with 405,
 	// which breaks a monitor or a proxy that probes with HEAD.

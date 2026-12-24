@@ -23,7 +23,7 @@ func TestOpenAPISpec(t *testing.T) {
 	if doc["openapi"] != "3.0.3" {
 		t.Errorf("openapi version = %v, want 3.0.3", doc["openapi"])
 	}
-	assertDescription(t, doc, "Authorization: Bearer", `{"data": ...}`, `{"error": {"message": ...}}`)
+	assertDescription(t, doc, "Authorization: Bearer", `{"data": ...}`, `{"error": {"code": ..., "message": ...}}`, "X-Request-Id")
 
 	paths, ok := doc["paths"].(map[string]any)
 	if !ok || len(paths) == 0 {

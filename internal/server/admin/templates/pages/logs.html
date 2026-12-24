@@ -7,7 +7,7 @@
   <form class="filter" action="/admin/logs" method="get"
         hx-get="/admin/logs/table" hx-target="#logtable" hx-swap="innerHTML"
         hx-trigger="submit, keyup changed delay:400ms from:input[name=path], change from:select[name=size]">
-    <div class="field"><label for="log-path">Path contains</label><input id="log-path" type="text" name="path" value="{{.Filter.Path}}" placeholder="/v1/users"></div>
+    <div class="field"><label for="log-path">Path or request ID</label><input id="log-path" type="text" name="path" value="{{.Filter.Path}}" placeholder="/v1/users"></div>
     <div class="field field-narrow"><label for="log-size">Rows per page</label>
       <select id="log-size" name="size">
         {{$size := .Filter.Size}}
@@ -33,7 +33,7 @@
     {{range .Logs}}
     <tr>
       <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="sub">{{day .TS}}</span></time></td>
-      <td data-label="Request" class="mono request">{{.Method}} {{range urlParts .Path .Query}}{{.}}<wbr>{{end}}{{if .Error}}<span class="err-msg"><span class="sr">Error: </span>{{.Error}}</span>{{end}}</td>
+      <td data-label="Request" class="mono request">{{.Method}} {{range urlParts .Path .Query}}{{.}}<wbr>{{end}}{{if .RequestID}}<span class="sub"><span class="sr">Request ID: </span>{{.RequestID}}</span>{{end}}{{if .Error}}<span class="err-msg"><span class="sr">Error: </span>{{.Error}}</span>{{end}}</td>
       <td data-label="Status"><span class="code code-{{statusClass .Status}}">{{.Status}}</span></td>
       <td data-label="Upstream">{{if .UpstreamStatus}}<span class="code code-{{statusClass (deref .UpstreamStatus)}}">{{deref .UpstreamStatus}}</span>{{else}}<span class="muted">none</span>{{end}}</td>
       <td data-label="ms" class="num">{{.DurationMS}}</td>

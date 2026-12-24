@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backups:** the server copies its database once a day into `backups/` beside it and keeps the newest 7 copies (**Daily backups to keep** in Settings, 0 turns them off). `x-rest-api backup <file>` takes a copy while the server runs, and `x-rest-api restore <file>` checks a copy and puts it back, keeping the replaced database under a new name
 - **Admin password:** Settings changes the password after asking for the current one, and **Sign out other sessions** ends the sessions of every other browser. `x-rest-api reset-admin` removes an admin whose password is lost, so that `/admin/setup` creates a new one; accounts, keys, feeds and settings stay
 - **Metrics:** `GET /metrics` reports requests, x.com errors, account states, queryId refreshes and process state in the Prometheus text format. It needs a Bearer API key, like `/v1`. The Metrics guide lists the series, a scrape configuration and suggested alerts
+- **Error codes:** a failure carries a `code` beside its `message`, such as `account_disabled` or `rate_limited`, so a client no longer reads the message to tell two causes of one status apart. The v1 guide lists every code
+- **Request ids:** every reply has an `X-Request-Id` header, and the request log in the admin panel shows the same id and finds a request by it. The server makes the id and ignores one a client sends; before, a client's value went into the access log unchecked
 - **Compression:** `/v1`, feeds, `/openapi.json`, `/docs` and the panel's assets are sent with gzip to a client that accepts it, so the API document takes 20 KB instead of 294 KB. The panel's pages stay uncompressed, because they hold a secret form token
 
 ### Changed

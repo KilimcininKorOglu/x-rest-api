@@ -67,7 +67,8 @@ func docsAssetURL(name string) string {
 // of every response.
 const v1Description = "The native x-rest-api surface over x.com. Every operation needs " +
 	"`Authorization: Bearer <key>`, a key created in the admin panel. A success wraps the " +
-	"payload as `{\"data\": ...}`; a failure is `{\"error\": {\"message\": ...}}`. List reads " +
+	"payload as `{\"data\": ...}`; a failure is `{\"error\": {\"code\": ..., \"message\": ...}}`. " +
+	"Every reply names its request in `X-Request-Id`. List reads " +
 	"take `X-Cursor` and `X-Count` request headers and return the next cursor in the " +
 	"`X-Next-Cursor` header (and `next_cursor` in JSON). `Accept` picks the reply form each " +
 	"operation lists: `application/json` (the default), `text/csv` for lists, " +
@@ -83,7 +84,7 @@ func v1Spec(routes []apiRoute, ver, serverURL string) map[string]any {
 	for i, rt := range routes {
 		meta[i] = rt.Route
 	}
-	return openapi.Build("x-rest-api", v1Description, ver, serverURL, meta)
+	return openapi.Build("x-rest-api", v1Description, ver, serverURL, errorCodes, meta)
 }
 
 // marshalSpec encodes an OpenAPI document. A failure is returned, never

@@ -260,6 +260,22 @@ func attrOf(n *html.Node, key string) string {
 	return ""
 }
 
+// TestLogPageFindsARequestByItsID checks the operator finds the request of a
+// caller that reports the X-Request-Id of a failed reply.
+func TestLogPageFindsARequestByItsID(t *testing.T) {
+	st, _ := signedInStore(t)
+	for id, path := range map[string]string{"0123456789abcdef": "/v1/reported", "fedcba9876543210": "/v1/other"} {
+		if err := st.InsertLog(store.RequestLog{Method: http.MethodGet, Path: path, Status: 500, RequestID: id}); err != nil {
+			t.Fatalf("InsertLog: %v", err)
+		}
+	}
+	rec := get(New(st, nil, nil, nil), "/logs/table?path=0123456789abcdef", &http.Cookie{Name: sessionCookie, Value: sessionA}, nil)
+	body := rec.Body.String()
+	if !strings.Contains(body, "</span>0123456789abcdef</span>") || !strings.Contains(body, "reported") || strings.Contains(body, "other") {
+		t.Errorf("status %d, body %s; want only the reported request and its id", rec.Code, body)
+	}
+}
+
 // TestRequestPathsBreakAtSeparators checks a logged request breaks only after
 // a "/", "?" or "&", never inside a word such as "tweets", on the dashboard,
 // the request log and its htmx table. The path and query come from API

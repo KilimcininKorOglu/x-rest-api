@@ -9,25 +9,26 @@ import (
 func (s *Store) InsertLog(l RequestLog) error {
 	_, err := s.db.Exec(
 		`INSERT INTO request_logs
-		 (api_key_id, account_id, method, path, query, status, duration_ms, upstream_status, error, remote_ip)
-		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		 (api_key_id, account_id, method, path, query, status, duration_ms, upstream_status, error, remote_ip, request_id)
+		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		l.APIKeyID, l.AccountID, l.Method, l.Path, l.Query, l.Status,
-		l.DurationMS, l.UpstreamStatus, l.Error, l.RemoteIP)
+		l.DurationMS, l.UpstreamStatus, l.Error, l.RemoteIP, l.RequestID)
 	return err
 }
 
-// ListLogs returns request logs newest-first, filtered by path substring.
+// ListLogs returns request logs newest-first, filtered by path substring or
+// request id.
 func (s *Store) ListLogs(f LogFilter) (_ []RequestLog, err error) {
 	if f.Limit <= 0 {
 		f.Limit = 50
 	}
 	rows, err := s.db.Query(
 		`SELECT id, ts, api_key_id, account_id, method, path, query, status,
-		        duration_ms, upstream_status, error, remote_ip
+		        duration_ms, upstream_status, error, remote_ip, request_id
 		 FROM request_logs
-		 WHERE (? = '' OR path LIKE '%' || ? || '%')
+		 WHERE (? = '' OR path LIKE '%' || ? || '%' OR request_id = ?)
 		 ORDER BY id DESC LIMIT ? OFFSET ?`,
-		f.Path, f.Path, f.Limit, f.Offset)
+		f.Path, f.Path, f.Path, f.Limit, f.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +49,7 @@ func scanLog(sc interface{ Scan(...any) error }) (RequestLog, error) {
 	var l RequestLog
 	var apiKeyID, accountID, upstream sql.NullInt64
 	err := sc.Scan(&l.ID, &l.TS, &apiKeyID, &accountID, &l.Method, &l.Path, &l.Query,
-		&l.Status, &l.DurationMS, &upstream, &l.Error, &l.RemoteIP)
+		&l.Status, &l.DurationMS, &upstream, &l.Error, &l.RemoteIP, &l.RequestID)
 	if err != nil {
 		return RequestLog{}, err
 	}
@@ -78,7 +79,7 @@ func (s *Store) CountLogsFiltered(f LogFilter) (int, error) {
 	var n int
 	err := s.db.QueryRow(
 		`SELECT COUNT(*) FROM request_logs
-		 WHERE (? = '' OR path LIKE '%' || ? || '%')`, f.Path, f.Path).Scan(&n)
+		 WHERE (? = '' OR path LIKE '%' || ? || '%' OR request_id = ?)`, f.Path, f.Path, f.Path).Scan(&n)
 	return n, err
 }
 

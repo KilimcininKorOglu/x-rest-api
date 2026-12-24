@@ -41,7 +41,7 @@ Every saved RSS feed: its kind (user, list or search), its target, the tweets pe
 
 ## Request log
 
-Every `/v1` request that has a valid API key, with its method, path, status, x.com status, latency, account, key, client IP and error. A request without a valid key, or refused for its query string, shows only in the access log that the server writes to its standard output. Filter by path and page through the records. Body fields, such as search terms, are not logged. A feed read is logged as `/feeds/` with the feed's id, never with its token.
+Every `/v1` request that has a valid API key, with its method, path, status, x.com status, latency, account, key, client IP, request id and error. The request id is the `X-Request-Id` of the reply. A request without a valid key, or refused for its query string, shows only in the access log that the server writes to its standard output. Filter by a part of the path or by a whole request id, and page through the records. Body fields, such as search terms, are not logged. A feed read is logged as `/feeds/` with the feed's id, never with its token.
 
 ## Query IDs
 
