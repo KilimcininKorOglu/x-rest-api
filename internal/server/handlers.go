@@ -669,7 +669,7 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request) {
 	if !allDigits(handle) {
 		pub = func() (any, error) { return s.sess.PublicUser(handle) }
 	}
-	s.serveReadPub(w, r, false, "UserByScreenName", func(c *xapi.XClient) (any, string, error) {
+	s.serveReadPub(w, r, false, profileOp(handle), func(c *xapi.XClient) (any, string, error) {
 		if wantsRaw(r) {
 			return rawUserResult(c, handle)
 		}
@@ -700,6 +700,15 @@ func rawUserResult(c *xapi.XClient, handle string) (any, string, error) {
 		return rawByVars(c, "UserByRestId", map[string]any{"userId": handle}, "", 1)
 	}
 	return rawByVars(c, "UserByScreenName", map[string]any{"screen_name": handle}, "", 1)
+}
+
+// profileOp is the op lookupUser and rawUserResult send for handle, so rotation
+// checks the lock of the op x.com counts.
+func profileOp(handle string) string {
+	if allDigits(handle) {
+		return "UserByRestId"
+	}
+	return "UserByScreenName"
 }
 
 // lookupUser resolves a profile by numeric id (UserByRestId) or handle
@@ -1025,7 +1034,7 @@ func numericID(param string, h http.HandlerFunc) http.HandlerFunc {
 // userID returns just the id<->username mapping for one user (handle or numeric).
 func (s *Server) userID(w http.ResponseWriter, r *http.Request) {
 	handle := chi.URLParam(r, "handle")
-	s.serveRead(w, r, false, "UserByScreenName", func(c *xapi.XClient) (any, string, error) {
+	s.serveRead(w, r, false, profileOp(handle), func(c *xapi.XClient) (any, string, error) {
 		u, err := lookupUser(c, handle)
 		if err != nil {
 			return nil, "", err
