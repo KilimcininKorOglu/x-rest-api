@@ -276,7 +276,7 @@ func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		h.accountDeleted(id)
 	}
-	flashErr(w, r, err, "account deleted")
+	flashErr(w, r, noRow(err, "account", id), "account deleted")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 
@@ -366,7 +366,7 @@ func (h *Handler) keyDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	flashErr(w, r, h.st.DeleteAPIKey(id), "key deleted")
+	flashErr(w, r, noRow(h.st.DeleteAPIKey(id), "API key", id), "key deleted")
 	http.Redirect(w, r, "/admin/keys", http.StatusFound)
 }
 

@@ -81,10 +81,9 @@ func (s *Store) UpdateAPIKey(id int64, name string, enabled, canWrite bool, boun
 	return err
 }
 
-// DeleteAPIKey removes a key.
+// DeleteAPIKey removes a key. It returns sql.ErrNoRows when no key has the id.
 func (s *Store) DeleteAPIKey(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM api_keys WHERE id = ?`, id)
-	return err
+	return deleted(s.db.Exec(`DELETE FROM api_keys WHERE id = ?`, id))
 }
 
 // MarkAPIKeyUsed records the last use timestamp.

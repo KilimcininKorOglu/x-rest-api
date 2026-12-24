@@ -148,18 +148,20 @@ func (s *Store) SetAccountLabel(id int64, label string) error {
 
 // DeleteAccount removes an account and its per-op locks, and disables the API
 // keys bound to it. The foreign key clears their binding, and an enabled key
-// without one may act as any account. They are disabled first, so a failed
+// without one may act as any account. All of it happens or none, so a failed
 // delete leaves no such key. The locks also cascade via the foreign key, but
-// the explicit delete keeps cleanup independent of the foreign_keys pragma.
+// the explicit delete keeps cleanup independent of the foreign_keys pragma. It
+// returns sql.ErrNoRows when no account has the id.
 func (s *Store) DeleteAccount(id int64) error {
-	if _, err := s.db.Exec(`UPDATE api_keys SET enabled = 0 WHERE bound_account_id = ?`, id); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec(`DELETE FROM account_locks WHERE account_id = ?`, id); err != nil {
-		return err
-	}
-	_, err := s.db.Exec(`DELETE FROM accounts WHERE id = ?`, id)
-	return err
+	return s.inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE api_keys SET enabled = 0 WHERE bound_account_id = ?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM account_locks WHERE account_id = ?`, id); err != nil {
+			return err
+		}
+		return deleted(tx.Exec(`DELETE FROM accounts WHERE id = ?`, id))
+	})
 }
 
 // MarkAccountUsed records the last successful use, clears any error status, and

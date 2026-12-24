@@ -166,6 +166,35 @@ func TestKeyDeleteRevokesTheKeyAndItsFeed(t *testing.T) {
 	}
 }
 
+// TestDeleteOfAMissingRowIsAnError checks a delete from a stale page names the
+// missing row instead of reporting success: the operator must not believe a
+// credential is gone when nothing was removed. The other rows stay, and the
+// connection of no account is dropped.
+func TestDeleteOfAMissingRowIsAnError(t *testing.T) {
+	st, id := signedInStore(t)
+	if _, err := st.CreateAPIKey("reader", "k-0001", false, &id); err != nil {
+		t.Fatalf("CreateAPIKey: %v", err)
+	}
+	h := New(st, nil, nil, nil)
+	h.OnAccountDeleted(func(id int64) { t.Errorf("account %d was reported as deleted", id) })
+	wantAccount, wantKey := accountNow(t, st, id), keyNow(t, st, "k-0001")
+	for path, says := range map[string]string{
+		"/accounts/999/delete": "no account with id 999",
+		"/keys/999/delete":     "no API key with id 999",
+	} {
+		captureLog(t)
+		if flash := flashOf(t, asA(h, path, url.Values{})); !strings.HasPrefix(flash, "err|") || !strings.Contains(flash, says) {
+			t.Errorf("%s: flash %q, want an error that says %q", path, flash, says)
+		}
+	}
+	if got := accountNow(t, st, id); !reflect.DeepEqual(got, wantAccount) {
+		t.Errorf("account %+v after the refused deletes, want %+v", got, wantAccount)
+	}
+	if got := keyNow(t, st, "k-0001"); !reflect.DeepEqual(got, wantKey) {
+		t.Errorf("key %+v after the refused deletes, want %+v", got, wantKey)
+	}
+}
+
 // TestQueryIDRefreshReportsItsResult checks the Refresh button tells how many
 // ids were read, and shows an error instead of a success when the refresh
 // failed or is not available.
