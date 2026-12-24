@@ -52,8 +52,9 @@ Only two settings come from the environment. Every other setting lives in SQLite
 
 These paths need no API key:
 
-| Path            | Content                                                    |
-|-----------------|------------------------------------------------------------|
-| `/health`       | Liveness check                                             |
-| `/openapi.json` | OpenAPI document for `/v1`, generated from the route table |
-| `/docs`         | Swagger UI over `/openapi.json`, served from the binary    |
+| Path            | Content                                                                                         |
+|-----------------|-------------------------------------------------------------------------------------------------|
+| `/health`       | Liveness check: the process runs                                                                |
+| `/ready`        | Readiness check: 503 when the database does not answer. Use it for a monitor or a load balancer |
+| `/openapi.json` | OpenAPI document for `/v1`, generated from the route table                                      |
+| `/docs`         | Swagger UI over `/openapi.json`, served from the binary                                         |

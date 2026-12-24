@@ -14,6 +14,14 @@ services:
     # A stop waits up to 15 seconds for running requests; Docker's default of 10
     # would kill the server before it closes its database.
     stop_grace_period: 30s
+    # Asks /ready, so a database that does not answer shows as unhealthy. The
+    # image has no shell or curl, so the program checks itself.
+    healthcheck:
+      test: ["CMD", "/app/x-rest-api", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     ports:
       - "127.0.0.1:8430:8430"
     environment:

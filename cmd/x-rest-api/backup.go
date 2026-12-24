@@ -16,17 +16,21 @@ const usage = `usage:
   x-rest-api                  run the server
   x-rest-api backup <file>    copy the database at DB_PATH to a new file
   x-rest-api restore <file>   replace the database at DB_PATH with a backup; stop the server first
-  x-rest-api reset-admin      remove the admin from the database at DB_PATH, to set up a new one`
+  x-rest-api reset-admin      remove the admin from the database at DB_PATH, to set up a new one
+  x-rest-api healthcheck      ask the server on PORT whether it is ready`
 
-// command runs what the arguments name: the server without any, or one backup,
+// command runs what the arguments name: the server without any, one backup,
 // restore or admin reset of the database at DB_PATH, whose result it reports to
-// out.
+// out, or a check of the running server.
 func command(args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return run()
 	}
-	db := config.Load().DBPath
+	cfg := config.Load()
+	db := cfg.DBPath
 	switch {
+	case len(args) == 1 && args[0] == "healthcheck":
+		return healthcheck(cfg.Addr)
 	case len(args) == 1 && args[0] == "reset-admin":
 		return resetAdmin(db, out)
 	case len(args) == 2 && args[0] == "backup":

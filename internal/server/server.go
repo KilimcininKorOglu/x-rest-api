@@ -471,7 +471,7 @@ func writeRoute(r apiRoute, body any, status int, h http.HandlerFunc) apiRoute {
 	return r
 }
 
-// Routes builds the root handler: /health, /openapi.json and /docs open, /v1
+// Routes builds the root handler: /health, /ready, /openapi.json and /docs open, /v1
 // behind the API key with request logging, and the admin panel mounted at /admin.
 // It fails when an OpenAPI document cannot be built, so the server never starts
 // serving an empty spec.
@@ -491,6 +491,7 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 		r.Method(http.MethodHead, pattern, h)
 	}
 	get("/health", noStore(http.HandlerFunc(s.health)))
+	get("/ready", noStore(http.HandlerFunc(s.ready)))
 	// The numbers show how much each route is used, so they need a key like /v1.
 	get("/metrics", noStore(s.apiKeyAuth(http.HandlerFunc(s.serveMetrics))))
 	get("/openapi.json", httpcache.Compress(httpcache.Bytes(s.spec, jsonContentType, httpcache.ShortLived)))
@@ -531,6 +532,18 @@ func (s *Server) Routes(admin http.Handler) (http.Handler, error) {
 // state, so no cache may keep any of them.
 var noStore = httpcache.NoStoreMiddleware
 
+// health reports that the process runs. It does not ask the database, so a
+// supervisor that restarts on its failure does not restart for a busy one.
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": version.Version})
+}
+
+// ready reports whether the server can do its work, which needs the database.
+func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.Ready(r.Context()); err != nil {
+		logging.Errorf(r.Context(), "server: not ready: %v", err)
+		writeError(w, http.StatusServiceUnavailable, "the database does not answer")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

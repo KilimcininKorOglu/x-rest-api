@@ -70,7 +70,7 @@ Only the listen port and the SQLite path come from the environment. Every other 
 
 ## Endpoints
 
-Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"code": ..., "message": ...}}`. Every reply names its request in `X-Request-Id`, and the request log in the admin panel finds a request by that id.
+Every `/v1` route and `/metrics` need the Bearer key. `/health`, `/ready`, `/openapi.json`, `/docs` and `/feeds/{token}` are open. Success is `{"data": ...}`; failure is `{"error": {"code": ..., "message": ...}}`. Every reply names its request in `X-Request-Id`, and the request log in the admin panel finds a request by that id.
 
 ### Request rules
 
@@ -125,6 +125,7 @@ All `GET`.
 | Endpoint                                         | Description                                                                                                                                                     |
 |--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `/health`                                        | liveness (no auth)                                                                                                                                              |
+| `/ready`                                         | readiness: 503 when the database does not answer (no auth)                                                                                                      |
 | `/openapi.json`                                  | OpenAPI schema, auto-generated from the route table (no auth)                                                                                                   |
 | `/docs`                                          | Swagger UI over `/openapi.json`, vendored (no auth)                                                                                                             |
 | `/metrics`                                       | request, x.com error, account and process metrics in the Prometheus text format; `docs/guide/metrics.md` lists the series and suggested alerts                  |
@@ -433,6 +434,8 @@ docker compose up -d --build api      # http://127.0.0.1:8430/admin
 docker compose logs -f api
 docker compose down
 ```
+
+`docker compose ps` shows the container as `healthy` while `/ready` answers 200. Point a monitor or a load balancer at `/ready`, and use `/health` only to see whether the process runs. `x-rest-api healthcheck` runs the same check from the command line.
 
 The server writes its log to stdout, one `key=value` line per event with a `level` of `INFO`, `WARN` or `ERROR`. A line about a request carries `request_id`, the `X-Request-Id` of its reply.
 

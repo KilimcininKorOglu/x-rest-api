@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"modernc.org/sqlite"
 
@@ -58,6 +59,19 @@ func violates(err error, code int) bool {
 
 // Close closes the underlying database.
 func (s *Store) Close() error { return s.db.Close() }
+
+// readyTimeout bounds Ready. The store has one connection, so a statement that
+// hangs would otherwise make the check hang too.
+const readyTimeout = 2 * time.Second
+
+// Ready returns an error when the database does not answer a read of a stored
+// table in time. A read of no table would succeed on a broken database.
+func (s *Store) Ready(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
+	defer cancel()
+	var any bool
+	return s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM settings)`).Scan(&any)
+}
 
 // inTx runs fn in one transaction, so all its statements take effect or none.
 func (s *Store) inTx(fn func(*sql.Tx) error) error {

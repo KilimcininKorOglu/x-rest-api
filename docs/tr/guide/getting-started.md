@@ -52,8 +52,9 @@ Ortamdan yalnızca iki ayar okunur. Diğer bütün ayarlar SQLite içinde durur 
 
 Bu path'ler API key istemez:
 
-| Path            | İçerik                                                           |
-|-----------------|------------------------------------------------------------------|
-| `/health`       | Sunucunun çalıştığını gösteren kontrol                           |
-| `/openapi.json` | `/v1` için OpenAPI belgesi. Route tablosundan üretilir.          |
-| `/docs`         | `/openapi.json` üzerinde Swagger UI. Binary'nin içinden sunulur. |
+| Path            | İçerik                                                                                                                                   |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `/health`       | Sunucunun çalıştığını gösteren kontrol                                                                                                   |
+| `/ready`        | Sunucunun hazır olduğunu gösteren kontrol. Veritabanı yanıt vermezse 503 döner. İzleme aracı veya load balancer için bu adresi kullanın. |
+| `/openapi.json` | `/v1` için OpenAPI belgesi. Route tablosundan üretilir.                                                                                  |
+| `/docs`         | `/openapi.json` üzerinde Swagger UI. Binary'nin içinden sunulur.                                                                         |
