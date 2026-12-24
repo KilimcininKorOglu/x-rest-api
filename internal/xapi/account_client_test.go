@@ -82,6 +82,31 @@ func TestAccountWithoutIDIsNotKept(t *testing.T) {
 	}
 }
 
+// idleFake counts the calls that close its idle connections.
+type idleFake struct {
+	tls_client.HttpClient
+	closed int
+}
+
+func (f *idleFake) CloseIdleConnections() { f.closed++ }
+
+// TestForgetAccountDropsItsClient checks nothing of a deleted account's
+// transport stays: its client leaves the session and its idle connections close,
+// while another account keeps its client.
+func TestForgetAccountDropsItsClient(t *testing.T) {
+	s := &Session{build: func(string, bool) (tls_client.HttpClient, error) { return &idleFake{}, nil }}
+	alice := mustAccountClient(t, s, Account{ID: 1, AuthToken: "a"}).(*idleFake)
+	bob := mustAccountClient(t, s, Account{ID: 2, AuthToken: "b"}).(*idleFake)
+	s.ForgetAccount(1)
+	s.ForgetAccount(3)
+	if alice.closed != 1 || bob.closed != 0 {
+		t.Errorf("idle connections closed %d times for the deleted account and %d for the other, want 1 and 0", alice.closed, bob.closed)
+	}
+	if _, kept := s.accts[1]; kept || len(s.accts) != 1 {
+		t.Errorf("session keeps %d clients, deleted account's %v; want only the other account's", len(s.accts), kept)
+	}
+}
+
 // countFake answers every request with a reply that fits its path and counts
 // the requests.
 type countFake struct {

@@ -261,7 +261,11 @@ func (h *Handler) accountDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	flashErr(w, r, h.st.DeleteAccount(id), "account deleted")
+	err := h.st.DeleteAccount(id)
+	if err == nil {
+		h.accountDeleted(id)
+	}
+	flashErr(w, r, err, "account deleted")
 	http.Redirect(w, r, "/admin/accounts", http.StatusFound)
 }
 

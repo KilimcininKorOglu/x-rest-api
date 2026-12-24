@@ -55,6 +55,17 @@ func (s *Session) accountClient(a Account) (tls_client.HttpClient, error) {
 	return cl, nil
 }
 
+// ForgetAccount drops the kept transport of a deleted account: its cookies,
+// proxy and idle connections. A request still running keeps the client it has.
+func (s *Session) ForgetAccount(id int64) {
+	s.acctMu.Lock()
+	defer s.acctMu.Unlock()
+	if old, kept := s.accts[id]; kept {
+		old.client.CloseIdleConnections()
+		delete(s.accts, id)
+	}
+}
+
 // proxyFor is the proxy an account's requests go through.
 func (s *Session) proxyFor(a Account) string {
 	if a.Proxy != "" {

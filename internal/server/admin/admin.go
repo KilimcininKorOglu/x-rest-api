@@ -38,7 +38,9 @@ type Handler struct {
 	// exists, because the handle is the label a new account is stored under. It
 	// goes through the proxy the account is added with.
 	verify func(authToken, ct0, proxy string) (string, error)
-	setup  setupCode
+	// accountDeleted is told the id of each account the panel deleted.
+	accountDeleted func(id int64)
+	setup          setupCode
 	// guesses limits the password checks of the sign-in and the password form.
 	guesses throttle
 }
@@ -48,8 +50,12 @@ type Handler struct {
 // cookie pair the operator submitted.
 func New(st *store.Store, refresh func() (int, error), probe func(int64) (string, bool, error),
 	verify func(string, string, string) (string, error)) *Handler {
-	return &Handler{st: st, refresh: refresh, probe: probe, verify: verify}
+	return &Handler{st: st, refresh: refresh, probe: probe, verify: verify, accountDeleted: func(int64) {}}
 }
+
+// OnAccountDeleted sets what runs after the panel deleted an account, so its
+// connection and cookies leave memory with its row. Set it before serving.
+func (h *Handler) OnAccountDeleted(fn func(id int64)) { h.accountDeleted = fn }
 
 // Router returns the /admin subtree (mounted under /admin by the parent).
 func (h *Handler) Router() http.Handler {
