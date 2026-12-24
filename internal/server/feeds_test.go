@@ -5,13 +5,16 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"x-rest-api/internal/store"
@@ -346,41 +349,43 @@ func TestFeedURLFollowsTheRequestScheme(t *testing.T) {
 
 // TestFeedReadIsKeptFiveMinutes checks a feed reads x.com once per feedTTL.
 func TestFeedReadIsKeptFiveMinutes(t *testing.T) {
-	g := newFeedRig(t)
-	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	g.s.feedCache.now = func() time.Time { return now }
-	_, token := g.create("k-alice", userFeed)
-	g.send(http.MethodGet, "/feeds/"+token, "")
-	now = now.Add(feedTTL - time.Second)
-	if w := g.send(http.MethodGet, "/feeds/"+token, ""); w.Code != http.StatusOK || len(g.rec.ops) != 1 {
-		t.Errorf("read inside the window: status %d ops %v, want 200 from the cache", w.Code, g.rec.ops)
-	}
-	now = now.Add(2 * time.Second)
-	g.send(http.MethodGet, "/feeds/"+token, "")
-	if len(g.rec.ops) != 2 {
-		t.Errorf("read after the window: ops %v, want a second x.com read", g.rec.ops)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		g := newFeedRig(t)
+		_, token := g.create("k-alice", userFeed)
+		g.send(http.MethodGet, "/feeds/"+token, "")
+		time.Sleep(feedTTL - time.Second)
+		if w := g.send(http.MethodGet, "/feeds/"+token, ""); w.Code != http.StatusOK || len(g.rec.ops) != 1 {
+			t.Errorf("read inside the window: status %d ops %v, want 200 from the cache", w.Code, g.rec.ops)
+		}
+		time.Sleep(2 * time.Second)
+		g.send(http.MethodGet, "/feeds/"+token, "")
+		if len(g.rec.ops) != 2 {
+			t.Errorf("read after the window: ops %v, want a second x.com read", g.rec.ops)
+		}
+	})
 }
 
 // TestFeedFailureIsKeptBriefly checks a failed read is answered again from
 // memory for feedFailTTL, so a reader polling a broken feed does not hit
 // x.com on every request.
 func TestFeedFailureIsKeptBriefly(t *testing.T) {
+	synctest.Test(t, feedFailureIsKeptBriefly)
+}
+
+func feedFailureIsKeptBriefly(t *testing.T) {
 	g := newFeedRig(t)
 	g.rec.body = `{"errors":[{"code":131,"message":"Internal error"}]}`
-	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	g.s.feedCache.now = func() time.Time { return now }
 	_, token := g.create("k-alice", userFeed)
 	first := g.send(http.MethodGet, "/feeds/"+token, "")
 	calls := len(g.rec.ops)
 	if first.Code == http.StatusOK || calls == 0 || first.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("failed read: status %d ops %v cache %q, want an error after x.com, no-store", first.Code, g.rec.ops, first.Header().Get("Cache-Control"))
 	}
-	now = now.Add(feedFailTTL - time.Second)
+	time.Sleep(feedFailTTL - time.Second)
 	if w := g.send(http.MethodGet, "/feeds/"+token, ""); w.Code != first.Code || len(g.rec.ops) != calls {
 		t.Errorf("inside the window: status %d ops %d, want %d from memory with %d ops", w.Code, len(g.rec.ops), first.Code, calls)
 	}
-	now = now.Add(2 * time.Second)
+	time.Sleep(2 * time.Second)
 	g.send(http.MethodGet, "/feeds/"+token, "")
 	if len(g.rec.ops) == calls {
 		t.Errorf("after the window: no new x.com read")
@@ -419,23 +424,46 @@ func TestFeedCacheSharesARunningRead(t *testing.T) {
 
 // TestFeedCacheForgetsOldReads checks that the reply of a feed nobody reads
 // again (deleted in the panel, or with its key) leaves memory once its time is
-// over, while a fresh reply stays.
+// over, also when no other feed is read, while a fresh reply stays.
 func TestFeedCacheForgetsOldReads(t *testing.T) {
-	c := newFeedCache()
-	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	c.now = func() time.Time { return now }
-	ok := func() feedResult { return feedResult{status: http.StatusOK} }
-	c.get(1, ok)
-	now = now.Add(feedTTL - time.Minute)
-	c.get(2, ok)
-	now = now.Add(2 * time.Minute)
-	c.get(3, ok)
-	if _, kept := c.entries[1]; kept {
-		t.Error("feed 1's read is still kept after its time")
-	}
-	for _, id := range []int64{2, 3} {
-		if _, kept := c.entries[id]; !kept {
-			t.Errorf("feed %d's fresh read was dropped", id)
+	synctest.Test(t, func(t *testing.T) {
+		c := newFeedCache()
+		ok := func() feedResult { return feedResult{status: http.StatusOK} }
+		c.get(1, ok)
+		time.Sleep(feedTTL - time.Minute)
+		c.get(2, ok)
+		time.Sleep(2 * time.Minute)
+		if got := keptFeeds(c); !slices.Equal(got, []int64{2}) {
+			t.Errorf("kept reads of feeds %v, want only the fresh one of feed 2", got)
 		}
-	}
+		time.Sleep(feedTTL)
+		if got := keptFeeds(c); len(got) != 0 {
+			t.Errorf("kept reads of feeds %v after their time, want none", got)
+		}
+	})
+}
+
+// keptFeeds returns the ids of the feeds whose read is in memory.
+func keptFeeds(c *feedCache) []int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Sorted(maps.Keys(c.entries))
+}
+
+// TestFeedCacheKeepsTheNewerRead checks the end of a dropped read's time does
+// not take away the read that replaced it.
+func TestFeedCacheKeepsTheNewerRead(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := newFeedCache()
+		reads := 0
+		read := func() feedResult { reads++; return feedResult{status: http.StatusOK} }
+		c.get(1, read)
+		c.drop(1)
+		time.Sleep(feedTTL - time.Minute)
+		c.get(1, read)
+		time.Sleep(2 * time.Minute)
+		if c.get(1, read); reads != 2 {
+			t.Errorf("%d reads, want 2: the second one is still fresh", reads)
+		}
+	})
 }

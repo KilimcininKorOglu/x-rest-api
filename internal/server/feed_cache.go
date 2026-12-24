@@ -57,41 +57,32 @@ func (f feedResult) write(w http.ResponseWriter) {
 
 // feedEntry is one feed's cached read. ready closes when res is filled.
 type feedEntry struct {
-	ready   chan struct{}
-	res     feedResult
-	expires time.Time
+	ready chan struct{}
+	res   feedResult
 }
 
 // feedCache keeps each feed's last read and runs one read at a time per feed:
-// a request that comes while a read runs waits for it.
+// a request that comes while a read runs waits for it. A finished read leaves
+// the map when its time is over, whether or not anyone asks for the feed again:
+// a feed deleted in the panel, or with its key, is never read again.
 type feedCache struct {
 	mu      sync.Mutex
 	entries map[int64]*feedEntry
-	now     func() time.Time
 }
 
 func newFeedCache() *feedCache {
-	return &feedCache{entries: map[int64]*feedEntry{}, now: time.Now}
+	return &feedCache{entries: map[int64]*feedEntry{}}
 }
 
-// get returns the feed's cached read while it is fresh, waits for a read in
-// flight, or runs fill and keeps its result.
+// get returns the feed's cached read, waits for a read in flight, or runs fill
+// and keeps its result.
 func (c *feedCache) get(id int64, fill func() feedResult) feedResult {
 	c.mu.Lock()
 	if e, ok := c.entries[id]; ok {
-		select {
-		case <-e.ready:
-			if c.now().Before(e.expires) {
-				c.mu.Unlock()
-				return e.res
-			}
-		default:
-			c.mu.Unlock()
-			<-e.ready
-			return e.res
-		}
+		c.mu.Unlock()
+		<-e.ready
+		return e.res
 	}
-	c.sweep()
 	e := &feedEntry{ready: make(chan struct{})}
 	c.entries[id] = e
 	c.mu.Unlock()
@@ -103,26 +94,19 @@ func (c *feedCache) get(id int64, fill func() feedResult) feedResult {
 		if e.res.status == http.StatusOK {
 			ttl = feedTTL
 		}
-		e.expires = c.now().Add(ttl)
 		close(e.ready)
+		time.AfterFunc(ttl, func() { c.expire(id, e) })
 	}()
 	e.res = fill()
 	return e.res
 }
 
-// sweep forgets every finished read past its time. A feed deleted in the panel,
-// or with its key, is never read again, so without this its last reply would
-// stay in memory until the server stops. The caller holds c.mu.
-func (c *feedCache) sweep() {
-	now := c.now()
-	for id, e := range c.entries {
-		select {
-		case <-e.ready:
-			if !now.Before(e.expires) {
-				delete(c.entries, id)
-			}
-		default:
-		}
+// expire forgets the read e of feed id, unless a newer one took its place.
+func (c *feedCache) expire(id int64, e *feedEntry) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries[id] == e {
+		delete(c.entries, id)
 	}
 }
 
