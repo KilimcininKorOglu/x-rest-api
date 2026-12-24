@@ -143,10 +143,98 @@ var auditCases = map[string]auditCase{
 		[]string{"password changed|example_admin||"},
 	},
 	"/sessions/end": {"/sessions/end", url.Values{}, []string{"other sessions signed out|example_admin||"}},
+	"/logout":       {"/logout", url.Values{}, []string{"signed out|example_admin||"}},
 }
 
-// unrecorded are the POST routes that run without a session.
-var unrecorded = []string{"/setup", "/login", "/logout"}
+// withoutSession are the POST routes that run before a session exists.
+// TestSignInsAreRecorded and TestSetupIsRecorded cover them.
+var withoutSession = []string{"/setup", "/login"}
+
+// signRows returns the rows of st, oldest first, as admin|action|target|IP.
+func signRows(t *testing.T, st *store.Store) []string {
+	t.Helper()
+	rows, err := st.ListAudit(100, 0)
+	if err != nil {
+		t.Fatalf("ListAudit: %v", err)
+	}
+	var out []string
+	for _, e := range slices.Backward(rows) {
+		out = append(out, strings.Join([]string{e.Admin, e.Action, e.Target, e.RemoteIP}, "|"))
+	}
+	return out
+}
+
+// TestSignInsAreRecorded checks a right and a wrong password leave a row each.
+// A username that is not the admin's is not stored, because it may be a
+// password typed into the wrong field. A refused attempt during a wait and a
+// sign-out of a made-up session leave none, so nobody can flood the log.
+func TestSignInsAreRecorded(t *testing.T) {
+	st := openStore(t)
+	h := passwordStore(t, st)
+	signIn(h, "example_admin", oldPassword)
+	signIn(h, "example_admin", "secret-guess")
+	signIn(h, "secret-typed-as-name", "x")
+	want := []string{
+		"example_admin|signed in|example_admin|192.0.2.1",
+		"|sign-in failed|example_admin|192.0.2.1",
+		"|sign-in failed|unknown username|192.0.2.1",
+	}
+	if got := signRows(t, st); !slices.Equal(got, want) {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+
+	for range freeFailures + 3 {
+		signIn(h, "example_admin", "secret-guess")
+	}
+	made := "made-up-session"
+	rec := post(h, "/logout", url.Values{"csrf": {preToken}},
+		&http.Cookie{Name: csrfCookie, Value: preToken}, &http.Cookie{Name: sessionCookie, Value: made})
+	if rec.Code != http.StatusFound {
+		t.Errorf("sign-out of a made-up session: status %d, want 302", rec.Code)
+	}
+	got := signRows(t, st)
+	if len(got) != 1+freeFailures {
+		t.Errorf("%d rows after the wait began, want the sign-in and %d failed ones: %q", len(got), freeFailures, got)
+	}
+	wantNoSecret(t, strings.Join(got, "\n"), []string{"secret", made})
+}
+
+// TestSetupIsRecorded checks the first admin leaves a row and a wrong setup
+// code, which anyone can send, leaves none.
+func TestSetupIsRecorded(t *testing.T) {
+	st := openStore(t)
+	h := New(st, nil, nil, nil)
+	code, _ := openSetup(t, h)
+	submitSetup(h, "example_admin", "wrong")
+	submitSetup(h, "example_admin", code)
+	if got, want := signRows(t, st), []string{"example_admin|admin created|example_admin|192.0.2.1"}; !slices.Equal(got, want) {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+}
+
+// TestAnUnrecordedSignInDoesNotHappen checks a right password opens no session
+// when its row cannot be written.
+func TestAnUnrecordedSignInDoesNotHappen(t *testing.T) {
+	captureLog(t)
+	g := newAuditRig(t)
+	g.refuseAudit(t)
+	before := g.state(t)
+	if rec := signIn(g.h, "example_admin", oldPassword); signsIn(rec) || rec.Code != http.StatusInternalServerError {
+		t.Errorf("status %d, session %v; want 500 and no session", rec.Code, signsIn(rec))
+	}
+	if after := g.state(t); after != before {
+		t.Errorf("state after the refused sign-in:\n%s\nwant:\n%s", after, before)
+	}
+}
+
+// refuseAudit makes every write to the audit log fail.
+func (g auditRig) refuseAudit(t *testing.T) {
+	t.Helper()
+	g.raw(t, func(db *sql.DB) error {
+		_, err := db.Exec(`CREATE TRIGGER no_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+		return err
+	})
+}
 
 // TestEveryPanelPostHasAnAuditCase checks a new POST route cannot be added
 // without a case that says what it records.
@@ -157,7 +245,7 @@ func TestEveryPanelPostHasAnAuditCase(t *testing.T) {
 	}
 	seen := 0
 	err := chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-		if method != http.MethodPost || strings.HasPrefix(route, "/static/") || slices.Contains(unrecorded, route) {
+		if method != http.MethodPost || strings.HasPrefix(route, "/static/") || slices.Contains(withoutSession, route) {
 			return nil
 		}
 		seen++
@@ -191,7 +279,7 @@ func TestPanelActionsAreRecorded(t *testing.T) {
 			}
 			secrets := []string{"secret", oldPassword, sessionA, sessionB}
 			for _, ck := range rec.Result().Cookies() {
-				if ck.Name == "newkey" || ck.Name == sessionCookie {
+				if ck.Value != "" && (ck.Name == "newkey" || ck.Name == sessionCookie) {
 					secrets = append(secrets, ck.Value)
 				}
 			}
@@ -230,10 +318,7 @@ func TestAnUnrecordedChangeDoesNotHappen(t *testing.T) {
 		t.Run(route, func(t *testing.T) {
 			captureLog(t)
 			g := newAuditRig(t)
-			g.raw(t, func(db *sql.DB) error {
-				_, err := db.Exec(`CREATE TRIGGER no_audit BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
-				return err
-			})
+			g.refuseAudit(t)
 			before := g.state(t)
 
 			rec := asA(g.h, c.path, c.form)

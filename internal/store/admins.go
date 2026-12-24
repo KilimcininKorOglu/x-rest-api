@@ -21,22 +21,26 @@ var ErrAdminExists = errors.New("admin already exists")
 // CreateAdmin inserts the first admin user with an already-hashed password. It
 // checks for an existing admin in the same statement and returns ErrAdminExists
 // when there is one, so of two setups at the same time only one succeeds.
-func (s *Store) CreateAdmin(username, passwordHash string) (int64, error) {
-	res, err := s.db.Exec(
-		`INSERT INTO admin_users(username, password_hash)
-		 SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM admin_users)`,
-		username, passwordHash)
-	if err != nil {
-		return 0, err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	if n == 0 {
-		return 0, ErrAdminExists
-	}
-	return res.LastInsertId()
+func (s *Store) CreateAdmin(username, passwordHash string, audit ...AuditEntry) (id int64, err error) {
+	err = s.audited(audit, func(tx *sql.Tx) error {
+		res, err := tx.Exec(
+			`INSERT INTO admin_users(username, password_hash)
+			 SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM admin_users)`,
+			username, passwordHash)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrAdminExists
+		}
+		id, err = res.LastInsertId()
+		return err
+	})
+	return id, err
 }
 
 // GetAdminByUsername returns an admin user by username.
@@ -124,11 +128,13 @@ func ResetAdmin(dbPath string) (err error) {
 // CreateSession stores a server-side session for u. It returns ErrAdminChanged
 // when the stored password hash is no longer the one in u, so a sign-in that
 // checked the old password just before a change gets no session.
-func (s *Store) CreateSession(id string, u AdminUser, expiresAt time.Time) error {
-	return sameAdmin(s.db.Exec(
-		`INSERT INTO admin_sessions(id, admin_user_id, expires_at)
-		 SELECT ?, id, ? FROM admin_users WHERE id = ? AND password_hash = ?`,
-		id, expiresAt.UTC(), u.ID, u.PasswordHash))
+func (s *Store) CreateSession(id string, u AdminUser, expiresAt time.Time, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		return sameAdmin(tx.Exec(
+			`INSERT INTO admin_sessions(id, admin_user_id, expires_at)
+			 SELECT ?, id, ? FROM admin_users WHERE id = ? AND password_hash = ?`,
+			id, expiresAt.UTC(), u.ID, u.PasswordHash))
+	})
 }
 
 // SessionAdminID returns the admin user id for a valid, unexpired session.
@@ -148,7 +154,9 @@ func (s *Store) SessionAdminID(sessionID string) (int64, bool) {
 }
 
 // DeleteSession removes a session (logout).
-func (s *Store) DeleteSession(id string) error {
-	_, err := s.db.Exec(`DELETE FROM admin_sessions WHERE id = ?`, id)
-	return err
+func (s *Store) DeleteSession(id string, audit ...AuditEntry) error {
+	return s.audited(audit, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`DELETE FROM admin_sessions WHERE id = ?`, id)
+		return err
+	})
 }

@@ -13,7 +13,7 @@
       {{range .Rows}}
       <tr>
         <td data-label="Time" class="mono nowrap"><time datetime="{{iso .TS}}">{{clock .TS}}<span class="sub">{{day .TS}}</span></time></td>
-        <td data-label="Admin" class="wrap">{{.Admin}}</td>
+        <td data-label="Admin" class="wrap">{{with .Admin}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
         <td data-label="Action">{{.Action}}</td>
         <td data-label="Target" class="wrap">{{with .Target}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>
         <td data-label="Before" class="wrap">{{with .OldValue}}{{.}}{{else}}<span class="muted">none</span>{{end}}</td>

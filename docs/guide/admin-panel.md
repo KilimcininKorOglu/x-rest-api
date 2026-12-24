@@ -45,9 +45,9 @@ Every `/v1` request that has a valid API key, with its method, path, status, x.c
 
 ## Audit log
 
-Every change made in the panel: the time, the admin, the action, its target, the value before and after, and the client IP. It covers accounts, API keys, feeds, settings, cookie tests, queryId refreshes, password changes and ended sessions. It never holds a password, a cookie or an API key, and it shows a proxy without its user name and password.
+Every change made in the panel: the time, the admin, the action, its target, the value before and after, and the client IP. It covers accounts, API keys, feeds, settings, cookie tests, queryId refreshes, password changes and ended sessions, and also the first setup, every sign-in, failed sign-in and sign-out. A failed sign-in shows the username only when it is the admin's, because a password is sometimes typed into the wrong field. An attempt refused during a wait is not recorded. The log never holds a password, a cookie or an API key, and it shows a proxy without its user name and password.
 
-A change and its record are saved together, so a change that cannot be recorded does not happen. A cookie test and a queryId refresh are recorded after they ran. When that fails, the panel says so. The log keeps the newest 10,000 records, and `reset-admin` does not clear it.
+A change and its record are saved together, so a change that cannot be recorded does not happen. A cookie test and a queryId refresh are recorded after they ran. When that fails, the panel says so. The log keeps the newest 10,000 records, at most 1,000 of them failed sign-ins, and `reset-admin` does not clear it.
 
 ## Query IDs
 

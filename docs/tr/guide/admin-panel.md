@@ -45,9 +45,9 @@ Geçerli bir API key taşıyan her `/v1` isteğini gösterir: method, path, duru
 
 ## Audit log
 
-Panelde yapılan her değişikliği gösterir: zaman, admin, işlem, hedef, eski ve yeni değer, istemci IP'si. Hesap, API key, feed ve ayar değişiklikleri, cookie testleri, queryId yenilemeleri, şifre değişiklikleri ve kapatılan oturumlar kaydedilir. Şifre, cookie ve API key hiçbir zaman yazılmaz. Proxy adresi, kullanıcı adı ve şifresi olmadan gösterilir.
+Panelde yapılan her değişikliği gösterir: zaman, admin, işlem, hedef, eski ve yeni değer, istemci IP'si. Hesap, API key, feed ve ayar değişiklikleri, cookie testleri, queryId yenilemeleri, şifre değişiklikleri ve kapatılan oturumlar kaydedilir. İlk kurulum, her giriş, başarısız giriş ve çıkış da kaydedilir. Başarısız girişte kullanıcı adı yalnızca admin'in adıysa yazılır, çünkü şifre bazen yanlış alana yazılır. Bekleme sırasında reddedilen deneme kaydedilmez. Şifre, cookie ve API key hiçbir zaman yazılmaz. Proxy adresi, kullanıcı adı ve şifresi olmadan gösterilir.
 
-Değişiklik ve kaydı birlikte saklanır. Bu yüzden kaydedilemeyen bir değişiklik yapılmaz. Cookie testi ve queryId yenilemesi ise çalıştıktan sonra kaydedilir. Bu kayıt yazılamazsa panel bunu bildirir. Log en yeni 10.000 kaydı tutar ve `reset-admin` komutu bu kayıtları silmez.
+Değişiklik ve kaydı birlikte saklanır. Bu yüzden kaydedilemeyen bir değişiklik yapılmaz. Cookie testi ve queryId yenilemesi ise çalıştıktan sonra kaydedilir. Bu kayıt yazılamazsa panel bunu bildirir. Log en yeni 10.000 kaydı tutar. Bunların en fazla 1.000'i başarısız giriş olabilir. Ayrıca `reset-admin` komutu bu kayıtları silmez.
 
 ## Query IDs
 

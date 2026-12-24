@@ -22,6 +22,24 @@ func entry(r *http.Request, action, target, oldValue, newValue string) store.Aud
 	}
 }
 
+// signEntry describes a setup, a sign-in or a sign-out of the admin name. These
+// routes run outside requireAuth, so the request does not carry the name.
+func signEntry(r *http.Request, action, name string) store.AuditEntry {
+	e := entry(r, action, name, "", "")
+	e.Admin = name
+	return e
+}
+
+// failedSignIn describes a refused sign-in. It names the username only when it
+// is the admin's, because people type their password into the wrong field.
+func failedSignIn(r *http.Request, u store.AdminUser) store.AuditEntry {
+	name := u.Username
+	if name == "" {
+		name = "unknown username"
+	}
+	return entry(r, store.ActionSignInFailed, name, "", "")
+}
+
 // remoteIP returns the address the request came from. It reads no
 // X-Forwarded-For, because any client can write one.
 func remoteIP(r *http.Request) string {

@@ -233,7 +233,7 @@ func (h *Handler) setupSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/setup", http.StatusFound)
 		return
 	}
-	id, err := h.st.CreateAdmin(user, hash)
+	id, err := h.st.CreateAdmin(user, hash, signEntry(r, "admin created", user))
 	if errors.Is(err, store.ErrAdminExists) {
 		logFailure(r, err)
 		http.Error(w, err.Error(), http.StatusForbidden)
@@ -289,6 +289,10 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	err = comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("password")))
 	if unknown || errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+		if err := h.st.RecordAudit(failedSignIn(r, u)); err != nil {
+			fail(w, r, err)
+			return
+		}
 		setFlash(w, r, "err", "invalid credentials")
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
@@ -298,7 +302,21 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.guesses.clear(r)
-	h.startSession(w, r, u, "/admin")
+	h.startSession(w, r, u, "/admin", signEntry(r, "signed in", u.Username))
+}
+
+// endSession ends one session. It records the sign-out only of a session that
+// was open, because anyone can post a session id of their own making.
+func (h *Handler) endSession(r *http.Request, session string) error {
+	id, ok := h.st.SessionAdminID(session)
+	if !ok {
+		return h.st.DeleteSession(session)
+	}
+	u, err := h.st.GetAdmin(id)
+	if err != nil {
+		return err
+	}
+	return h.st.DeleteSession(session, signEntry(r, "signed out", u.Username))
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -307,7 +325,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		// The browser drops its cookie either way, but a session row that
 		// survives stays valid for anyone holding the token, so say so.
-		if err := h.st.DeleteSession(c.Value); err != nil {
+		if err := h.endSession(r, c.Value); err != nil {
 			fail(w, r, explain(err, "signed out in this browser, but the server session could not be ended"))
 			return
 		}
@@ -317,10 +335,11 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 
 // startSession creates a server-side session for u, sets the cookie and sends
 // the browser to next. When u's password was changed after u was read, it
-// starts none and sends the browser to the sign-in page.
-func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u store.AdminUser, next string) {
+// starts none and sends the browser to the sign-in page. It records audit with
+// the session.
+func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, u store.AdminUser, next string, audit ...store.AuditEntry) {
 	id := newToken()
-	err := h.st.CreateSession(id, u, time.Now().Add(sessionTTL))
+	err := h.st.CreateSession(id, u, time.Now().Add(sessionTTL), audit...)
 	if errors.Is(err, store.ErrAdminChanged) {
 		flashFail(w, r, adminChanged(err))
 		http.Redirect(w, r, "/admin/login", http.StatusFound)

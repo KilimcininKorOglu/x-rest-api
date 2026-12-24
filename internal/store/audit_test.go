@@ -1,6 +1,29 @@
 package store
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
+
+// TestFailedSignInsPushNoOtherRowOut checks an attacker who guesses passwords
+// cannot clear the trail: far more failed sign-ins than the log holds leave
+// the row of a real action in it.
+func TestFailedSignInsPushNoOtherRowOut(t *testing.T) {
+	s := openTemp(t)
+	if err := s.RecordAudit(AuditEntry{Action: "account deleted"}); err != nil {
+		t.Fatalf("RecordAudit: %v", err)
+	}
+	if err := s.RecordAudit(slices.Repeat([]AuditEntry{{Action: ActionSignInFailed}}, 12000)...); err != nil {
+		t.Fatalf("RecordAudit: %v", err)
+	}
+	rows, err := s.ListAudit(20000, 0)
+	if err != nil {
+		t.Fatalf("ListAudit: %v", err)
+	}
+	if len(rows) != 1001 || rows[len(rows)-1].Action != "account deleted" {
+		t.Errorf("rows = %d, want the 1000 newest failed sign-ins and the action before them", len(rows))
+	}
+}
 
 // TestAuditKeepsTheNewestRows checks the trail holds at most the newest 10,000
 // rows, so it cannot fill the disk.

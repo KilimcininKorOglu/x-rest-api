@@ -19,8 +19,17 @@ type AuditEntry struct {
 	NewValue string
 }
 
-// auditKeep is how many audit rows stay; the oldest ones go first.
-const auditKeep = 10000
+// ActionSignInFailed is the action of a refused sign-in. It is the one entry a
+// caller without a session can cause.
+const ActionSignInFailed = "sign-in failed"
+
+// auditKeep is how many audit rows stay; the oldest ones go first. Failed
+// sign-ins have a smaller limit of their own, so an attacker who guesses
+// passwords cannot push the other rows out.
+const (
+	auditKeep        = 10000
+	failedSignInKeep = 1000
+)
 
 // audited runs fn and writes the audit entries in one transaction, so a change
 // that cannot be recorded does not happen.
@@ -45,7 +54,15 @@ func addAudit(tx *sql.Tx, audit []AuditEntry) error {
 			return err
 		}
 	}
-	_, err := tx.Exec(`DELETE FROM audit_log WHERE id <= (SELECT MAX(id) FROM audit_log) - ?`, auditKeep)
+	_, err := tx.Exec(
+		`DELETE FROM audit_log WHERE action = ?1 AND id <=
+		 (SELECT id FROM audit_log WHERE action = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)`,
+		ActionSignInFailed, failedSignInKeep)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(
+		`DELETE FROM audit_log WHERE id <= (SELECT id FROM audit_log ORDER BY id DESC LIMIT 1 OFFSET ?)`, auditKeep)
 	return err
 }
 
