@@ -2,7 +2,10 @@ package admin
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
+	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -251,21 +254,48 @@ func postForm(path string, form url.Values) *http.Request {
 	return req
 }
 
-// TestSettingsSaveReportsStoreError checks a failed write is reported as an
-// error, not as "settings saved": an operator who sees "saved" assumes writes
-// or the fallback changed when nothing was stored.
-func TestSettingsSaveReportsStoreError(t *testing.T) {
-	h := New(closedStore(t), nil, nil, nil)
+// TestSettingsAreSavedTogether checks a save whose last setting fails keeps every
+// old value and says so: the form's first settings are the security switches,
+// which must not change while the panel reports a failure.
+func TestSettingsAreSavedTogether(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "t.db")
+	st, err := store.Open(path)
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer func() {
+		if err := st.Close(); err != nil {
+			t.Errorf("store.Close: %v", err)
+		}
+	}()
+	before := map[string]string{store.SettingEnableWrites: "false", store.SettingPublicFallback: "true", store.SettingLogRetention: "30"}
+	for k, v := range before {
+		if err := st.SetSetting(k, v); err != nil {
+			t.Fatalf("set %s: %v", k, err)
+		}
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	_, err = db.Exec(`CREATE TRIGGER fail_last BEFORE INSERT ON settings WHEN NEW.key = 'tx_id'
+		BEGIN SELECT RAISE(ABORT, 'disk full'); END`)
+	if err := errors.Join(err, db.Close()); err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
 	rec := httptest.NewRecorder()
 
-	h.settingsSave(rec, postForm("/settings", url.Values{"enable_writes": {"on"}, "log_retention_days": {"7"}}))
+	New(st, nil, nil, nil).settingsSave(rec, postForm("/settings", url.Values{"enable_writes": {"on"}, "log_retention_days": {"7"}}))
 
-	flash := flashOf(t, rec)
-	if !strings.HasPrefix(flash, "err|") {
-		t.Fatalf("flash = %q, want an err flash", flash)
+	if flash := flashOf(t, rec); !strings.HasPrefix(flash, "err|no setting was saved") {
+		t.Errorf("flash = %q, want it to say that no setting was saved", flash)
 	}
-	if !strings.Contains(flash, store.SettingEnableWrites) {
-		t.Errorf("flash = %q, want it to name the setting that failed (%s)", flash, store.SettingEnableWrites)
+	after, err := st.AllSettings()
+	if err != nil {
+		t.Fatalf("AllSettings: %v", err)
+	}
+	if !maps.Equal(after, before) {
+		t.Errorf("settings after the failed save = %v, want %v", after, before)
 	}
 }
 

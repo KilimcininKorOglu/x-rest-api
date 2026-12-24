@@ -573,18 +573,14 @@ func (h *Handler) settingsSave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusFound)
 }
 
-// saveSettings writes the submitted settings in form order and stops at the
-// first store error, naming the setting that failed; the ones before it are
-// already saved.
+// saveSettings writes the submitted settings, all or none.
 func (h *Handler) saveSettings(r *http.Request) error {
 	pairs, err := settingsForm(r)
 	if err != nil {
 		return refusal("%v", err)
 	}
-	for _, kv := range pairs {
-		if err := h.st.SetSetting(kv[0], kv[1]); err != nil {
-			return explain(err, "saving "+kv[0]+" failed: "+internalText)
-		}
+	if err := h.st.SaveSettings(pairs); err != nil {
+		return explain(err, "no setting was saved: "+internalText)
 	}
 	return nil
 }

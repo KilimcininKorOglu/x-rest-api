@@ -120,11 +120,23 @@ func (s *Store) SettingInt(key string) (int, error) {
 
 // SetSetting upserts a setting.
 func (s *Store) SetSetting(key, value string) error {
-	_, err := s.db.Exec(
-		`INSERT INTO settings(key, value) VALUES(?, ?)
-		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		key, value)
-	return err
+	return s.SaveSettings([][2]string{{key, value}})
+}
+
+// SaveSettings upserts key/value pairs, all or none.
+func (s *Store) SaveSettings(pairs [][2]string) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		for _, kv := range pairs {
+			_, err := tx.Exec(
+				`INSERT INTO settings(key, value) VALUES(?, ?)
+				 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+				kv[0], kv[1])
+			if err != nil {
+				return fmt.Errorf("save setting %s: %w", kv[0], err)
+			}
+		}
+		return nil
+	})
 }
 
 // GetSettingBool returns a boolean setting.
