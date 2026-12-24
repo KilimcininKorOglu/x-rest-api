@@ -2,12 +2,15 @@ package main
 
 import (
 	"bufio"
+	"crypto/rand"
 	"errors"
 	"io"
 	"net"
 	"net/http"
 	"testing"
 	"time"
+
+	"x-rest-api/internal/httpcache"
 )
 
 // stallLimit is the limit the tests give the server; giveUp is how long a test
@@ -79,27 +82,34 @@ func TestServerDropsWithheldBody(t *testing.T) {
 }
 
 // TestServerDropsStalledReader checks a client that never reads its reply does
-// not hold the handler: the write fails.
+// not hold the handler: the write fails, for a plain and for a gzip reply.
 func TestServerDropsStalledReader(t *testing.T) {
-	writeErr := make(chan error, 1)
-	conn := dialServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		chunk := make([]byte, 1<<20)
-		for range 256 {
-			if _, err := w.Write(chunk); err != nil {
-				writeErr <- err
-				return
+	// Random bytes, so gzip cannot shrink them into the socket buffers.
+	chunk := make([]byte, 1<<20)
+	if _, err := rand.Read(chunk); err != nil {
+		t.Fatalf("random chunk: %v", err)
+	}
+	for _, accept := range []string{"identity", "gzip"} {
+		writeErr := make(chan error, 1)
+		conn := dialServer(t, httpcache.Compress(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			var err error
+			for range 256 {
+				if _, err = w.Write(chunk); err != nil {
+					break
+				}
 			}
+			writeErr <- err
+		})).ServeHTTP)
+		send(t, conn, "GET / HTTP/1.1\r\nHost: test\r\nAccept-Encoding: "+accept+"\r\n\r\n")
+		select {
+		case err := <-writeErr:
+			if err == nil {
+				t.Errorf("%s: 256 MiB went to a client that reads nothing", accept)
+			}
+		case <-time.After(giveUp):
+			t.Errorf("%s: the handler still waits for a client that reads nothing", accept)
 		}
-		writeErr <- nil
-	})
-	send(t, conn, "GET / HTTP/1.1\r\nHost: test\r\n\r\n")
-	select {
-	case err := <-writeErr:
-		if err == nil {
-			t.Error("256 MiB went to a client that reads nothing")
-		}
-	case <-time.After(giveUp):
-		t.Error("the handler still waits for a client that reads nothing")
 	}
 }
 

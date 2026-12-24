@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -84,15 +85,20 @@ func TestCompressedRepliesRevalidate(t *testing.T) {
 	g := newFeedRig(t)
 	for _, target := range []string{"/openapi.json", docsBundle} {
 		tag := g.send(http.MethodGet, target, "", "Accept-Encoding", "gzip").Header().Get("ETag")
-		if len(tag) < 3 || tag[:3] != `W/"` {
+		if !strings.HasPrefix(tag, `W/"`) {
 			t.Errorf("%s: ETag %q, want a weak tag", target, tag)
 		}
 		w := g.send(http.MethodGet, target, "", "Accept-Encoding", "gzip", "If-None-Match", tag)
 		if w.Code != http.StatusNotModified || w.Body.Len() != 0 || w.Header().Get("Content-Encoding") != "" {
 			t.Errorf("%s: status %d, %d bytes, encoding %q; want an empty 304", target, w.Code, w.Body.Len(), w.Header().Get("Content-Encoding"))
 		}
-		if h := g.send(http.MethodHead, target, "", "Accept-Encoding", "gzip"); h.Code != http.StatusOK || h.Header().Get("ETag") != tag {
+		h := g.send(http.MethodHead, target, "", "Accept-Encoding", "gzip")
+		if h.Code != http.StatusOK || h.Header().Get("ETag") != tag {
 			t.Errorf("HEAD %s: status %d ETag %q, want 200 with %q", target, h.Code, h.Header().Get("ETag"), tag)
+		}
+		// RFC 9110: a 304 names the Vary its 200 would, or a cache drops it.
+		if w.Header().Get("Vary") != "Accept-Encoding" || h.Header().Get("Vary") != "Accept-Encoding" {
+			t.Errorf("%s: Vary %q on the 304 and %q on HEAD, want Accept-Encoding", target, w.Header().Get("Vary"), h.Header().Get("Vary"))
 		}
 	}
 }

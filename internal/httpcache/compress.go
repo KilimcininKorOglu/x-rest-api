@@ -18,11 +18,13 @@ const gzipLevel = 5
 func Compress(next http.Handler) http.Handler {
 	zipped := middleware.Compress(gzipLevel, "text/*", "application/*")(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A 304 and a HEAD need it too, and chi names it only on a reply it
+		// compresses, where it then stands twice.
+		w.Header().Add("Vary", "Accept-Encoding")
 		if takesGzip(r.Header) {
 			zipped.ServeHTTP(w, r)
 			return
 		}
-		w.Header().Add("Vary", "Accept-Encoding")
 		next.ServeHTTP(w, r)
 	})
 }
