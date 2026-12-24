@@ -112,6 +112,34 @@ func TestFetchManifestReadsAChunkOnce(t *testing.T) {
 	}
 }
 
+// TestFetchManifestForgetsOldChunks checks the scans of a past x.com release
+// leave memory with the refresh that reads the next one, also when that refresh
+// fails on a chunk. The chunks it did download stay for the next try.
+func TestFetchManifestForgetsOldChunks(t *testing.T) {
+	const newLists = "https://abs.twimg.com/responsive-web/client-web/bundle.Lists.9999999999abcdefa.js"
+	for name, broken := range map[string]bool{"next release": false, "next release with a broken chunk": true} {
+		w := newWebClient()
+		s := &Session{userAgent: "test-agent", do: w.do}
+		if _, _, err := s.FetchManifest(); err != nil {
+			t.Fatalf("%s: first FetchManifest: %v", name, err)
+		}
+		w.pages[jfURL] = strings.Replace(manifestHome, "0123456789abcdef", "9999999999abcdef", 1)
+		w.pages[newLists] = w.pages[listsChunk]
+		want := []string{newLists, arabicChunk, numberChunk, callsAsset}
+		if broken {
+			delete(w.pages, newLists)
+			want = []string{arabicChunk, numberChunk}
+		}
+		if _, _, err := s.FetchManifest(); (err != nil) != broken {
+			t.Fatalf("%s: second FetchManifest: %v, want failure %v", name, err, broken)
+		}
+		slices.Sort(want)
+		if got := slices.Sorted(maps.Keys(s.chunks.scans)); !slices.Equal(got, want) {
+			t.Errorf("%s: kept scans %v, want %v", name, got, want)
+		}
+	}
+}
+
 // TestFetchManifestIsAllOrNothing checks a web client that can only be read in
 // part gives an error and no ids: a caller would save the part as the whole.
 func TestFetchManifestIsAllOrNothing(t *testing.T) {

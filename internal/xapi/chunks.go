@@ -279,23 +279,43 @@ func isIdentByte(c byte) bool {
 // content hash, so a URL scanned once never needs a second download.
 type chunkCache struct {
 	mu    sync.Mutex
-	scans map[string]chunkScan
+	scans map[string]cachedScan
+	run   int // counts the refreshes
+}
+
+// cachedScan is one chunk's scan and the last refresh that used it.
+type cachedScan struct {
+	chunkScan
+	run int
 }
 
 func (c *chunkCache) get(url string) (chunkScan, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s, ok := c.scans[url]
-	return s, ok
+	if ok {
+		c.scans[url] = cachedScan{s.chunkScan, c.run}
+	}
+	return s.chunkScan, ok
 }
 
 func (c *chunkCache) put(url string, s chunkScan) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.scans == nil {
-		c.scans = map[string]chunkScan{}
+		c.scans = map[string]cachedScan{}
 	}
-	c.scans[url] = s
+	c.scans[url] = cachedScan{s, c.run}
+}
+
+// endRun ends a refresh and forgets every scan it did not use. Each x.com
+// release names its chunks anew, so without this the scans of every past
+// release would stay in memory.
+func (c *chunkCache) endRun() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	maps.DeleteFunc(c.scans, func(_ string, s cachedScan) bool { return s.run != c.run })
+	c.run++
 }
 
 // scanAll returns the scan of every URL in order. Only URLs the cache lacks are

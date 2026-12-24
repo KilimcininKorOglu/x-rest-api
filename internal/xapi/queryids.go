@@ -66,6 +66,9 @@ func (s *Session) FetchManifest() (map[string]string, map[string][]string, error
 	if err != nil {
 		return nil, nil, fmt.Errorf("queryids: %w", err)
 	}
+	// A failed refresh ends the run too, or failures in a row would keep the
+	// chunks of every release between them.
+	defer s.chunks.endRun()
 	scans, err := s.chunks.scanAll(cm.urls(), s.fetchAsset)
 	if err != nil {
 		return nil, nil, err
