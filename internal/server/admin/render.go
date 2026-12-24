@@ -3,6 +3,7 @@ package admin
 import (
 	"bytes"
 	"embed"
+	"encoding/base64"
 	"html/template"
 	"io"
 	"log"
@@ -177,11 +178,20 @@ func secureCookie(r *http.Request) bool {
 	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
-// setFlash stores a one-shot message in a cookie (type is "ok" or "err").
+// maxFlashBytes bounds a flash message. Browsers drop a cookie above 4,096
+// bytes, and base64 makes the message a third longer.
+const maxFlashBytes = 2000
+
+// setFlash stores a one-shot message in a cookie (type is "ok" or "err"). The
+// message is base64, because a cookie value takes neither quotes, semicolons
+// and backslashes nor non-ASCII text, and net/http drops them.
 func setFlash(w http.ResponseWriter, r *http.Request, typ, msg string) {
+	if len(msg) > maxFlashBytes {
+		msg = strings.ToValidUTF8(msg[:maxFlashBytes], "") + "…"
+	}
 	// #nosec G124 -- Secure is set at runtime via secureCookie(r); HttpOnly and SameSite are always on.
 	http.SetCookie(w, &http.Cookie{
-		Name: "flash", Value: typ + "|" + msg, Path: "/admin",
+		Name: "flash", Value: typ + "|" + base64.RawURLEncoding.EncodeToString([]byte(msg)), Path: "/admin",
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: secureCookie(r),
 	})
 }
@@ -201,11 +211,13 @@ func readFlash(w http.ResponseWriter, r *http.Request) map[string]string {
 	return map[string]string{"Type": typ, "Msg": msg}
 }
 
+// splitFlash decodes a flash cookie. A value setFlash did not write, such as
+// one of an older version, is no flash.
 func splitFlash(v string) (typ, msg string, ok bool) {
-	for i := 0; i < len(v); i++ {
-		if v[i] == '|' {
-			return v[:i], v[i+1:], true
-		}
+	typ, encoded, _ := strings.Cut(v, "|")
+	text, err := base64.RawURLEncoding.DecodeString(encoded)
+	if err != nil || (typ != "ok" && typ != "err") {
+		return "", "", false
 	}
-	return "", "", false
+	return typ, string(text), true
 }

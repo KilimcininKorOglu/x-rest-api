@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -231,7 +232,12 @@ func flashOf(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	for _, c := range rec.Result().Cookies() {
 		if c.Name == "flash" {
-			return c.Value
+			typ, encoded, _ := strings.Cut(c.Value, "|")
+			msg, err := base64.RawURLEncoding.DecodeString(encoded)
+			if err != nil {
+				t.Fatalf("flash cookie %q: %v", c.Value, err)
+			}
+			return typ + "|" + string(msg)
 		}
 	}
 	t.Fatal("response set no flash cookie")
