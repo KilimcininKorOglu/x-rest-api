@@ -14,6 +14,8 @@ A read that does not name an account goes to the next enabled account, round-rob
 
 A locked account is skipped for that operation only. An account cooling down on search still serves timelines. The **Accounts** page shows each account's active locks.
 
+A read that names a user by handle first asks x.com for the user's id, which is an operation of its own (`UserByScreenName`). Such a read skips an account that is locked on either of the two operations. A read that names the user by numeric id does not need the first one, so it still works while every account is locked on it.
+
 When no account is available, the response is `503`. Its `Retry-After` header gives the seconds until the first account comes free.
 
 ## Daily cap

@@ -65,12 +65,12 @@ var errAccountDisabled = errors.New("the account is disabled")
 
 // pickAccount selects the account for a request: the one the request names, or,
 // for a read that names none and is not account-scoped, the next one in the pool
-// for op, so an account cooling down on op is skipped while it still serves other
-// ops. An account that is turned off is errAccountDisabled.
-func (s *Server) pickAccount(r *http.Request, scoped bool, op string) (store.Account, bool, error) {
+// for ops, so an account cooling down on one of them is skipped while it still
+// serves other ops. An account that is turned off is errAccountDisabled.
+func (s *Server) pickAccount(r *http.Request, scoped bool, ops ...string) (store.Account, bool, error) {
 	label := strings.TrimSpace(r.Header.Get("X-Account"))
 	if label == "" && !scoped {
-		a, err := s.pool.Next(op)
+		a, err := s.pool.Next(ops...)
 		return a, false, err
 	}
 	a, err := s.namedAccount(r, label)
@@ -281,7 +281,7 @@ func (s *Server) userMentions(w http.ResponseWriter, r *http.Request) {
 			return rawByVars(c, "SearchTimeline", searchRawVars("@"+u.ScreenName, "Latest"), cursorParam(r), countParam(r))
 		}
 		return asRead(c.Search("@"+u.ScreenName, "Latest", countParam(r), cursorParam(r)))
-	})
+	}, profileOp(handle))
 }
 
 // accountMe serves GET /v1/me: the authenticated account's own profile
@@ -301,16 +301,18 @@ func (s *Server) accountMe(w http.ResponseWriter, r *http.Request) {
 
 // serveRead runs a read against a chosen account, rotating on rate-limit walls
 // when the account is not pinned, and writing the JSON response. op is the
-// endpoint's primary GraphQL op, used for per-op account selection and locking.
-func (s *Server) serveRead(w http.ResponseWriter, r *http.Request, scoped bool, op string, do readFn) {
-	s.serveReadPub(w, r, scoped, op, do, nil)
+// endpoint's primary GraphQL op, used for per-op account selection and locking;
+// also names the ops the read sends besides it, such as a handle lookup, so
+// rotation skips an account that rests on one of those too.
+func (s *Server) serveRead(w http.ResponseWriter, r *http.Request, scoped bool, op string, do readFn, also ...string) {
+	s.serveReadPub(w, r, scoped, op, do, nil, also...)
 }
 
 // serveReadPub is serveRead with an optional public no-auth fallback (pub), used
 // when the account pool is exhausted or an authed read is rejected (401/403) and
 // the operator enabled it. pub is nil for endpoints FxTwitter cannot serve.
-func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped bool, op string, do readFn, pub func() (any, error)) {
-	a := s.rotateRead(r, scoped, op, do)
+func (s *Server) serveReadPub(w http.ResponseWriter, r *http.Request, scoped bool, op string, do readFn, pub func() (any, error), also ...string) {
+	a := s.rotateRead(r, scoped, op, do, also...)
 	if a.outcome == outcomeDone {
 		writeResult(w, r, a.payload, a.cursor)
 		return
@@ -329,34 +331,37 @@ type readAttempt struct {
 
 // rotateRead runs a read, moving to another account for as long as the outcome
 // asks for one, at most maxReadAttempts times. It writes no response.
-func (s *Server) rotateRead(r *http.Request, scoped bool, op string, do readFn) readAttempt {
+func (s *Server) rotateRead(r *http.Request, scoped bool, op string, do readFn, also ...string) readAttempt {
+	ops := append([]string{op}, also...)
 	var a readAttempt
 	for range maxReadAttempts {
-		if a = s.attemptRead(r, scoped, op, do); a.outcome != outcomeRetry {
+		if a = s.attemptRead(r, scoped, ops, do); a.outcome != outcomeRetry {
 			return a
 		}
 	}
-	s.setPoolWait(asUpstream(a.err), op)
+	s.setPoolWait(asUpstream(a.err), ops)
 	return a
 }
 
 // setPoolWait makes the wait of a rotating read's last refusal the pool's: a
-// repeat goes to whichever account is free first, not to the one that refused.
-func (s *Server) setPoolWait(up *xapi.UpstreamError, op string) {
+// repeat goes to whichever account is free first for every op of the read, not to
+// the one that refused.
+func (s *Server) setPoolWait(up *xapi.UpstreamError, ops []string) {
 	if up == nil || upstreamStatus(up) != http.StatusTooManyRequests {
 		return
 	}
-	wait, err := s.pool.Wait(lockOp(op, up))
+	wait, err := s.pool.Wait(append(ops, lockOp(ops[0], up))...)
 	if err != nil {
-		log.Printf("server: wait for an account on %s: %v", op, err)
+		log.Printf("server: wait for an account on %s: %v", ops[0], err)
 	}
 	up.RetryAfter = wait
 }
 
 // attemptRead runs a read once, on the account pickAccount gives, and applies
-// what the reply means for that account. It writes no response.
-func (s *Server) attemptRead(r *http.Request, scoped bool, op string, do readFn) readAttempt {
-	acct, pinned, err := s.pickAccount(r, scoped, op)
+// what the reply means for that account. ops starts with the read's primary op.
+// It writes no response.
+func (s *Server) attemptRead(r *http.Request, scoped bool, ops []string, do readFn) readAttempt {
+	acct, pinned, err := s.pickAccount(r, scoped, ops...)
 	if err != nil {
 		return readAttempt{err: err, outcome: outcomeNoAccount}
 	}
@@ -365,7 +370,7 @@ func (s *Server) attemptRead(r *http.Request, scoped bool, op string, do readFn)
 	payload, cur, err := do(cli)
 	s.observe(acct.ID, cli)
 	if err != nil {
-		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, op, pinned, cli.RateLimits())}
+		return readAttempt{err: err, outcome: s.failedOutcome(err, acct.ID, ops[0], pinned, cli.RateLimits())}
 	}
 	s.markAccountUsed(acct.ID)
 	return readAttempt{payload: payload, cursor: cur, outcome: outcomeDone}
@@ -720,6 +725,15 @@ func profileOp(handle string) string {
 	return "UserByScreenName"
 }
 
+// handleLookup is the op a read keyed by a user id sends first to turn a handle
+// into that id (ResolveUID); a numeric id needs none.
+func handleLookup(handle string) []string {
+	if allDigits(handle) {
+		return nil
+	}
+	return []string{"UserByScreenName"}
+}
+
 // lookupUser resolves a profile by numeric id (UserByRestId) or handle
 // (UserByScreenName).
 func lookupUser(c *xapi.XClient, handle string) (*xapi.XUser, error) {
@@ -741,9 +755,9 @@ func allDigits(s string) bool {
 	return true
 }
 
-// readTweets adapts a tweet-list client method into a read handler. op is the
-// primary GraphQL op, threaded through for per-op account selection and locking.
-// The handle-keyed endpoints support X-Cursor (manual paging) and the raw media type.
+// readTweets adapts a handle-keyed tweet-list client method into a read handler.
+// op is the primary GraphQL op, threaded through for per-op account selection and
+// locking. The endpoints support X-Cursor (manual paging) and the raw media type.
 func (s *Server) readTweets(param, op string, fn func(*xapi.XClient, string, int, string) ([]xapi.Tweet, string, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		arg, count, cursor := chi.URLParam(r, param), countParam(r), cursorParam(r)
@@ -752,7 +766,7 @@ func (s *Server) readTweets(param, op string, fn func(*xapi.XClient, string, int
 				return s.rawUID(c, op, arg, cursor, count)
 			}
 			return asRead(fn(c, arg, count, cursor))
-		})
+		}, handleLookup(arg)...)
 	}
 }
 
@@ -765,7 +779,7 @@ func (s *Server) readUsers(param, op string, fn func(*xapi.XClient, string, int,
 				return s.rawUID(c, op, arg, cursor, count)
 			}
 			return asRead(fn(c, arg, count, cursor))
-		})
+		}, handleLookup(arg)...)
 	}
 }
 
@@ -807,7 +821,7 @@ func (s *Server) userXChat(w http.ResponseWriter, r *http.Request) {
 	s.serveRead(w, r, false, "GetPublicKeysQuery", func(c *xapi.XClient) (any, string, error) {
 		st, err := c.XChatStatus(handle)
 		return st, "", err
-	})
+	}, handleLookup(handle)...)
 }
 
 // userOriginals serves a user's own posts without reposts: newest first on
@@ -822,7 +836,7 @@ func (s *Server) userOriginals(popular bool) http.HandlerFunc {
 				}, cursor, count)
 			}
 			return asRead(c.UserOriginals(handle, popular, count, cursor))
-		})
+		}, handleLookup(handle)...)
 	}
 }
 
@@ -1444,7 +1458,7 @@ func (s *Server) userLists(w http.ResponseWriter, r *http.Request) {
 			}, cursor, count)
 		}
 		return asRead(c.UserLists(handle, count, cursor))
-	})
+	}, handleLookup(handle)...)
 }
 
 // userListMemberships serves the lists a user is a member of.
@@ -1455,7 +1469,7 @@ func (s *Server) userListMemberships(w http.ResponseWriter, r *http.Request) {
 			return s.rawUID(c, "ListMemberships", handle, cursor, count)
 		}
 		return asRead(c.ListMemberships(handle, count, cursor))
-	})
+	}, handleLookup(handle)...)
 }
 
 // analytics serves the account's analytics overview (account-scoped). The time

@@ -272,8 +272,12 @@ func (s *Server) readFeed(r *http.Request, f store.Feed) feedResult {
 		return feedFailure(fmt.Errorf("feed request: %w", err))
 	}
 	op, read := feedRead(f)
+	var also []string
+	if f.Kind == feedUser {
+		also = handleLookup(f.Target)
+	}
 	buf := &bufferedResponse{header: http.Header{}}
-	s.serveRead(buf, ir, false, op, read)
+	s.serveRead(buf, ir, false, op, read, also...)
 	return buf.result()
 }
 

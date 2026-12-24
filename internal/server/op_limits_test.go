@@ -24,7 +24,7 @@ import (
 type limitFake struct {
 	tls_client.HttpClient
 	left    map[string]int    // remaining requests a reply of the op names; 40 when not set
-	refused map[string]string // op -> auth_token that gets a 429 on it
+	refused map[string]string // op -> auth_tokens, separated by spaces, that get a 429 on it
 	served  []string
 }
 
@@ -42,7 +42,7 @@ func (f *limitFake) Do(req *fhttp.Request) (*fhttp.Response, error) {
 	h.Set("x-rate-limit-limit", "50")
 	h.Set("x-rate-limit-remaining", strconv.Itoa(left))
 	h.Set("x-rate-limit-reset", strconv.FormatInt(time.Now().Add(10*time.Minute).Unix(), 10))
-	if f.refused[op] == token {
+	if slices.Contains(strings.Fields(f.refused[op]), token) {
 		return latestReply(http.StatusTooManyRequests, h, `{"errors":[{"code":88,"message":"Rate limit exceeded."}]}`), nil
 	}
 	return latestReply(http.StatusOK, h, limitReply(op)), nil
@@ -138,6 +138,105 @@ func TestWriteRestsOnTheOpThatRanOut(t *testing.T) {
 		t.Fatalf("upload: status %d, want 201: %s", w.Code, w.Body.String())
 	}
 	wantLocks(t, st, "alice", "MediaInit", "MediaAppend", "MediaFinalize")
+}
+
+// servedByAlice reports whether alice, who rests on the handle lookup, sent a
+// request for one of two reads. Rotation alternates, so she does unless skipped.
+func servedByAlice(t *testing.T, read func(*Server)) bool {
+	t.Helper()
+	fake := &limitFake{}
+	s, _ := limitServer(t, fake)
+	lockFor(t, s, "alice", "UserByScreenName", 10*time.Minute)
+	read(s)
+	read(s)
+	if len(fake.served) == 0 {
+		t.Error("the read sent nothing to x.com")
+	}
+	return slices.ContainsFunc(fake.served, func(r string) bool { return strings.HasSuffix(r, " alice") })
+}
+
+// TestHandleReadSkipsAnAccountRestingOnTheLookup checks every rotating read of
+// a user: named by handle it skips an account that rests on the handle lookup,
+// by id it does not. Two reads send the handle to x.com as it is and look
+// nothing up, so they never skip it.
+func TestHandleReadSkipsAnAccountRestingOnTheLookup(t *testing.T) {
+	noLookup := []string{"/v1/users/{handle}/about", "/v1/users/{handle}/lists/{slug}"}
+	notRotating := []string{"/v1/users/{handle}/tweets/syndication", "/v1/users/{handle}/followers-you-know"}
+	checked := 0
+	for _, rt := range (&Server{}).v1Routes() {
+		if rt.Method != http.MethodGet || !strings.HasPrefix(rt.Path, "/v1/users/{handle}") || slices.Contains(notRotating, rt.Path) {
+			continue
+		}
+		checked++
+		for _, user := range []string{"example_user", "12"} {
+			target := strings.NewReplacer("{handle}", user, "{slug}", "news", "{lang}", "en").Replace(rt.Path)
+			want := user == "12" || slices.Contains(noLookup, rt.Path)
+			if got := servedByAlice(t, func(s *Server) { sendTrends(s, target) }); got != want {
+				t.Errorf("GET %s: served by the resting account = %v, want %v", target, got, want)
+			}
+		}
+	}
+	if checked < 20 {
+		t.Errorf("checked %d routes, want every rotating read of a user", checked)
+	}
+}
+
+// TestUserFeedSkipsAnAccountRestingOnTheLookup checks the read behind a saved
+// user feed, which has no route of its own, follows the same rule.
+func TestUserFeedSkipsAnAccountRestingOnTheLookup(t *testing.T) {
+	feed := store.Feed{ID: 1, Kind: feedUser, Target: "example_user", Count: 20}
+	if servedByAlice(t, func(s *Server) { s.readFeed(apiReq(http.MethodGet, "/feeds/1"), feed) }) {
+		t.Error("the feed read used the account that rests on the handle lookup")
+	}
+}
+
+// TestHandleReadWaitsForBothOps checks the wait a handle read names: the first
+// account past its locks on both the lookup and the timeline. With none free the
+// read is a 503 and asks x.com nothing; a read by id goes on.
+func TestHandleReadWaitsForBothOps(t *testing.T) {
+	fake := &limitFake{}
+	s, _ := limitServer(t, fake)
+	lockFor(t, s, "alice", "UserTweets", 2*time.Minute)
+	lockFor(t, s, "alice", "UserByScreenName", 10*time.Minute)
+	lockFor(t, s, "bob", "UserByScreenName", 5*time.Minute)
+	w := sendTrends(s, "/v1/users/example_user/tweets")
+	if w.Code != http.StatusServiceUnavailable || len(fake.served) != 0 {
+		t.Fatalf("status %d after %v, want 503 with nothing sent: %s", w.Code, fake.served, w.Body.String())
+	}
+	wantWait(t, w.Header().Get("Retry-After"), 5*time.Minute)
+	if w := sendTrends(s, "/v1/users/12/tweets"); w.Code != http.StatusOK {
+		t.Errorf("read by id: status %d, want 200 from bob: %s", w.Code, w.Body.String())
+	}
+}
+
+// TestRefusedHandleReadNamesThePoolsWait checks a read three accounts refused
+// tells the client to come back when the fourth, which rests on the lookup, is
+// free.
+func TestRefusedHandleReadNamesThePoolsWait(t *testing.T) {
+	s, st := limitServer(t, &limitFake{refused: map[string]string{"UserTweets": "alice bob carol"}})
+	for _, label := range []string{"carol", "dave"} {
+		if _, err := st.CreateAccount(label, label, "ct0", true); err != nil {
+			t.Fatalf("create account %s: %v", label, err)
+		}
+	}
+	lockFor(t, s, "dave", "UserByScreenName", 5*time.Minute)
+	w := sendTrends(s, "/v1/users/example_user/tweets")
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("status %d, want 429: %s", w.Code, w.Body.String())
+	}
+	wantWait(t, w.Header().Get("Retry-After"), 5*time.Minute)
+}
+
+// wantWait checks a Retry-After value names want, less the seconds the test took.
+func wantWait(t *testing.T, header string, want time.Duration) {
+	t.Helper()
+	got, err := strconv.Atoi(header)
+	if err != nil {
+		t.Fatalf("Retry-After %q: %v", header, err)
+	}
+	if d := want - time.Duration(got)*time.Second; d < 0 || d > 30*time.Second {
+		t.Errorf("Retry-After %d s, want %v", got, want)
+	}
 }
 
 // TestProfileByIDRestsOnItsOwnOp checks an account refused on a profile read by

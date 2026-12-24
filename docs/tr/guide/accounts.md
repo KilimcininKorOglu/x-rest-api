@@ -14,6 +14,8 @@ Hesap belirtmeyen bir okuma, sıradaki etkin hesaba gider (round-robin). x.com h
 
 Kilitli hesap yalnızca o işlemde atlanır. Aramada beklemeye alınan bir hesap timeline isteklerine yanıt vermeye devam eder. **Accounts** sayfası her hesabın etkin kilitlerini gösterir.
 
+Kullanıcıyı handle ile belirten bir okuma, önce x.com'dan kullanıcının id'sini ister. Bu, ayrı bir işlemdir (`UserByScreenName`). Böyle bir okuma, iki işlemden birinde kilitli olan hesabı atlar. Kullanıcıyı sayısal id ile belirten okuma ilk işleme ihtiyaç duymaz. Bu yüzden bütün hesaplar o işlemde kilitliyken de çalışır.
+
 Kullanılabilir hesap kalmadığında yanıt `503` olur. `Retry-After` header'ı ilk hesabın kaç saniye sonra boşalacağını gösterir.
 
 ## Günlük sınır

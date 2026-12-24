@@ -64,7 +64,7 @@ func lockOp(t *testing.T, s *Store, id int64, op string, when time.Time) {
 // a read error.
 func availableFor(t *testing.T, s *Store, op string) []Account {
 	t.Helper()
-	got, err := s.ListAvailableAccountsForOp(op)
+	got, err := s.ListAvailableAccountsForOps(op)
 	if err != nil {
 		t.Fatalf("available for %s: %v", op, err)
 	}

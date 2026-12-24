@@ -65,7 +65,7 @@ func (s *Server) userTranslation(w http.ResponseWriter, r *http.Request) {
 		}
 		t, err := c.GrokTranslateBio(u, lang)
 		return t, "", bioTranslationErr(err)
-	})
+	}, profileOp(handle))
 }
 
 // tweetNoteTranslation serves /v1/tweets/{tweetId}/note-translation: Grok's English
