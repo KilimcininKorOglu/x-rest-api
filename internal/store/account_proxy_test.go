@@ -6,34 +6,31 @@ import (
 	"testing"
 )
 
-// TestMigrateAddsAccountProxy checks a database made before accounts had a
-// proxy gets the column on the next start, and its accounts keep their
-// cookies and send through the Settings proxy (an empty proxy).
-func TestMigrateAddsAccountProxy(t *testing.T) {
+// TestMigrateUpgradesTheFirstAccounts checks a database whose accounts lack every
+// later column gets them on the next start. Its accounts keep their cookies, send
+// through the Settings proxy (an empty proxy) and have no request counted.
+func TestMigrateUpgradesTheFirstAccounts(t *testing.T) {
 	s := openTemp(t)
-	if _, err := s.db.Exec(`ALTER TABLE accounts DROP COLUMN proxy`); err != nil {
-		t.Fatalf("drop proxy column: %v", err)
-	}
-	res, err := s.db.Exec(`INSERT INTO accounts(label, auth_token, ct0, enabled) VALUES('alice', 'at-old', 'ct-old', 1)`)
-	if err != nil {
-		t.Fatalf("insert old account: %v", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		t.Fatalf("LastInsertId: %v", err)
-	}
+	execAll(t, s,
+		`ALTER TABLE accounts DROP COLUMN error_msg`,
+		`ALTER TABLE accounts DROP COLUMN daily_count`,
+		`ALTER TABLE accounts DROP COLUMN daily_date`,
+		`ALTER TABLE accounts DROP COLUMN proxy`,
+		`INSERT INTO accounts(id, label, auth_token, ct0, enabled) VALUES(7, 'alice', 'at-old', 'ct-old', 1)`)
 
 	if err := s.migrate(); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 
-	a, err := s.GetAccount(id)
+	a, err := s.GetAccount(7)
 	if err != nil {
 		t.Fatalf("GetAccount: %v", err)
 	}
-	if a.Proxy != "" || a.AuthToken != "at-old" || a.CT0 != "ct-old" {
-		t.Errorf("migrated account = proxy %q, cookies kept %v; want empty proxy and kept cookies",
-			a.Proxy, a.AuthToken == "at-old" && a.CT0 == "ct-old")
+	if a.Label != "alice" || a.AuthToken != "at-old" || a.CT0 != "ct-old" {
+		t.Errorf("migrated account = %+v, want the stored label and cookies", a)
+	}
+	if a.Proxy != "" || a.ErrorMsg != "" || a.DailyCount != 0 {
+		t.Errorf("migrated account = proxy %q, error %q, count %d; want empty ones", a.Proxy, a.ErrorMsg, a.DailyCount)
 	}
 }
 

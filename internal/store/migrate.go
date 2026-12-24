@@ -1,8 +1,8 @@
 package store
 
 import (
+	"database/sql"
 	"fmt"
-	"strings"
 )
 
 // schema is applied idempotently on every Open.
@@ -94,28 +94,48 @@ CREATE TABLE IF NOT EXISTS feeds (
 );
 `
 
-// migrate applies the schema and additive column migrations.
+// addedColumn is a column a table got after its first release. The table's
+// CREATE TABLE in schema has it too, for a new database.
+type addedColumn struct{ table, name, ddl string }
+
+var addedColumns = []addedColumn{
+	{"accounts", "error_msg", `ALTER TABLE accounts ADD COLUMN error_msg TEXT NOT NULL DEFAULT ''`},
+	{"accounts", "daily_count", `ALTER TABLE accounts ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0`},
+	{"accounts", "daily_date", `ALTER TABLE accounts ADD COLUMN daily_date TEXT NOT NULL DEFAULT ''`},
+	{"accounts", "proxy", `ALTER TABLE accounts ADD COLUMN proxy TEXT NOT NULL DEFAULT ''`},
+}
+
+// migrate brings the database to the current schema in one transaction, so an
+// upgrade that fails leaves the old schema in place. On a current database it
+// writes nothing, because the commands open the file while the server runs.
 func (s *Store) migrate() error {
-	if _, err := s.db.Exec(schema); err != nil {
-		return fmt.Errorf("store: migrate: %w", err)
-	}
-	// Additive columns for databases created before these existed. SQLite has no
-	// ADD COLUMN IF NOT EXISTS, so ignore the duplicate-column error.
-	addCol := func(ddl, tag string) error {
-		if _, err := s.db.Exec(ddl); err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-			return fmt.Errorf("store: migrate %s: %w", tag, err)
-		}
-		return nil
-	}
-	for _, c := range []struct{ ddl, tag string }{
-		{`ALTER TABLE accounts ADD COLUMN error_msg TEXT NOT NULL DEFAULT ''`, "error_msg"},
-		{`ALTER TABLE accounts ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0`, "daily_count"},
-		{`ALTER TABLE accounts ADD COLUMN daily_date TEXT NOT NULL DEFAULT ''`, "daily_date"},
-		{`ALTER TABLE accounts ADD COLUMN proxy TEXT NOT NULL DEFAULT ''`, "proxy"},
-	} {
-		if err := addCol(c.ddl, c.tag); err != nil {
+	err := s.inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(schema); err != nil {
 			return err
 		}
+		for _, c := range addedColumns {
+			if err := c.addTo(tx); err != nil {
+				return fmt.Errorf("add %s.%s: %w", c.table, c.name, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("store: migrate: %w", err)
 	}
 	return nil
+}
+
+// addTo adds the column unless its table has it. SQLite has no ADD COLUMN IF NOT
+// EXISTS.
+func (c addedColumn) addTo(tx *sql.Tx) error {
+	var n int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?`, c.table, c.name).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	_, err := tx.Exec(c.ddl)
+	return err
 }
