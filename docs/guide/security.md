@@ -23,6 +23,14 @@ A server without an admin shows its setup page to everyone who can reach it. The
 - Sign out is a POST from the Sign out button. A plain link to the sign-out address does not end the session.
 - Panel pages are sent with `Cache-Control: no-store`, so no browser or proxy cache keeps them.
 
+## Wrong passwords
+
+The server limits password guesses per client address. The fifth wrong password in a row starts a wait of 30 seconds, and each further one doubles it, up to 15 minutes. During a wait the server answers `429` with `Retry-After` and checks no password, the right one included. The sign-in form and the **Admin password** form share the count.
+
+The right password clears the count, and so do 15 quiet minutes after a wait or a restart of the server. Sessions that are already open keep working.
+
+An IPv6 client is counted by its `/64` network. The server does not read `X-Forwarded-For`, because any client can write that header. Behind a reverse proxy all clients share the proxy's address, so an attack through the proxy can make you wait up to 15 minutes as well. To prevent that, restrict who can reach `/admin` in the proxy.
+
 ## Change the admin password
 
 Open **Settings** and fill in **Admin password**. The form asks for the current password. A password has at most 72 bytes.

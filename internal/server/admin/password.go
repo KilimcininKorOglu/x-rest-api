@@ -13,6 +13,9 @@ import (
 // caller's browser goes on with a new session: its old one may be the one that
 // was stolen.
 func (h *Handler) passwordChange(w http.ResponseWriter, r *http.Request) {
+	if h.guesses.refuse(w, r) {
+		return
+	}
 	u, err := h.changePassword(r)
 	if err != nil {
 		flashFail(w, r, err)
@@ -30,13 +33,14 @@ func (h *Handler) changePassword(r *http.Request) (store.AdminUser, error) {
 	if err != nil {
 		return u, err
 	}
-	err = bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(r.FormValue("current_password")))
+	err = comparePassword([]byte(u.PasswordHash), []byte(r.FormValue("current_password")))
 	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 		return u, errors.New("the current password is wrong")
 	}
 	if err != nil {
 		return u, err
 	}
+	h.guesses.clear(r)
 	hash, err := newPasswordHash(r)
 	if err != nil {
 		return u, err

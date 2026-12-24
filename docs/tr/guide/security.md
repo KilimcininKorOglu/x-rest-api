@@ -23,6 +23,14 @@ Admin hesabı olmayan bir sunucu, kurulum sayfasını ona erişebilen herkese g�
 - Çıkış, Sign out düğmesinin gönderdiği bir POST isteğidir. Çıkış adresine verilen düz bir bağlantı oturumu kapatmaz.
 - Panel sayfaları `Cache-Control: no-store` ile gönderilir. Bu yüzden hiçbir tarayıcı veya proxy cache'i bu sayfaları saklamaz.
 
+## Yanlış şifre denemeleri
+
+Sunucu, şifre denemelerini istemci adresine göre sınırlar. Art arda beşinci yanlış şifreden sonra 30 saniyelik bir bekleme başlar. Sonraki her yanlış şifre bu süreyi iki katına çıkarır. Süre en fazla 15 dakika olur. Bekleme sırasında sunucu `429` ve `Retry-After` ile yanıt verir. Bu sürede doğru şifre de kontrol edilmez. Oturum açma formu ile **Admin password** formu aynı sayacı kullanır.
+
+Doğru şifre sayacı sıfırlar. Bekleme bittikten sonra 15 dakika deneme yapılmazsa veya sunucu yeniden başlatılırsa sayaç yine sıfırlanır. Açık oturumlar etkilenmez.
+
+IPv6 istemcileri `/64` ağına göre sayılır. Sunucu `X-Forwarded-For` header'ını okumaz, çünkü bu header'ı her istemci yazabilir. Reverse proxy arkasında bütün istemciler proxy'nin adresini paylaşır. Bu yüzden proxy üzerinden gelen bir saldırı sizi de en fazla 15 dakika bekletebilir. Bunu önlemek için `/admin` adresine kimlerin erişebileceğini proxy'de sınırlayın.
+
 ## Admin şifresini değiştirme
 
 **Settings** sayfasını açın ve **Admin password** bölümünü doldurun. Form mevcut şifreyi ister. Şifre en fazla 72 byte olabilir.

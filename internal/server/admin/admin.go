@@ -39,6 +39,8 @@ type Handler struct {
 	// goes through the proxy the account is added with.
 	verify func(authToken, ct0, proxy string) (string, error)
 	setup  setupCode
+	// guesses limits the password checks of the sign-in and the password form.
+	guesses throttle
 }
 
 // New builds the admin handler. refresh triggers a live queryId refresh, probe
@@ -251,6 +253,9 @@ const noAdminHash = "$2y$10$uRe6BCBIRGnIzAXKzrXjweNaQBgCkK9RddxzNZdZtSMu43WZlG27
 // when the username does not exist, because a faster answer would tell which
 // usernames do.
 func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
+	if h.guesses.refuse(w, r) {
+		return
+	}
 	u, err := h.st.GetAdminByUsername(r.FormValue("username"))
 	if err != nil {
 		u.PasswordHash = noAdminHash
@@ -261,6 +266,7 @@ func (h *Handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/login", http.StatusFound)
 		return
 	}
+	h.guesses.clear(r)
 	h.startSession(w, r, u, "/admin")
 }
 
